@@ -177,3 +177,19 @@ export function seleccionarExplorar(tarjetas, n = 3, { azar = Math.random, grupo
   for (const t of porArea) if (elegidas.length < n && !elegidas.includes(t)) elegidas.push(t);
   return { sesion: elegidas, quedan: nuevas.length };
 }
+
+// «1 línea»: una línea de apertura al azar, pero con sentido: primero las falladas,
+// después las que tocan hoy y, si no hay, una nueva. Nunca la misma que la última vez
+// (salvo que sea la única).
+export function elegirLinea(tarjetas, { hoy = hoyISO(), azar = Math.random, ultima = null } = {}) {
+  const ls = tarjetas.filter(t => t.tipo === 'linea' && !t.borrado_en);
+  const otras = ls.filter(t => t.id !== ultima);
+  const grupos = [
+    otras.filter(t => t.ultimo_resultado === 'mal'),
+    otras.filter(t => !esNueva(t) && t.ultimo_resultado !== 'mal' && (t.proxima || hoy) <= hoy),
+    otras.filter(esNueva),
+    otras, ls,
+  ];
+  const g = grupos.find(x => x.length);
+  return g ? g[Math.floor(azar() * g.length)] : null;
+}

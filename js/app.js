@@ -10,7 +10,7 @@ import * as PA from './partidas.js';
 import * as F from './fuentes.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '5.8.2 (Recupera las tarjetas de las líneas)';
+export const VERSION = '5.9.0 (Índice de los libros y «1 línea»)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -253,7 +253,7 @@ const RUTAS = {
   repertorio: vRepertorio, apertura: vApertura, 'editar-apertura': vEditarApertura, linea: vLinea, 'editar-linea': vEditarLinea, 'imprimir-repertorio': vImprimirRepertorio, 'importar-lineas': vImportarLineas,
   partidas: vPartidas, modelos: vModelos, 'editar-modelo': vEditarModelo, 'importar-partidas': vImportarPartidas, partida: vPartida, 'editar-partida': vEditarPartida, 'comentar-partida': vComentarPartida, momento: vMomento, 'resumen-partidas': vResumenPartidas,
   clases: vClases, clase: vClase, notas: vNotas, glosario: vGlosario, rutina: vRutina, guia: vGuia, imprimir: vImprimir,
-  biblioteca: vBiblioteca, libros: vLibros, libro: vLibro, 'editar-libro': vEditarLibro,
+  biblioteca: vBiblioteca, libros: vLibros, libro: vLibro, 'editar-libro': vEditarLibro, capitulo: vCapitulo, 'editar-indice': vEditarIndice,
   repaso: vRepaso, progreso: vProgreso, tecnicas: vTecnicas, preguntas: vPreguntas, pregunta: vPregunta,
 };
 
@@ -292,7 +292,7 @@ function pintar(conservarScroll) {
   document.querySelectorAll('.barra a').forEach(a => {
     const r = a.dataset.r;
     a.classList.toggle('on', r === nombre || (r === 'conceptos' && ['bloque', 'concepto', 'editar', 'ejemplo', 'catalogo', 'imprimir', 'biblioteca'].includes(nombre))
-      || (r === 'repertorio' && ['apertura', 'editar-apertura', 'linea', 'editar-linea', 'imprimir-repertorio', 'importar-lineas'].includes(nombre)) || (r === 'partidas' && ['modelos', 'editar-modelo', 'importar-partidas', 'partida', 'editar-partida', 'comentar-partida', 'momento', 'resumen-partidas'].includes(nombre)) || (r === 'clases' && ['clase', 'preguntas', 'pregunta'].includes(nombre)) || (r === 'entrenar' && ['repaso', 'progreso', 'tecnicas'].includes(nombre)) || (r === 'inicio' && ['notas', 'glosario', 'rutina', 'guia', 'libros', 'libro', 'editar-libro'].includes(nombre)));
+      || (r === 'repertorio' && ['apertura', 'editar-apertura', 'linea', 'editar-linea', 'imprimir-repertorio', 'importar-lineas'].includes(nombre)) || (r === 'partidas' && ['modelos', 'editar-modelo', 'importar-partidas', 'partida', 'editar-partida', 'comentar-partida', 'momento', 'resumen-partidas'].includes(nombre)) || (r === 'clases' && ['clase', 'preguntas', 'pregunta'].includes(nombre)) || (r === 'entrenar' && ['repaso', 'progreso', 'tecnicas'].includes(nombre)) || (r === 'inicio' && ['notas', 'glosario', 'rutina', 'guia', 'libros', 'libro', 'editar-libro', 'capitulo', 'editar-indice'].includes(nombre)));
   });
   vigilarPgn(vista);
   (RUTAS[nombre] || vInicio)(vista, id, new URLSearchParams(q || ''));
@@ -1740,7 +1740,7 @@ function vGuia(v) {
         <li><b>Jugar</b>: mueve; la notación se escribe sola. Escribe un comentario en cada jugada.</li>
         <li><b>Dibujar</b>: elige color, toca salida y llegada para una flecha; dos veces la misma casilla para marcarla.</li></ul></section>
       <section class="tarjeta"><h2>Repaso diario</h2>
-        <p>Como en Anki: cada día, en Inicio, <b>Repasar 10</b> (2 nuevas, 4 de las que fallaste y 4 de consolidación) o <b>Repasar 5</b> (1 nueva, 2 y 2), con nota sobre 10. <b>Explorar 3 nuevas</b> te presenta 3 tarjetas que nunca has visto; desde entonces entran en tus repasos. Una tarjeta deja de ser nueva en cuanto se te presenta. En el tablero, la pista te da primero el concepto y después la idea, nunca la jugada; si la usas, cuenta como Regular. Lo que aciertas vuelve cada vez más tarde; lo que fallas, en la tanda siguiente. Con 3 aciertos seguidos y un intervalo de 3 semanas, la tarjeta está consolidada. Debajo de cada tablero, <b>Analizar en Lichess</b> abre esa posición (o la línea o partida entera) en el análisis de Lichess con Stockfish. En <a href="#/progreso">Mi progreso</a> ves qué dominas, qué repasar y en qué fallas.</p>
+        <p>Como en Anki: cada día, en Inicio, <b>Repasar 10</b> (2 nuevas, 4 de las que fallaste y 4 de consolidación) o <b>Repasar 5</b> (1 nueva, 2 y 2), con nota sobre 10. <b>Explorar 3 nuevas</b> te presenta 3 tarjetas que nunca has visto; desde entonces entran en tus repasos. Una tarjeta deja de ser nueva en cuanto se te presenta. En el tablero, la pista te da primero el concepto y después la idea, nunca la jugada; si la usas, cuenta como Regular. Lo que aciertas vuelve cada vez más tarde; lo que fallas, en la tanda siguiente. Con 3 aciertos seguidos y un intervalo de 3 semanas, la tarjeta está consolidada. <b>1 línea</b> te propone una línea de tus aperturas (primero las falladas, luego las que tocan, luego una nueva); al terminar puedes pedir otra, repetirla como práctica o salir. Con <b>⇄ Bando del rival</b> entrenas la misma línea desde el otro lado, como práctica que no cuenta. En cada línea de tus aperturas tienes también <b>Entrenar esta línea</b>. Debajo de cada tablero, <b>Analizar en Lichess</b> abre esa posición (o la línea o partida entera) en el análisis de Lichess con Stockfish. En <a href="#/progreso">Mi progreso</a> ves qué dominas, qué repasar y en qué fallas.</p>
         <p>Para crear ejercicios de tablero, marca «Usar como ejercicio de repaso» en un ejemplo: la primera jugada será la solución.</p></section>
       <section class="tarjeta"><h2>Repertorio</h2>
         <p>Tus aperturas, elegidas por ti: hasta 5 por color (3 principales y 2 secundarias). La app no te propone ninguna; te guía para que cada una quede completa, paso a paso: <b>las jugadas que la definen</b>, objetivos, <b>línea principal</b>, <b>respuestas del rival</b>, estructura, planes, rupturas, <b>trampas</b>, tácticas, partidas modelo, conceptos de tu cuaderno y, al final, revisarla con tu maestro.</p>
@@ -1748,6 +1748,7 @@ function vGuia(v) {
         <p><b>Entrenar</b>: la app hace las jugadas del rival y tú las tuyas, con dos intentos por jugada; la pista es tu comentario, nunca la jugada. Cada línea que llega al menos a tu 5.ª jugada entra en el repaso diario: la que te sale bien tarda más en volver y la que fallas vuelve mañana. Con <b>Entrenar esta apertura</b> repasas todas sus líneas cuando quieras, primero las que peor llevas. El icono de impresora saca el repertorio en PDF.</p></section>
       <section class="tarjeta"><h2>Libros</h2>
         <p>En <a href="#/libros">Libros</a> está tu bibliografía, común a todo el cuaderno. Cada libro tiene un código para citarlo en los comentarios de tus líneas: <b>[Basado en C21, cap. 1]</b> si la idea sale de un libro, <b>[Síntesis]</b> (o <b>[Síntesis: C21, S21]</b>) si reúne varios, y <b>[Recreado]</b> si es una explicación propia. Al entrenar se ven como pastillas: tócalas y se abre la ficha del libro.</p>
+        <p>Al subir el texto, la app busca sus capítulos y crea el <b>índice</b> (puedes corregirlo con «Editar el índice»). Cada capítulo se lee, se copia o se descarga por separado, y una pastilla «[Basado en C21, cap. 7]» te lleva a ese capítulo.</p>
         <p>Puedes subir el <b>texto</b> de cada libro (un archivo .txt). Se guarda en tu Supabase, en privado, y no ocupa sitio en el móvil hasta que lo pides. Desde la ficha lo descargas o lo copias para dárselo a una IA junto con tu copia de seguridad.</p></section>
       <section class="tarjeta"><h2>Partidas modelo</h2>
         <p>En Partidas → <a href="#/modelos">Partidas modelo</a> guardas partidas de grandes jugadores: pega su PGN, indica la fuente (libro con su código, publicación o enlace) y desde qué lado la estudias. Marca sus momentos críticos: la jugada del maestro queda como solución. Con <b>Estudiar esta partida</b> la recorres parándote en cada momento para decidir qué jugarías; esas preguntas entran también en tus tandas de repaso, con su partida, torneo, año y jugada, y un enlace a la partida en ese punto. Si un momento crítico es el mismo ejercicio que ya tienes en una ficha (misma posición y misma solución), comparten tarjeta y progreso, y la tarjeta indica dónde más aparece. No se mezclan con tus partidas ni con tus estadísticas de juego.</p></section>
@@ -1807,8 +1808,10 @@ async function subirTextoLibro(l, file) {
   let t = (await file.text()).replace(/\r\n?/g, '\n').replace(/^﻿/, '');
   if ((t.match(/�/g) || []).length > 20) throw new Error(`«${file.name}» no se lee bien (salen caracteres raros). Guárdalo como texto UTF-8 y prueba otra vez.`);
   if (t.trim().length < 200) throw new Error(`«${file.name}» está casi vacío.`);
+  if ((l.indice || []).some(e => e.m) && !confirm('El índice se rehará a partir del texto nuevo y se perderán los capítulos que añadiste a mano. ¿Seguir?')) return;
   await D.guardarTextoLibro(l.id, t);
   l.texto_kb = kb(t); l.texto_fecha = new Date().toISOString();
+  l.indice = F.detectarIndice(t);
   await D.guardar('libros', l);
 }
 
@@ -1820,7 +1823,7 @@ function vLibros(v) {
     <div class="cab-vista"><a href="#/inicio" class="btn-ico">${ico('atras')}</a><h1>Libros</h1>
       <a class="btn peq primario" href="#/editar-libro/nuevo">${ico('mas', 'peq')} Nuevo</a></div>
     <p class="intro">Tu bibliografía, común a todo el cuaderno. Cada libro tiene un <b>código</b> para citarlo en los comentarios, y puede guardar su <b>texto</b> para trabajarlo con una IA.</p>
-    ${falta ? `<p class="aviso-sql">${ico('nube', 'peq')} Falta la tabla de libros en Supabase: ejecuta el SQL de la versión 12. Mientras, las fichas se quedan en este dispositivo y no se puede guardar el texto.</p>` : ''}
+    ${falta ? `<p class="aviso-sql">${ico('nube', 'peq')} Falta actualizar Supabase para los libros: ejecuta el SQL de la versión 12 y el de la 14 (índice). Mientras, las fichas se quedan en este dispositivo.</p>` : ''}
     ${ls.length ? `<div class="lista">${ls.map(l => {
       const n = citasDeLibro(l.codigo).length;
       return `<a class="fila-c" href="#/libro/${l.id}"><span class="cod-libro">${esc(l.codigo)}</span>
@@ -1865,6 +1868,7 @@ function vLibro(v, id, q) {
   const l = D.obtener('libros', id);
   if (!l) return ir('#/libros');
   const det = q.get('det');
+  const citado = det ? F.entradaCitada(l.indice, det) : -1;
   const usos = citasDeLibro(l.codigo);
   v.innerHTML = `
     <div class="cab-vista"><a href="#/libros" class="btn-ico">${ico('atras')}</a><h1>${esc(l.codigo)}</h1>
@@ -1877,6 +1881,12 @@ function vLibro(v, id, q) {
       ${l.capitulos ? `<h3>Capítulos consultados</h3><div class="md">${md(l.capitulos)}</div>` : ''}
       ${l.notas ? `<h3>Notas</h3><div class="md">${md(l.notas)}</div>` : ''}
     </article>
+    ${l.texto_kb ? `<h3 class="sec">Índice <small>${(l.indice || []).length || ''}</small></h3>
+    <section class="tarjeta indice-libro" id="indice-libro">
+      ${(l.indice || []).length ? `<ol class="indice">${l.indice.map((e, k) => `<li class="${e.k}${k === citado ? ' citado' : ''}"><a href="#/capitulo/${l.id}?c=${k}">${esc(e.t)}</a></li>`).join('')}</ol>`
+        : `<p class="nada peq" id="sin-indice">${navigator.onLine ? 'Buscando los capítulos en el texto…' : 'Sin conexión: el índice se creará cuando haya red.'}</p>`}
+      <div class="fila-btn"><a class="btn peq" href="#/editar-indice/${l.id}">${ico('editar', 'peq')} Editar el índice</a></div>
+    </section>` : ''}
     <h3 class="sec">Texto del libro</h3>
     <section class="tarjeta" id="texto-libro">
       ${l.texto_kb ? `<p>Guardado en tu Supabase · ${tamTexto(l.texto_kb)}${l.texto_fecha ? ' · ' + new Date(l.texto_fecha).toLocaleDateString('es-ES') : ''}</p>
@@ -1902,7 +1912,14 @@ function vLibro(v, id, q) {
   // El texto se baja al abrir la ficha: así «Copiar» funciona al primer toque (el móvil
   // solo deja copiar justo al tocar, no después de esperar a la red)
   let texto = null;
-  if (l.texto_kb && navigator.onLine) D.leerTextoLibro(l.id).then(t => { texto = t; }).catch(() => {});
+  if (l.texto_kb && navigator.onLine) D.leerTextoLibro(l.id).then(async t => {
+    texto = t;
+    if (t && !l.indice) {   // libros subidos antes del índice: se crea ahora
+      l.indice = F.detectarIndice(t);
+      await D.guardar('libros', l);
+      if (location.hash.startsWith('#/libro/' + l.id)) pintar(true);
+    }
+  }).catch(() => {});
   const conTexto = async () => {
     const t = texto ?? await D.leerTextoLibro(l.id);
     if (!t) throw new Error('No se encuentra el texto en Supabase. Súbelo otra vez.');
@@ -1986,6 +2003,104 @@ function vEditarLibro(v, id, q) {
   protegerSalida(v);
 }
 
+// Un capítulo del libro: leerlo, copiarlo o descargarlo (para trabajarlo con una IA)
+function vCapitulo(v, id, q) {
+  const l = D.obtener('libros', id);
+  if (!l || !(l.indice || []).length) return ir('#/libros');
+  const k = Math.max(0, Math.min(+q.get('c') || 0, l.indice.length - 1)), e = l.indice[k];
+  v.innerHTML = `
+    <div class="cab-vista"><a href="#/libro/${l.id}" class="btn-ico">${ico('atras')}</a><h1>${esc(l.codigo)}</h1></div>
+    <article class="tarjeta capitulo">
+      <p class="nota">${esc(l.titulo)}</p><h2>${esc(e.t)}</h2>
+      <div class="fila-btn">
+        <button class="btn primario peq" id="c-copiar">Copiar el capítulo</button>
+        <button class="btn peq" id="c-bajar">${ico('descargar', 'peq')} Descargar .txt</button>
+      </div>
+      <pre class="texto-libro" id="c-texto">${navigator.onLine ? 'Cargando…' : 'Necesitas conexión para leer el texto.'}</pre>
+      <div class="fila-btn nav-cap">
+        ${k > 0 ? `<a class="btn peq" href="#/capitulo/${l.id}?c=${k - 1}">◀ ${esc(l.indice[k - 1].t.slice(0, 40))}</a>` : ''}<span class="hueco"></span>
+        ${k < l.indice.length - 1 ? `<a class="btn peq" href="#/capitulo/${l.id}?c=${k + 1}">${esc(l.indice[k + 1].t.slice(0, 40))} ▶</a>` : ''}
+      </div>
+    </article>`;
+  let cap = '';
+  const conCabecera = () => cabeceraLibro(l).replace(/-----\n$/, `Capítulo: ${e.t}\n-----\n`) + cap;
+  D.leerTextoLibro(l.id).then(t => {
+    cap = t ? F.textoCapitulo(t, l.indice, k) : '';
+    v.querySelector('#c-texto').textContent = cap || 'No se encuentra el texto. Súbelo otra vez en la ficha del libro.';
+  }).catch(err => { v.querySelector('#c-texto').textContent = err.message; });
+  v.querySelector('#c-copiar').addEventListener('click', async () => {
+    if (!cap) return aviso('Aún se está cargando el texto.');
+    try { await navigator.clipboard.writeText(conCabecera()); aviso(`Capítulo copiado (${tamTexto(kb(cap))}). Pégalo en la IA.`); }
+    catch (err) { aviso('El móvil no ha dejado copiar. Prueba «Descargar .txt».'); }
+  });
+  v.querySelector('#c-bajar').addEventListener('click', () => {
+    if (!cap) return aviso('Aún se está cargando el texto.');
+    descargar(archivoLibro(l).replace(/\.txt$/, ` - ${e.t}`.replace(/[\\/:*?"<>|]+/g, '').slice(0, 60) + '.txt'), conCabecera(), 'text/plain');
+  });
+}
+
+// Corregir el índice: cambiar títulos, quitar entradas, añadir capítulos buscando en el texto
+function vEditarIndice(v, id) {
+  const l = D.obtener('libros', id);
+  if (!l) return ir('#/libros');
+  editando = true;
+  let ix = (l.indice || []).map(e => ({ ...e })), texto = null;
+  const pintarLista = () => {
+    v.querySelector('#ix-lista').innerHTML = ix.length ? ix.map((e, k) => `<div class="ix-fila ${e.k}"><input data-k="${k}" value="${esc(e.t)}"><button type="button" class="btn-ico peq" data-quitar="${k}" aria-label="Quitar">✕</button></div>`).join('')
+      : '<p class="nada peq">El índice está vacío. Añade capítulos buscando su título en el texto.</p>';
+  };
+  v.innerHTML = `
+    <div class="cab-vista"><a href="#/libro/${l.id}" class="btn-ico">${ico('atras')}</a><h1>Índice · ${esc(l.codigo)}</h1></div>
+    <p class="intro">Cambia los títulos, quita lo que no sea un capítulo y añade los que falten. Cada capítulo llega hasta donde empieza el siguiente.</p>
+    <div id="ix-lista" class="ix-lista"></div>
+    <section class="tarjeta">
+      <h3>Añadir un capítulo</h3>
+      <p class="nota">Escribe el principio de su título tal como aparece en el libro.</p>
+      <div class="fila-btn"><input id="ix-buscar" placeholder="Por ejemplo: Berlin Defence"><button type="button" class="btn peq" id="ix-ir">Buscar</button></div>
+      <div id="ix-res" class="lista"></div>
+    </section>
+    <div class="botones">
+      <button class="btn primario" id="ix-guardar">Guardar el índice</button>
+      <button type="button" class="btn" id="ix-detectar">Volver a detectarlo</button>
+    </div>`;
+  pintarLista();
+  const conTexto = async () => texto ?? (texto = await D.leerTextoLibro(l.id));
+  v.querySelector('#ix-lista').addEventListener('input', e => { const k = e.target.dataset.k; if (k !== undefined) ix[+k].t = e.target.value; });
+  v.querySelector('#ix-lista').addEventListener('click', e => { const k = e.target.closest('[data-quitar]')?.dataset.quitar; if (k !== undefined) { ix.splice(+k, 1); pintarLista(); } });
+  v.querySelector('#ix-ir').addEventListener('click', async () => {
+    const qtxt = v.querySelector('#ix-buscar').value.trim().toLowerCase();
+    if (qtxt.length < 3) return aviso('Escribe al menos 3 letras.');
+    try {
+      const t = await conTexto(); if (!t) return aviso('Este libro no tiene texto.');
+      const res = []; let desde = 0;
+      while (res.length < 12) {
+        const p = t.toLowerCase().indexOf(qtxt, desde); if (p < 0) break;
+        const ini = t.lastIndexOf('\n', p) + 1, fin = t.indexOf('\n', p);
+        res.push({ i: ini, linea: t.slice(ini, fin < 0 ? undefined : fin).trim().slice(0, 120) });
+        desde = (fin < 0 ? t.length : fin) + 1;
+      }
+      v.querySelector('#ix-res').innerHTML = res.length ? res.map(r => `<button type="button" class="fila-c" data-i="${r.i}" data-t="${esc(r.linea)}"><span class="fila-txt"><b>${esc(r.linea)}</b><small>posición ${Math.round(r.i / t.length * 100)} % del libro · añadir aquí</small></span></button>`).join('') : '<p class="nada peq">No aparece en el texto.</p>';
+    } catch (err) { alert(err.message); }
+  });
+  v.querySelector('#ix-res').addEventListener('click', e => {
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    ix.push({ t: b.dataset.t, n: '', k: 'cap', i: +b.dataset.i, m: 1 });
+    ix.sort((a, b2) => a.i - b2.i); pintarLista(); aviso('Añadido. Recuerda guardar.');
+  });
+  v.querySelector('#ix-detectar').addEventListener('click', async () => {
+    if (!confirm('¿Rehacer el índice desde el texto? Se perderán los cambios sin guardar.')) return;
+    try { const t = await conTexto(); ix = F.detectarIndice(t || ''); pintarLista(); aviso(ix.length ? `${ix.length} entradas detectadas` : 'No se han encontrado capítulos: añádelos a mano.'); } catch (err) { alert(err.message); }
+  });
+  v.querySelector('#ix-guardar').addEventListener('click', async () => {
+    l.indice = ix.filter(e => e.t.trim()).sort((a, b) => a.i - b.i);
+    await D.guardar('libros', l);
+    editando = false;
+    aviso('Índice guardado');
+    ir('#/libro/' + l.id);
+  });
+  protegerSalida(v);
+}
+
 // Al tocar una pastilla de fuente en cualquier comentario: la ficha del libro, sin salir de donde estás
 function abrirFuente(ds) {
   let cuerpo = '', boton = '';
@@ -1996,7 +2111,9 @@ function abrirFuente(ds) {
         <p class="t-def">${esc(F.refLibro({ ...l, titulo: null }))}</p>
         ${ds.detalle ? `<p class="cita-act">Citado: <b>${esc(ds.detalle)}</b></p>` : ''}
         ${l.capitulos ? `<div class="md libro-caps">${md(l.capitulos)}</div>` : ''}`;
-      boton = `<a class="btn primario" href="#/libro/${l.id}${ds.detalle ? '?det=' + encodeURIComponent(ds.detalle) : ''}">Abrir la ficha</a>`;
+      const kc = F.entradaCitada(l.indice, ds.detalle);
+      boton = (kc >= 0 ? `<a class="btn" href="#/capitulo/${l.id}?c=${kc}">Leer el capítulo</a>` : '') +
+        `<a class="btn primario" href="#/libro/${l.id}${ds.detalle ? '?det=' + encodeURIComponent(ds.detalle) : ''}">Abrir la ficha</a>`;
     } else {
       cuerpo = `<div class="t-cab"><b>${esc(ds.codigo)}</b></div><p class="t-def">Este código no está en tus libros. Añádelo para que la cita tenga su ficha.</p>`;
       boton = `<a class="btn primario" href="#/editar-libro/nuevo?codigo=${encodeURIComponent(ds.codigo)}">Añadir el libro</a>`;
@@ -2283,7 +2400,7 @@ const AYUDAS = {
   bloque: ['Un bloque', 'Sus temas y sus fichas. Las **translúcidas** son de la biblioteca: ábrelas, adáptalas a lo que te dijo tu maestro y añádeles tu ejemplo para que pasen a **Trabajada**.'],
   catalogo: ['Bloques y temas', 'Activa con el interruptor solo lo que estés estudiando. Toca un bloque para ver sus temas. Al activar un tema aparecen sus fichas de la biblioteca, translúcidas. Lo que dejas en reserva **no se borra**.'],
   libros: ['Libros', 'Tu **bibliografía**, común a todo el cuaderno. Cada libro lleva un **código** (C21, S21…) para citarlo en los comentarios: «[Basado en C21, cap. 1]», «[Síntesis]» o «[Recreado]». Si subes su **texto** (.txt), lo puedes descargar o copiar para trabajarlo con una IA. El texto se guarda solo en tu Supabase, en privado.'],
-  libro: ['Un libro', 'Su ficha, los capítulos que has consultado y **dónde lo citas** en tus aperturas. Con el texto subido: **Descargar .txt** o **Copiar** para pasárselo a una IA junto con tu copia de seguridad.'],
+  libro: ['Un libro', 'Su ficha, su **índice** (toca un capítulo para leerlo, copiarlo o descargarlo), los capítulos que has consultado y **dónde lo citas** en tus aperturas. Con el texto subido: **Descargar .txt** o **Copiar** para pasárselo a una IA junto con tu copia de seguridad.'],
   'editar-libro': ['Editar el libro', 'El **código** es lo que escribes en los comentarios: «[Basado en C21, cap. 1]». Corto y sin espacios: inicial del autor y año (C21), o lo que prefieras, pero sin repetirlo.'],
   biblioteca: ['Biblioteca', 'La teoría de serie de MdP, solo texto: definición, principio y explicación. Puedes leerla aunque esté en reserva y añadirla a tu cuaderno con un toque. **El tablero lo pones tú.**'],
   concepto: ['Una ficha', 'Principio, explicación y tus ejemplos. Las palabras subrayadas abren el glosario. **«Añadir ejemplo en el tablero»** la deja Trabajada y la mete en el repaso. «Editar» cambia el texto (abajo está «Borrar ficha»); la impresora la saca en PDF.'],
@@ -2617,6 +2734,7 @@ function tarjetaRepasoHoy() {
         <a class="btn primario" href="#/repaso?n=10">${ico('entrenar', 'peq')} Repasar 10</a>
         <a class="btn" href="#/repaso?n=5">${ico('rayo', 'peq')} Repasar 5</a>
         <a class="btn" href="#/repaso?explorar=1">✦ Explorar 3 nuevas</a>
+        <a class="btn" href="#/repaso?linea=auto">♞ 1 línea</a>
       </div></div>`;
 }
 
@@ -2626,6 +2744,11 @@ function tarjetaRepasoHoy() {
 async function vRepaso(v, _id, q) {
   editando = true;
   const explorar = q.get('explorar') === '1';
+  // «1 línea»: una sola línea (al azar con sentido, o la que pidas). Con el bando del rival,
+  // o al repetirla justo después, es solo práctica: no cuenta ni cambia su calendario.
+  const modoLinea = q.get('linea');
+  const inversa = q.get('inversa') === '1';
+  const practica = inversa || q.get('practica') === '1';
   const n = explorar ? 3 : q.get('n') === '5' ? R.SESION_RAPIDA : R.SESION_NORMAL;
   // «Entrenar esta apertura»: todas sus líneas, primero las que peor llevas
   const apertura = q.get('ap') ? D.obtener('repertorio', q.get('ap')) : null;
@@ -2635,7 +2758,8 @@ async function vRepaso(v, _id, q) {
   const ficha = q.get('ficha') ? D.obtener('conceptos', q.get('ficha')) : null;
   // «Estudiar esta partida»: sus momentos críticos, en el orden de la partida
   const partidaEst = q.get('partida') ? D.obtener('partidas', q.get('partida')) : null;
-  const salida = partidaEst ? '#/partida/' + partidaEst.id : apertura ? '#/apertura/' + apertura.id : ficha ? '#/concepto/' + ficha.id : '#/inicio';
+  const salida = modoLinea && modoLinea !== 'auto' && q.get('desde') === 'linea' ? (() => { const r = lineaDeTarjeta(D.obtener('tarjetas', modoLinea) || {}); return r ? `#/linea/${r.a.id}?l=${r.l.id}` : '#/inicio'; })()
+    : partidaEst ? '#/partida/' + partidaEst.id : apertura ? '#/apertura/' + apertura.id : ficha ? '#/concepto/' + ficha.id : '#/inicio';
   v.innerHTML = '<p class="nada">Preparando tu repaso…</p>';
   await prepararTarjetas();
   if (!v.isConnected) return;
@@ -2643,7 +2767,11 @@ async function vRepaso(v, _id, q) {
   const comoSe = new Map();   // tarjeta compartida → cómo se muestra aquí (en «Estudiar», como momento de la partida)
   const valida = t => t.dificil || (t.tipo === 'momento' ? momentoDeTarjeta(t) : fichaDeTarjeta(t) || lineaDeTarjeta(t));
   if (modoDificiles) sesion = jugadasDificiles(apertura).slice(0, R.SESION_NORMAL);
-  else if (partidaEst) {
+  else if (modoLinea) {
+    const t = modoLinea === 'auto' ? R.elegirLinea(tarjetas().filter(valida), { ultima: ajustes().ultimaLinea }) : D.obtener('tarjetas', modoLinea);
+    sesion = t && valida(t) ? [t] : [];
+    if (t && !practica) guardarAjustes({ ultimaLinea: t.id });
+  } else if (partidaEst) {
     const orden = new Map(momentosDe(partidaEst.id).map(m => [m.id, m.ply]));
     for (const t of tarjetas()) {
       const r = [{ tipo: t.tipo, ref_id: t.ref_id }, ...(t.datos?.refs || [])].find(x => x.tipo === 'momento' && orden.has(x.ref_id));
@@ -2666,6 +2794,14 @@ async function vRepaso(v, _id, q) {
     if (r.faltanNuevas) avisoNuevas = r.nuevas ? `Solo quedaba ${r.nuevas} tarjeta nueva; el resto es repaso.` : 'No quedan tarjetas nuevas: esta tanda es solo de repaso. Crea fichas, ejemplos o líneas nuevas cuando quieras.';
     if (sesion.length && sesion.length < n) avisoNuevas += ` La tanda tiene ${sesion.length} tarjetas: no hay más para repasar.`;
     guardarAjustes({ ultimaTanda: sesion.map(t => t.id) });
+  }
+  if (!sesion.length && modoLinea) {
+    editando = false;
+    v.innerHTML = `
+      <div class="cab-vista"><a href="#/inicio" class="btn-ico">${ico('atras')}</a><h1>1 línea</h1></div>
+      <div class="tarjeta vacia"><h2>No hay líneas para entrenar</h2><p>Añade líneas a tus aperturas (con al menos ${RP.MIN_PROPIAS} jugadas tuyas) y aparecerán aquí.</p>
+        <a class="btn primario" href="#/repertorio">Ir a Aperturas</a></div>`;
+    return;
   }
   if (!sesion.length && partidaEst) {
     editando = false;
@@ -2732,11 +2868,12 @@ async function vRepaso(v, _id, q) {
     <div class="rep-cab">
       <button class="btn-ico" id="rep-salir" aria-label="Salir">${ico('atras')}</button>
       <div class="rep-barra"><span style="width:${Math.round(i / sesion.length * 100)}%"></span></div>
-      <b>${Math.min(i + 1, sesion.length)}/${sesion.length}</b>
+      ${modoLinea ? `<a class="btn peq${inversa ? ' primario' : ''}" href="#/repaso?linea=${sesion[0]?.id}${inversa ? '' : '&inversa=1'}${q.get('desde') ? '&desde=' + q.get('desde') : ''}" title="Entrenar la misma línea con el otro bando (práctica, no cuenta)">⇄ ${inversa ? 'Tu bando' : 'Bando del rival'}</a>`
+        : `<b>${Math.min(i + 1, sesion.length)}/${sesion.length}</b>`}
     </div>`;
   const siguiente = res => {
     resultados.push(res);
-    if (!sesion[i].dificil) registrarRespuesta(sesion[i], res);   // las jugadas difíciles no cambian el calendario
+    if (!sesion[i].dificil && !practica) registrarRespuesta(sesion[i], res);   // las jugadas difíciles y la práctica no cambian el calendario
     i++;
     if (cerrarTablero) { cerrarTablero(); cerrarTablero = null; }
     i < sesion.length ? pintarTarjeta() : final();
@@ -2749,7 +2886,7 @@ async function vRepaso(v, _id, q) {
   function pintarTarjeta() {
     const real = sesion[i];
     if (real.dificil) return pintarDificil(real);
-    if (R.esNueva(real)) {   // se ha presentado: ya no es nueva, aciertes, falles o salgas a medias
+    if (R.esNueva(real) && !practica) {   // se ha presentado: ya no es nueva, aciertes, falles o salgas a medias
       real.datos = { ...(real.datos || {}), descubiertaEn: R.hoyISO() };
       setTimeout(() => D.guardar('tarjetas', real), 0);
     }
@@ -2959,18 +3096,38 @@ async function vRepaso(v, _id, q) {
   }
 
   // Una línea del repertorio, desde el principio: la app juega las del rival
+  function finalLinea() {
+    const t = sesion[0], r = lineaDeTarjeta(t), res = resultados[0];
+    const desde = q.get('desde') ? '&desde=' + q.get('desde') : '';
+    v.innerHTML = `
+      <div class="rep-final">
+        <span class="etq">${practica ? 'Práctica terminada' : 'Línea repasada'}</span>
+        <h2>${esc(r?.l.nombre || 'Línea')}</h2>
+        <p class="nota">${esc(r?.a.nombre || '')}${inversa ? ' · con el bando del rival' : ''}</p>
+        <p class="rep-msg"><span class="res-punto ${res}"></span> ${res === 'bien' ? 'Bien' : res === 'regular' ? 'Regular' : 'Mal'}${practica ? ' · no cuenta en tu repaso' : ''}</p>
+        <div class="botones col">
+          <a class="btn primario" href="#/repaso?linea=auto${inversa ? '&inversa=1' : ''}">Otra línea</a>
+          <a class="btn" href="#/repaso?linea=${t.id}&practica=1${inversa ? '&inversa=1' : ''}${desde}">Repetir esta <small>(práctica)</small></a>
+          <a class="btn" href="${salida}">Salir</a>
+        </div>
+      </div>`;
+  }
+
   function pintarLinea(t) {
     const { a, l, ej } = lineaDeTarjeta(t);
-    const nueva = !t.ultimo_resultado && !t.datos?.aprendida;
+    const nueva = !practica && !t.ultimo_resultado && !t.datos?.aprendida;
+    const suColor = colorLinea(a, l), color = inversa ? (suColor === 'white' ? 'black' : 'white') : suColor;
     pintarEntreno({
-      ej, color: colorLinea(a, l), fin: RP.limitePlies(a), aprender: nueva,
+      ej, color, fin: RP.limitePlies(a), aprender: nueva,
       alFinal: ({ falladas, limpias }) => {
+        if (practica) return;   // la práctica no toca tus jugadas difíciles ni el calendario
         anotarDificiles(t, falladas, limpias);
         if (nueva) t.datos = { ...t.datos, aprendida: true, aprendidaEn: R.hoyISO() };
       },
       etiqueta: `<span class="etq-bloque">${a.color === 'white' ? '♔' : '♚'} ${esc(a.nombre)} · ${TIPO_LINEA[l.tipo]}</span>`,
       pregunta: nueva ? `<b>Aprender: ${esc(l.nombre || TIPO_LINEA[l.tipo])}</b> · Línea nueva: sigue la flecha y repite cada jugada tuya.`
-        : `<b>${esc(l.nombre || TIPO_LINEA[l.tipo])}</b> · Juegas con ${colorLinea(a, l) === 'white' ? 'blancas' : 'negras'}${l.juega && l.juega !== a.color ? ' (el bando que castiga: así aprendes a no caer)' : ''}; el rival juega solo.`,
+        : inversa ? `<b>${esc(l.nombre || TIPO_LINEA[l.tipo])}</b> · Juegas con ${color === 'white' ? 'blancas' : 'negras'}, el bando del rival. Práctica: no cuenta en tu repaso.`
+        : `<b>${esc(l.nombre || TIPO_LINEA[l.tipo])}</b> · Juegas con ${color === 'white' ? 'blancas' : 'negras'}${practica ? ' · Práctica: no cuenta' : ''}${l.juega && l.juega !== a.color ? ' (el bando que castiga: así aprendes a no caer)' : ''}; el rival juega solo.`,
       extras: [['La idea de la línea', l.nota]], nota: l.nota,
       pie: `<a href="#/linea/${a.id}?l=${l.id}">Ver la línea</a> · <a href="#/apertura/${a.id}">${esc(a.nombre)}</a>`,
     });
@@ -2978,6 +3135,7 @@ async function vRepaso(v, _id, q) {
 
   function final() {
     editando = false;
+    if (modoLinea) return finalLinea();
     const nt = R.nota(resultados);
     const cuenta = r => resultados.filter(x => x === r).length;
     if (!apertura && !modoDificiles) {
@@ -4407,6 +4565,7 @@ function vLinea(v, apId, q) {
   const sep = principal && l.tipo !== 'principal' ? RP.separacion(ej, leerPgn(principal.pgn)) : -1;
   const fichasAp = (a.conceptos || []).map(cid => D.obtener('conceptos', cid)).filter(Boolean);
   const librosLinea = librosCitados(l.pgn, l.nota);
+  const tarjetaLn = tarjetas().find(t => t.tipo === 'linea' && t.ref_id === l.id);
   v.innerHTML = `
     <div class="cab-vista">
       <a href="#/apertura/${a.id}" class="btn-ico" aria-label="Volver">${ico('atras')}</a>
@@ -4416,6 +4575,9 @@ function vLinea(v, apId, q) {
     ${sep >= 0 ? `<p class="nota">Se separa de tu línea principal en <b>${esc(RP.etiquetaPly(ej, sep, verSan))}</b>.</p>` : ''}
     <div class="visor" id="visor-linea"></div>
     ${l.nota ? `<div class="md">${md(l.nota)}</div>` : ''}
+    ${tarjetaLn ? `<div class="fila-btn entrenar-linea">
+      <a class="btn primario" href="#/repaso?linea=${tarjetaLn.id}&desde=linea">${ico('entrenar', 'peq')} Entrenar esta línea</a>
+      <a class="btn" href="#/repaso?linea=${tarjetaLn.id}&inversa=1&desde=linea" title="Práctica: no cuenta en tu repaso">⇄ Con el bando del rival</a></div>` : ''}
     ${fichasAp.length ? `<h3 class="sec">Conceptos de esta apertura</h3><div class="chips">${fichasAp.map(c => `<a class="chip" href="#/concepto/${c.id}">${ico('enlace', 'peq')} ${esc(c.titulo)}</a>`).join('')}</div>` : ''}
     ${librosLinea.length ? `<h3 class="sec">Fuentes de esta línea</h3><div class="chips">${chipsLibros(librosLinea)}</div>` : ''}
     <div class="fila-btn">
