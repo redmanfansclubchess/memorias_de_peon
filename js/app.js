@@ -10,7 +10,7 @@ import * as PA from './partidas.js';
 import * as F from './fuentes.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '5.9.0 (Índice de los libros y «1 línea»)';
+export const VERSION = '5.9.2 (Más contraste y aperturas con la seña de su bando)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -212,6 +212,7 @@ function marco() {
       </a>
       <button class="btn-ico" id="lupa" aria-label="Buscar">${ico('buscar')}</button>
       <button class="sync" id="sync"></button>
+      <div class="cab-fina"><button class="btn-ico" id="fina-atras" aria-label="Volver">${ico('atras')}</button><b id="fina-tit"></b></div>
       <a href="#/ajustes" class="btn-ico" aria-label="Ajustes">${ico('ajustes')}</a>
     </header>
     <main id="vista"></main>
@@ -220,6 +221,24 @@ function marco() {
         .map(([r, t]) => `<a href="#/${r}" data-r="${r}">${ico(r)}<span>${t}</span></a>`).join('')}
     </nav>`;
   document.getElementById('lupa').addEventListener('click', abrirBuscador);
+  // Al bajar, la cabecera se encoge a una barra fina con «volver» y el título de la pantalla
+  const cab = app.querySelector('.cab');
+  let volverA = null;
+  const compactar = () => {
+    // con margen entre encoger y crecer, para que no parpadee al cambiar de altura
+    const si = cab.classList.contains('compacta') ? window.scrollY > 30 : window.scrollY > 120;
+    if (si) {
+      const vista = document.getElementById('vista');
+      volverA = vista.querySelector('.cab-vista .btn-ico[href], .cab-vista button.btn-ico, .rep-cab #rep-salir');
+      const h = vista.querySelector('.cab-vista h1, h1.ficha-tit, .rep-final h2, h1, h2');
+      document.getElementById('fina-tit').textContent = (h?.textContent || '').trim();
+      document.getElementById('fina-atras').hidden = !volverA;
+    }
+    cab.classList.toggle('compacta', si);
+  };
+  window.addEventListener('scroll', compactar, { passive: true });
+  window.addEventListener('hashchange', () => setTimeout(compactar, 50));
+  document.getElementById('fina-atras').addEventListener('click', () => volverA?.click());
   document.getElementById('sync').addEventListener('click', async () => {
     if (D.estadoSync.error && /Entra/.test(D.estadoSync.error)) return ir('#/entrar');
     if (!navigator.onLine) return aviso('Sin conexión: los cambios están guardados en el dispositivo');
@@ -3464,10 +3483,11 @@ function vRepertorio(v) {
     const lista = todas.filter(a => a.color === color);
     return `
       <h3 class="sec">${color === 'white' ? '♔' : '♚'} ${COLOR_TXT[color]} <small>${lista.length} de ${RP.MAX_POR_COLOR}</small></h3>
-      ${lista.length ? `<div class="lista">${lista.map(a => {
+      ${lista.length ? `<div class="aperturas">${lista.map(a => {
         const r = RP.analizar(a, leerPgn, verSan);
-        return `<a class="fila-ap" href="#/apertura/${a.id}">
-          <span class="fila-txt"><b>${esc(a.nombre)}</b> <span class="rol ${a.rol}">${a.rol === 'principal' ? 'Principal' : 'Secundaria'}</span>
+        return `<a class="fila-ap bando-${color}" href="#/apertura/${a.id}">
+          <span class="pieza-ap" aria-hidden="true">${color === 'white' ? '♔' : '♚'}</span>
+          <span class="fila-txt"><b class="nombre-ap">${esc(a.nombre)}</b> <span class="rol ${a.rol}">${a.rol === 'principal' ? 'Principal' : 'Secundaria'}</span>
             <small>${r.tronco && r.tronco.jugadas.length ? esc(RP.jugadasTexto(r.tronco, verSan)) : 'Sin jugadas todavía'}</small>
             <span class="progreso-barra"><span style="width:${r.pct}%"></span></span>
             <small class="sig">${r.siguiente ? `Siguiente: ${esc(r.siguiente.titulo)}` : '✓ Completa'} · ${r.pct}%</small></span>
@@ -3535,32 +3555,12 @@ function vApertura(v, id) {
       <div class="progreso-barra grande"><span style="width:${r.pct}%"></span></div>
       <p class="nota">Preparada al <b>${r.pct}%</b></p>
     </article>
-    ${sig ? `<div class="pista siguiente"><b>Siguiente paso · ${esc(sig.titulo)}</b><p>${esc(sig.ayuda)}</p>
-      ${sig.clave === 'revisada' ? `<div class="fila-btn"><button class="btn primario peq" id="revisada">${ico('check', 'peq')} Ya la he revisado</button>
-        <a class="btn peq" href="#/pregunta/nueva?texto=${encodeURIComponent(`Repertorio · ${a.nombre}: `)}">Apuntar una pregunta</a></div>`
-        : `<a class="btn primario peq" href="${pasoUrl(a, sig)}">Hacerlo ahora ${ico('flecha', 'peq')}</a>`}</div>`
-      : `<div class="pista siguiente"><b>¡Apertura completa!</b><p>Ahora toca jugarla y repasarla. Cuando tu maestro te corrija algo, edítalo: la guía te avisará si falta algo.</p></div>`}
     ${entrenables.length ? `<a class="tarjeta practicar" href="#/repaso?ap=${a.id}">${ico('entrenar')}<span><b>Entrenar esta apertura</b>
         <small>${entrenables.length} ${entrenables.length === 1 ? 'línea' : 'líneas'}${hoyToca ? ` · ${hoyToca} ${hoyToca === 1 ? 'toca' : 'tocan'} hoy` : ''} · primero las que peor llevas</small></span>${ico('flecha', 'peq')}</a>` : ''}
     ${dificiles ? `<a class="tarjeta practicar" href="#/repaso?dificiles=1&ap=${a.id}">${ico('rayo')}<span><b>Mis jugadas difíciles</b>
         <small>${dificiles} ${dificiles === 1 ? 'jugada que sueles fallar' : 'jugadas que sueles fallar'} en esta apertura</small></span>${ico('flecha', 'peq')}</a>` : ''}
-    ${r.avisosLineas.length ? `<ul class="cobertura">${r.avisosLineas.map(x => `<li class="medio">${ico('reloj', 'peq')}<span>${esc(x.texto)}</span></li>`).join('')}</ul>` : ''}
-    <details class="guia-ap"${r.pct < 100 ? ' open' : ''}><summary>La guía: ${r.pasos.filter(p => p.estado === 'hecho').length} de ${r.pasos.length} pasos</summary>
-      <div class="lista">${r.pasos.map((p, i) => `<a class="fila-c paso ${p.estado}" href="${p.clave === 'revisada' ? '#/editar-apertura/' + a.id + '?campo=revisada' : pasoUrl(a, p)}">
-        <span class="paso-n">${p.estado === 'hecho' ? ico('check', 'peq') : i + 1}</span>
-        <span class="fila-txt"><b>${esc(p.titulo)}</b><small>${esc(p.detalle)}</small></span>${ico('flecha', 'peq')}</a>`).join('')}</div>
-    </details>
-    ${seccion('Objetivos', a.ideas, 'ideas')}
-    ${arbolHtml(a)}
     <h3 class="sec">Línea principal</h3>
-    ${r.principal ? `<div class="tarjeta ejemplo">
-        <div class="ej-cab">${estadoLinea(r.principal)}<b>${esc(r.principal.nombre || 'Línea principal')}</b><a href="#/editar-linea/${a.id}?l=${r.principal.id}" class="btn-ico peq" aria-label="Editar">${ico('editar')}</a></div>
-        <div class="visor" id="visor-principal"></div>
-        ${r.principal.nota ? `<div class="md">${md(r.principal.nota)}</div>` : ''}
-        <div class="fila-btn">
-          <a class="chip" href="${esc(RP.urlExplorador(fenFinal(r.principal.ej), color))}" target="_blank" rel="noopener">${ico('externo', 'peq')} Explorador al final</a>
-          <button class="chip" id="crear-ej">${ico('mas', 'peq')} Crear ejemplo desde aquí</button>
-        </div></div>`
+    ${r.principal ? `<div class="lista">${filaLinea(r.principal)}</div>`
       : `<a class="btn anadir-ej" href="#/editar-linea/${a.id}?l=nueva&tipo=principal">${ico('mas')} Crear la línea principal</a>`}
     <h3 class="sec">Respuestas del rival <small>${r.secundarias.length || ''}</small></h3>
     ${r.secundarias.length ? `<div class="lista">${r.secundarias.map(filaLinea).join('')}</div>` : '<p class="nada peq">Las alternativas del rival a tu línea principal.</p>'}
@@ -3569,6 +3569,19 @@ function vApertura(v, id) {
     ${r.trampas.length ? `<div class="lista">${r.trampas.map(filaLinea).join('')}</div>` : '<p class="nada peq">Las que puedes tender y en las que no debes caer.</p>'}
     <a class="btn anadir-ej" href="#/editar-linea/${a.id}?l=nueva&tipo=trampa">${ico('mas')} Añadir trampa</a>
     <a class="btn anadir-ej" href="#/importar-lineas/${a.id}">${ico('descargar')} Importar líneas (PGN o estudio de Lichess)</a>
+    ${r.avisosLineas.length ? `<ul class="cobertura">${r.avisosLineas.map(x => `<li class="medio">${ico('reloj', 'peq')}<span>${esc(x.texto)}</span></li>`).join('')}</ul>` : ''}
+    ${sig ? `<div class="pista siguiente"><b>Siguiente paso · ${esc(sig.titulo)}</b><p>${esc(sig.ayuda)}</p>
+      ${sig.clave === 'revisada' ? `<div class="fila-btn"><button class="btn primario peq" id="revisada">${ico('check', 'peq')} Ya la he revisado</button>
+        <a class="btn peq" href="#/pregunta/nueva?texto=${encodeURIComponent(`Repertorio · ${a.nombre}: `)}">Apuntar una pregunta</a></div>`
+        : `<a class="btn primario peq" href="${pasoUrl(a, sig)}">Hacerlo ahora ${ico('flecha', 'peq')}</a>`}</div>`
+      : `<div class="pista siguiente"><b>¡Apertura completa!</b><p>Ahora toca jugarla y repasarla. Cuando tu maestro te corrija algo, edítalo: la guía te avisará si falta algo.</p></div>`}
+    <details class="guia-ap"${r.pct < 100 ? ' open' : ''}><summary>La guía: ${r.pasos.filter(p => p.estado === 'hecho').length} de ${r.pasos.length} pasos</summary>
+      <div class="lista">${r.pasos.map((p, i) => `<a class="fila-c paso ${p.estado}" href="${p.clave === 'revisada' ? '#/editar-apertura/' + a.id + '?campo=revisada' : pasoUrl(a, p)}">
+        <span class="paso-n">${p.estado === 'hecho' ? ico('check', 'peq') : i + 1}</span>
+        <span class="fila-txt"><b>${esc(p.titulo)}</b><small>${esc(p.detalle)}</small></span>${ico('flecha', 'peq')}</a>`).join('')}</div>
+    </details>
+    ${seccion('Objetivos', a.ideas, 'ideas')}
+    ${arbolHtml(a)}
     ${seccion('Estructura de peones', a.estructura, 'estructura')}
     ${seccion('Planes del medio juego', a.planes, 'planes')}
     ${seccion('Rupturas', a.rupturas, 'rupturas')}
@@ -3582,11 +3595,6 @@ function vApertura(v, id) {
       <div class="fila-btn"><button class="btn" id="exp-copiar">${ico('copiar', 'peq')} Copiar PGN</button><button class="btn" id="exp-bajar">${ico('descargar', 'peq')} Descargar PGN</button></div>` : ''}`;
   v.querySelector('#exp-copiar')?.addEventListener('click', () => exportarPgn(pgnDeApertura(a), a.nombre, 'copiar'));
   v.querySelector('#exp-bajar')?.addEventListener('click', () => exportarPgn(pgnDeApertura(a), a.nombre, 'bajar'));
-  if (r.principal?.ej) {
-    const vis = crearVisor(v.querySelector('#visor-principal'), r.principal.ej, { orientacion: color });
-    limpiezas.push(vis.cerrar);
-    v.querySelector('#crear-ej')?.addEventListener('click', () => crearEjemploDesde(r.principal.ej, vis.ply(), color));
-  }
   const antes = tarjetasDeApertura(a).length;
   prepararTarjetas().then(() => { if (v.isConnected && tarjetasDeApertura(a).length !== antes) pintar(true); });
   v.querySelector('#revisada')?.addEventListener('click', async () => {
@@ -4573,11 +4581,11 @@ function vLinea(v, apId, q) {
       <a href="#/editar-linea/${a.id}?l=${l.id}" class="btn peq">${ico('editar', 'peq')} Editar</a>
     </div>
     ${sep >= 0 ? `<p class="nota">Se separa de tu línea principal en <b>${esc(RP.etiquetaPly(ej, sep, verSan))}</b>.</p>` : ''}
-    <div class="visor" id="visor-linea"></div>
-    ${l.nota ? `<div class="md">${md(l.nota)}</div>` : ''}
     ${tarjetaLn ? `<div class="fila-btn entrenar-linea">
       <a class="btn primario" href="#/repaso?linea=${tarjetaLn.id}&desde=linea">${ico('entrenar', 'peq')} Entrenar esta línea</a>
       <a class="btn" href="#/repaso?linea=${tarjetaLn.id}&inversa=1&desde=linea" title="Práctica: no cuenta en tu repaso">⇄ Con el bando del rival</a></div>` : ''}
+    <div class="visor" id="visor-linea"></div>
+    ${l.nota ? `<div class="md">${md(l.nota)}</div>` : ''}
     ${fichasAp.length ? `<h3 class="sec">Conceptos de esta apertura</h3><div class="chips">${fichasAp.map(c => `<a class="chip" href="#/concepto/${c.id}">${ico('enlace', 'peq')} ${esc(c.titulo)}</a>`).join('')}</div>` : ''}
     ${librosLinea.length ? `<h3 class="sec">Fuentes de esta línea</h3><div class="chips">${chipsLibros(librosLinea)}</div>` : ''}
     <div class="fila-btn">
