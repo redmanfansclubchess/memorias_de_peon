@@ -3,9 +3,9 @@
    Cuaderno clásico de ajedrez con toque moderno. Claro y oscuro.
    ===================================================================== */
 :root {
-  --fondo: #f4f0e8; --papel: #fffdf8; --texto: #2a241d; --suave: #7b7164; --linea: #e3dbcd;
+  --fondo: #ede6d9; --papel: #fffdf9; --texto: #2a241d; --suave: #776c5f; --linea: #ddd2bf;
   --acento: #8b5e34; --acento-txt: #fff; --peligro: #b3352b; --ok: #3f7d34;
-  --sombra: 0 1px 2px rgba(60,40,20,.06), 0 4px 14px rgba(60,40,20,.06);
+  --sombra: 0 1px 2px rgba(60,40,20,.08), 0 6px 18px rgba(60,40,20,.10);
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --radio: 14px; --barra: 64px;
@@ -14,15 +14,15 @@
 }
 @media (prefers-color-scheme: dark) {
   :root[data-tema="auto"] {
-    --fondo: #161512; --papel: #211f1b; --texto: #ebe5d9; --suave: #9d9485; --linea: #36322b;
+    --fondo: #121110; --papel: #26231e; --texto: #ebe5d9; --suave: #a29988; --linea: #3d382f;
     --acento: #d6a46c; --acento-txt: #1b1409; --peligro: #e2675c; --ok: #7fbf6a;
-    --sombra: 0 1px 2px rgba(0,0,0,.3); color-scheme: dark;
+    --sombra: 0 1px 3px rgba(0,0,0,.45), 0 6px 16px rgba(0,0,0,.3); color-scheme: dark;
   }
 }
 :root[data-tema="oscuro"] {
-  --fondo: #161512; --papel: #211f1b; --texto: #ebe5d9; --suave: #9d9485; --linea: #36322b;
+  --fondo: #121110; --papel: #26231e; --texto: #ebe5d9; --suave: #a29988; --linea: #3d382f;
   --acento: #d6a46c; --acento-txt: #1b1409; --peligro: #e2675c; --ok: #7fbf6a;
-  --sombra: 0 1px 2px rgba(0,0,0,.3); color-scheme: dark;
+  --sombra: 0 1px 3px rgba(0,0,0,.45), 0 6px 16px rgba(0,0,0,.3); color-scheme: dark;
 }
 :root[data-tablero="azul"] { --t-claro: #dee3e6; --t-oscuro: #8ca2ad; }
 :root[data-tablero="verde"] { --t-claro: #ffffdd; --t-oscuro: #86a666; }
@@ -110,7 +110,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; margin: 0; }
 .cifras span { color: var(--suave); font-size: 13px; }
 
 /* ---------- Listas de fichas ---------- */
-.lista { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); overflow: hidden; }
+.lista { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); overflow: hidden; box-shadow: var(--sombra); }
 .fila-c { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--linea); }
 .fila-c:last-child { border-bottom: 0; }
 .fila-c:active { background: var(--fondo); }
@@ -856,3 +856,29 @@ textarea.soltar { outline: 2px dashed var(--acento); outline-offset: 2px; }
 .ix-fila.parte input { font-weight: 700; }
 .entrenar-linea { margin: 10px 0; }
 .botones.col { flex-direction: column; align-items: stretch; }
+/* Cabecera que se encoge al bajar (v5.9.1) */
+.cab .cab-fina { display: none; }
+.cab.compacta { padding-top: calc(env(safe-area-inset-top) + 6px); padding-bottom: 6px; }
+.cab.compacta .marca { display: none; }
+.cab.compacta .cab-fina { order: -1; display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.cab.compacta .cab-fina b { font-family: var(--serif); font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cab.compacta .cab-fina .btn-ico[hidden] { display: none; }
+
+/* Aperturas: cada una en su tarjeta, con la seña de su bando (v5.9.2) */
+.aperturas { display: grid; gap: 12px; }
+.fila-ap.bando-white, .fila-ap.bando-black { background: var(--papel); border: 1px solid var(--linea); border-left-width: 6px;
+  border-radius: var(--radio); box-shadow: var(--sombra); padding: 14px 14px 14px 12px; }
+.fila-ap.bando-white { border-left-color: #e6d7bb; }
+.fila-ap.bando-black { border-left-color: #2a241d; }
+:root[data-tema="oscuro"] .fila-ap.bando-black { border-left-color: #000; box-shadow: inset 1px 0 0 #6d6355, var(--sombra); }
+:root[data-tema="oscuro"] .bando-black .pieza-ap { background: #050404; border-color: #6d6355; }
+@media (prefers-color-scheme: dark) {
+  :root[data-tema="auto"] .fila-ap.bando-black { border-left-color: #000; box-shadow: inset 1px 0 0 #6d6355, var(--sombra); }
+  :root[data-tema="auto"] .bando-black .pieza-ap { background: #050404; border-color: #6d6355; }
+}
+.pieza-ap { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 30px; line-height: 1; align-self: flex-start; margin-top: 2px; }
+.bando-white .pieza-ap { background: #f6eedf; color: #2a241d; border: 1px solid #ddd0b8; }
+.bando-black .pieza-ap { background: #2a241d; color: #f6eedf; border: 1px solid #2a241d; }
+.fila-ap .nombre-ap { font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1.15; }
+.fila-ap .rol { transform: scale(.88); transform-origin: left center; }
