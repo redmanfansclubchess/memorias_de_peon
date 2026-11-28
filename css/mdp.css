@@ -3,7 +3,7 @@
    Cuaderno clásico de ajedrez con toque moderno. Claro y oscuro.
    ===================================================================== */
 :root {
-  --fondo: #ede6d9; --papel: #fffdf9; --texto: #2a241d; --suave: #776c5f; --linea: #ddd2bf;
+  --fondo: #e5dccb; --papel: #fffefb; --texto: #2a241d; --suave: #72675a; --linea: #d4c7b0;
   --acento: #8b5e34; --acento-txt: #fff; --peligro: #b3352b; --ok: #3f7d34;
   --sombra: 0 1px 2px rgba(60,40,20,.08), 0 6px 18px rgba(60,40,20,.10);
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
@@ -14,13 +14,13 @@
 }
 @media (prefers-color-scheme: dark) {
   :root[data-tema="auto"] {
-    --fondo: #121110; --papel: #26231e; --texto: #ebe5d9; --suave: #a29988; --linea: #3d382f;
+    --fondo: #0d0c0b; --papel: #2b2822; --texto: #ebe5d9; --suave: #a59c8b; --linea: #453f35;
     --acento: #d6a46c; --acento-txt: #1b1409; --peligro: #e2675c; --ok: #7fbf6a;
     --sombra: 0 1px 3px rgba(0,0,0,.45), 0 6px 16px rgba(0,0,0,.3); color-scheme: dark;
   }
 }
 :root[data-tema="oscuro"] {
-  --fondo: #121110; --papel: #26231e; --texto: #ebe5d9; --suave: #a29988; --linea: #3d382f;
+  --fondo: #0d0c0b; --papel: #2b2822; --texto: #ebe5d9; --suave: #a59c8b; --linea: #453f35;
   --acento: #d6a46c; --acento-txt: #1b1409; --peligro: #e2675c; --ok: #7fbf6a;
   --sombra: 0 1px 3px rgba(0,0,0,.45), 0 6px 16px rgba(0,0,0,.3); color-scheme: dark;
 }
