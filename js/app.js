@@ -10,7 +10,7 @@ import * as PA from './partidas.js';
 import * as F from './fuentes.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '5.9.2 (Más contraste y aperturas con la seña de su bando)';
+export const VERSION = '5.9.3 (Un punto más de contraste entre fondo y tarjetas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
