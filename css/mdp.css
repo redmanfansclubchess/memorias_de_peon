@@ -840,3 +840,19 @@ textarea.soltar { outline: 2px dashed var(--acento); outline-offset: 2px; }
 .segmento a.on { background: var(--papel); color: var(--texto); box-shadow: var(--sombra); }
 .fuente-modelo { margin: 6px 0; font-size: 14px; }
 .fuente-modelo small { text-transform: uppercase; letter-spacing: .04em; color: var(--suave); margin-right: 4px; }
+/* Índice de los libros (v5.9) */
+.indice { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.indice li a { display: block; padding: 7px 8px; border-radius: 8px; color: inherit; text-decoration: none; font-size: 14px; }
+.indice li a:hover { background: var(--fondo); }
+.indice li.parte a { font-weight: 700; margin-top: 6px; }
+.indice li.cap a, .indice li.partida a { padding-left: 18px; }
+.indice li.citado a { background: color-mix(in srgb, var(--acento) 14%, var(--papel)); font-weight: 600; }
+.texto-libro { white-space: pre-wrap; word-break: break-word; font: 13px/1.55 var(--sans); max-height: 70vh; overflow: auto; background: var(--fondo); padding: 12px; border-radius: 10px; }
+.capitulo h2 { font-family: var(--serif); margin: 2px 0 10px; }
+.ix-lista { display: grid; gap: 6px; margin: 10px 0; }
+.ix-fila { display: flex; gap: 6px; align-items: center; }
+.ix-fila input { flex: 1; }
+.ix-fila.cap input, .ix-fila.partida input { margin-left: 14px; }
+.ix-fila.parte input { font-weight: 700; }
+.entrenar-linea { margin: 10px 0; }
+.botones.col { flex-direction: column; align-items: stretch; }
