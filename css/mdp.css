@@ -890,3 +890,45 @@ textarea.soltar { outline: 2px dashed var(--acento); outline-offset: 2px; }
 /* la última jugada, bien visible (salida y llegada) */
 .cg-wrap square.last-move { background-color: rgba(205, 210, 106, .55); }
 .rep-tablero { cursor: pointer; }
+
+/* ---------- 5.10: barra de acción fija en los repasos (encima de la barra inferior) ---------- */
+.rep-accion { position: fixed; left: 0; right: 0; z-index: 19; max-width: 680px; margin: 0 auto;
+  bottom: calc(var(--barra) + env(safe-area-inset-bottom));
+  padding: 10px 16px; background: color-mix(in srgb, var(--fondo) 92%, transparent);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-top: 1px solid var(--linea); }
+.rep-accion:not(:has(> :not([hidden]))) { display: none; }
+.rep-accion .fila-btn { margin-top: 0; }
+.rep-accion .fila-btn .btn { flex: 1; }
+.rep-accion .rep-notas { margin-top: 0; }
+.rep-final .rep-accion.botones { justify-content: center; }
+main:has(.rep-accion) { padding-bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 170px); }
+
+/* ---------- 5.10: casillas posibles dibujadas por la app (Ajustes) ---------- */
+cg-board square.mdp-sel { background-color: rgba(20, 85, 30, .5); }
+cg-board square.mdp-dest { background: radial-gradient(rgba(20, 85, 30, .5) 22%, transparent 23%); }
+cg-board square.mdp-cap { background: radial-gradient(transparent 0%, transparent 79%, rgba(20, 85, 0, .35) 80%); }
+
+/* ---------- 5.10: calendario de estudio ---------- */
+.calendario { overflow-x: auto; }
+.cal-meses { display: grid; grid-template-columns: repeat(var(--sem), 1fr); margin-left: 18px; font-size: 10.5px; color: var(--suave); gap: 3px; }
+.cal-meses span { white-space: nowrap; overflow: visible; }
+.cal-cuerpo { display: flex; gap: 4px; margin-top: 3px; }
+.cal-dias { display: grid; grid-template-rows: repeat(7, 1fr); width: 14px; font-size: 9.5px; color: var(--suave); gap: 3px; }
+.cal-dias span { display: flex; align-items: center; }
+.cal-celdas { flex: 1; display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
+.cal-celdas i, .cal-ley i { display: block; aspect-ratio: 1; border-radius: 3px; background: var(--linea); }
+.cal-ley i { display: inline-block; width: 10px; vertical-align: -1px; }
+.calendario .n1 { background: color-mix(in srgb, var(--bien) 30%, var(--linea)); }
+.calendario .n2 { background: color-mix(in srgb, var(--bien) 55%, var(--linea)); }
+.calendario .n3 { background: color-mix(in srgb, var(--bien) 80%, var(--linea)); }
+.calendario .n4 { background: var(--bien); }
+.cal-celdas i.futuro { background: transparent; }
+.cal-celdas i.hoy { outline: 1.5px solid var(--texto); outline-offset: 0; }
+.cal-ley { text-align: right; margin: 8px 0 0; }
+
+/* ---------- 5.10: ciclo Woodpecker ---------- */
+.tarjeta.wp:not(a) { display: flex; flex-direction: column; gap: 2px; }
+.tarjeta.wp b { font-size: 17px; }
+.tarjeta.wp small { color: var(--suave); }
+.tabla-prog tr.en-curso { color: var(--suave); font-style: italic; }
+.tabla-prog small.ok { color: var(--bien); } .tabla-prog small.ko { color: var(--mal); }
