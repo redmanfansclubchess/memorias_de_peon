@@ -147,6 +147,37 @@ export function enRepertorio(sanes, color, aperturas, leer, ver = s => s) {
     : { estado: 'rival', apertura: m.a, linea: mejor.l, ply: mejor.k, texto: `El rival se salió de tu «${m.a.nombre}» en ${etiqueta(sanes, mejor.k, ver)}. No tenías esa respuesta preparada.` };
 }
 
+// ¿Es una partida de tu repertorio? Se recorre la partida junto a cada línea tuya de ese
+// color hasta tu 3.ª jugada (n): tus jugadas tienen que ser las de la línea. Si antes el
+// RIVAL se sale (juega algo que no tienes preparado), cuenta igual: es una «respuesta
+// sin preparar» y te interesa verla. Con negras, la primera jugada de las blancas sí
+// tiene que estar en tu línea (si solo tienes defensa contra 1.e4, las de 1.d4 no son
+// de tu repertorio). Las líneas de trampa en las que juegas el otro bando no cuentan.
+const sinSignos = s => String(s || '').replace(/[+#!?]/g, '');
+export function sigueMisAperturas(sanes, color, aperturas, leer, n = 3) {
+  if (color !== 'white' && color !== 'black') return false;
+  const juego = sanes.map(sinSignos);
+  const esMia = i => (i % 2 === 0) === (color === 'white');
+  if (!juego.some((_, i) => esMia(i))) return false;
+  let mejor = { i: -1, vale: false };
+  for (const a of aperturas.filter(a => a.color === color)) {
+    const seqs = [a.tronco, ...(a.lineas || []).filter(l => !l.juega || l.juega === a.color).map(l => l.pgn)]
+      .map(pgn => (leer(pgn)?.jugadas || []).map(j => sinSignos(j.san))).filter(x => x.length);
+    for (const sq of seqs) {
+      let mias = 0, vale = null, i = 0;
+      for (; vale === null; i++) {
+        if (mias >= n || i >= juego.length) vale = true;          // tus n jugadas (o la partida entera) dentro
+        else if (i >= sq.length) vale = false;                    // la línea se acaba antes: que decida otra más larga
+        else if (juego[i] === sq[i]) { if (esMia(i)) mias++; }
+        else vale = !esMia(i) && !(color === 'black' && i === 0); // se sale el rival: sí · te sales tú: no
+      }
+      // decide la línea que la partida sigue más lejos (no una que se separa antes)
+      if (i > mejor.i || (i === mejor.i && vale)) mejor = { i, vale };
+    }
+  }
+  return mejor.vale;
+}
+
 // ---------------------------------------------------------------------
 //  LA GUÍA DE REVISIÓN de una partida
 // ---------------------------------------------------------------------
