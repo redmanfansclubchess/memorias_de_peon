@@ -4,6 +4,7 @@
 //    [Basado en C21, cap. 1]   → idea sacada de un libro de tu bibliografía
 //    [Síntesis] o [Síntesis: C21, S21] → idea que reúne varios libros
 //    [Recreado]                → explicación propia, sin un libro concreto
+//    [Propia · Stockfish]      → línea tuya, comprobada con el motor (no sale de un libro)
 //  La app las enseña como pastillas; al tocarlas se abre la ficha del libro.
 //  El código (C21) es el que pones a cada libro en «Libros».
 // =====================================================================
@@ -20,6 +21,7 @@ export function leerEtiqueta(dentro) {
   m = t.match(/^s[íi]ntesis(?:\s*(?:[:\-–(]|de)\s*(.*?)\)?)?$/i);
   if (m) return { tipo: 'sintesis', codigos: (m[1] || '').split(/\s*(?:,|;|\by\b)\s*/).map(x => x.trim()).filter(Boolean) };
   if (/^recread[oa]$/i.test(t)) return { tipo: 'recreado' };
+  if (/^propia(?:\s*[·\-–,:]?\s*(?:comprobada con\s+)?stockfish)?$/i.test(t)) return { tipo: 'propia', motor: /stockfish/i.test(t) };
   return null;
 }
 const RE = /\[([^[\]]{1,120})\]/g;
@@ -44,6 +46,7 @@ function pastilla(e) {
     const nombres = e.codigos.map(c => { const l = libroPorCodigo(c); return l ? apellido(l) : c; });
     return `<button type="button" class="fuente sintesis" data-fuente="sintesis" data-codigos="${esc(e.codigos.join(','))}">📚 Síntesis${nombres.length ? ' · ' + esc(nombres.join(', ')) : ' de varios libros'}</button>`;
   }
+  if (e.tipo === 'propia') return `<button type="button" class="fuente propia" data-fuente="propia">♟ Propia${e.motor ? ' · comprobada con Stockfish' : ''}</button>`;
   return `<button type="button" class="fuente recreado" data-fuente="recreado">✎ Recreado</button>`;
 }
 

@@ -818,8 +818,8 @@ textarea.soltar { outline: 2px dashed var(--acento); outline-offset: 2px; }
 .libro-lista a { display: flex; gap: 8px; align-items: center; color: inherit; }
 .libro-caps { max-height: 40vh; overflow: auto; font-size: 14px; }
 @media print { .fuente { border: 0; background: none; padding: 0; color: inherit; font-weight: 400; } }
-.btn-lichess { display: block; margin: 8px 0 0 auto; padding: 4px 10px; border: 1px solid var(--linea); border-radius: 999px;
-  background: var(--papel); color: var(--suave); font: 600 12px var(--sans); cursor: pointer; }
+.btn-lichess { display: block; width: 100%; margin: 18px 0 0; padding: 11px 16px; border: 1px solid var(--linea); border-radius: 12px;
+  background: var(--papel); color: var(--texto); font: 600 15px var(--sans); cursor: pointer; }
 .btn-lichess:hover { color: var(--acento); border-color: var(--acento); }
 @media print { .btn-lichess { display: none; } }
 /* Mi progreso (v5.7) */
@@ -962,3 +962,4 @@ details.sin-empezar:not([open]) > summary h3::after { content: ' ▸'; }
 .filtro-p a small { color: var(--suave); margin-left: 2px; }
 .filtro-p a.on { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 600; }
 .filtro-p a.on small { color: rgba(255,255,255,.8); }
+.fuente.propia { border-color: color-mix(in srgb, var(--bien) 45%, var(--linea)); background: color-mix(in srgb, var(--bien) 10%, var(--papel)); color: color-mix(in srgb, var(--bien) 70%, var(--texto)); }

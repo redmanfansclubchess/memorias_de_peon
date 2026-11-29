@@ -1,4 +1,3 @@
-import { sugerirComentario } from './comentar.js';
 // =====================================================================
 //  MdP · tablero.js
 //  Tablero de Lichess (chessground) + reglas (chess.js) + PGN propio.
@@ -273,7 +272,9 @@ export function lineasAPgn(lineas, cabeceras = {}) {
 // ---------------------------------------------------------------------
 //  VISOR: ver un ejemplo y pasar las jugadas
 // ---------------------------------------------------------------------
-export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInicial = 0, alMover = () => {}, pgnLichess = null, idLichess = null } = {}) {
+// El botón de Lichess va al final, lejos de las flechas (con el dedo se pulsaba sin querer).
+// Con botonLichess: false, la vista lo pone en su fila de acciones y llama a abrirLichess().
+export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInicial = 0, alMover = () => {}, pgnLichess = null, idLichess = null, botonLichess = true } = {}) {
   contenedor.innerHTML = `
     <div class="tablero"></div>
     <div class="nav-jug">
@@ -283,9 +284,9 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
       <button data-ir="sig" aria-label="Siguiente">▶</button>
       <button data-ir="fin" aria-label="Final">⏭</button>
     </div>
-    <button type="button" class="btn-lichess" data-lichess>Analizar en Lichess ↗</button>
     <div class="comentario-jug"></div>
-    <div class="lista-jug"></div>`;
+    <div class="lista-jug"></div>
+    ${botonLichess ? '<button type="button" class="btn-lichess" data-lichess>Analizar en Lichess ↗</button>' : ''}`;
   let ply = Math.max(0, Math.min(plyInicial, ej.jugadas.length));
   const { api, cerrar } = montar(contenedor.querySelector('.tablero'), {
     viewOnly: true, orientation: orientacion, fen: ej.fen0,
@@ -319,7 +320,8 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     pintar();
   });
   pintar();
-  return { cerrar, ply: () => ply, ir(n) { ply = Math.max(0, Math.min(n, ej.jugadas.length)); pintar(); } };
+  return { cerrar, ply: () => ply, ir(n) { ply = Math.max(0, Math.min(n, ej.jugadas.length)); pintar(); },
+    abrirLichess: () => abrirEnLichess(ej, ply, { pgn: pgnLichess, id: idLichess, color: orientacion }) };
 }
 
 // ---------------------------------------------------------------------
@@ -382,7 +384,10 @@ export function validarFen(fen) {
   try { new Chess(fen); return null; } catch (e) { return e.message || 'Posición no válida'; }
 }
 
-export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar = () => {}, alPly = () => {}, pedirPromocion, marcas = () => null }) {
+//  sugerir(fenAntes, uci, san, previa) → texto: si se pasa (al comentar una partida), aparece
+//  «Sugerir comentario» cuando hay una jugada y la app tiene algo que decir de ella.
+//  lichess: botón «Analizar en Lichess» abajo, lejos de las flechas, en la jugada que ves.
+export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar = () => {}, alPly = () => {}, pedirPromocion, marcas = () => null, sugerir = null, lichess = true }) {
   contenedor.innerHTML = `
    <div class="ed-rejilla">
     <div class="ed-arriba">
@@ -427,13 +432,18 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     <label class="campo-com">Comentario <small>(también es la pista en el repaso)</small>
       <textarea rows="2" class="com" placeholder="Idea, plan o explicación de la jugada"></textarea>
     </label>
-    <button type="button" data-acc="sugerir" class="chip sugerir" title="La app escribe lo que hace la jugada: captura, jaque, clavada, amenazas…">✎ Sugerir comentario</button>
+    ${sugerir ? '<button type="button" data-acc="sugerir" class="chip sugerir" hidden title="La app explica la idea de la jugada: desarrollo, ruptura, clavada, ataque al rey…">✎ Sugerir comentario</button>' : ''}
     <div class="lista-jug"></div>
     <button data-acc="cortar" class="chip peligro" hidden>Borrar desde aquí</button>
+    ${lichess ? '<button type="button" data-acc="lichess" class="btn-lichess">Analizar en Lichess ↗</button>' : ''}
     </div>
    </div>`;
 
-  let modo = 'jugar', ply = ej.jugadas.length, pincel = 'green', origen = null;
+  let modo = 'jugar', ply = ej.jugadas.length, pincel = 'green', origen = null, sugerencia = '';
+  const textoSugerido = () => {
+    const j = ej.jugadas[ply - 1], previa = ply > 1 ? ej.jugadas[ply - 2] : null;
+    try { return sugerir(previa ? previa.fen : ej.fen0, j.uci, j.san, previa) || ''; } catch { return ''; }
+  };
   let herramienta = 'K', turnoPos = colorDe(ej.fen0) === 'white' ? 'w' : 'b';
   const $ = s => contenedor.querySelector(s);
   const { api, cerrar } = montar($('.tablero'), {
@@ -549,8 +559,8 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     const com = $('.com');
     if (document.activeElement !== com) com.value = (ply ? j.comentario : ej.comentario0) || '';
     $('.campo-com').hidden = modo === 'posicion';
-    $('[data-acc="sugerir"]').hidden = modo === 'posicion';
-    $('[data-acc="sugerir"]').disabled = !ply;
+    const bs = $('[data-acc="sugerir"]');
+    if (bs) { sugerencia = modo === 'jugar' && ply ? textoSugerido() : ''; bs.hidden = !sugerencia || (j.comentario || '').includes(sugerencia); }
     $('.lista-jug').innerHTML = listaJugadas(ej, ply, marcas());
     $('.nav-jug').querySelectorAll('[data-ir]').forEach(b => (b.disabled = modo === 'posicion'));
     $('[data-acc="cortar"]').hidden = modo === 'posicion' || ply >= ej.jugadas.length;
@@ -609,11 +619,11 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     if (acc === 'girar') { orientacion = orientacion === 'white' ? 'black' : 'white'; api.set({ orientation: orientacion }); alCambiar(ej, orientacion); }
     if (acc === 'limpiar' && formasDe(ej, ply).length) { recordar(); formasDe(ej, ply).length = 0; alCambiar(ej); }
     if (acc === 'deshacer') deshacer();
-    if (acc === 'sugerir' && ply) {
-      const j = ej.jugadas[ply - 1], antes = ply > 1 ? ej.jugadas[ply - 2].fen : ej.fen0;
-      const texto = sugerirComentario(antes, j.uci, j.san, ply > 1 ? ej.jugadas[ply - 2] : null);
-      if (texto && !(j.comentario || '').includes(texto)) { j.comentario = [j.comentario, texto].filter(Boolean).join(' '); $('.com').value = j.comentario; alCambiar(ej); }
+    if (acc === 'sugerir' && ply && sugerencia) {
+      const j = ej.jugadas[ply - 1];
+      if (!(j.comentario || '').includes(sugerencia)) { j.comentario = [j.comentario, sugerencia].filter(Boolean).join(' '); $('.com').value = j.comentario; alCambiar(ej); }
     }
+    if (acc === 'lichess') abrirEnLichess(ej, ply, { color: orientacion });
     if (acc === 'turno') { turnoPos = turnoPos === 'w' ? 'b' : 'w'; }
     if (acc === 'inicial') { api.set({ fen: FEN_INICIAL }); turnoPos = 'w'; }
     if (acc === 'vaciar') { api.set({ fen: '8/8/8/8/8/8/8/8' }); }

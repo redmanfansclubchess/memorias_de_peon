@@ -112,21 +112,67 @@ const etiqueta = (sanes, i, ver) => `${Math.floor(i / 2) + 1}.${i % 2 ? '..' : '
 function prefijo(a, b) { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return i; }
 
 //  aperturas: tus aperturas; leer: PGN → ejemplo; ver: formato de jugada
-export function enRepertorio(sanes, color, aperturas, leer, ver = s => s) {
+//  fens: posiciones de la partida tras cada jugada. Con ellas se reconocen las
+//  TRANSPOSICIONES: si por otro orden de jugadas se llega a una posición de tus
+//  líneas, la partida sigue comparándose con esa línea (no es «sin preparar»).
+const clavePos = f => (f || '').split(' ').slice(0, 3).join(' ');   // piezas, turno y enroques
+export function enRepertorio(sanes, color, aperturas, leer, ver = s => s, fens = null) {
   if (!color) return { estado: 'sin-color', texto: 'Indica con qué color jugaste para compararla con tu repertorio.' };
   const mias = aperturas.filter(a => a.color === color).map(a => {
-    const tronco = (leer(a.tronco)?.jugadas || []).map(j => j.san);
-    const lineas = (a.lineas || []).map(l => ({ l, s: (leer(l.pgn)?.jugadas || []).map(j => j.san) })).filter(x => x.s.length);
-    return { a, tronco, lineas };
+    const tj = leer(a.tronco)?.jugadas || [];
+    const tronco = tj.map(j => j.san);
+    const lineas = (a.lineas || []).map(l => { const js = leer(l.pgn)?.jugadas || []; return { a, l, s: js.map(j => j.san), f: js.map(j => j.fen) }; }).filter(x => x.s.length);
+    return { a, tronco, tf: tj.map(j => j.fen), lineas };
   });
   if (!mias.length) return { estado: 'sin-repertorio', texto: `Aún no tienes aperturas con ${color === 'white' ? 'blancas' : 'negras'} en tu repertorio.` };
+  // Todas tus secuencias (líneas y troncos), para buscar transposiciones
+  const todas = mias.flatMap(m => [...m.lineas, ...(m.tronco.length ? [{ a: m.a, l: null, s: m.tronco, f: m.tf }] : [])])
+    .filter(x => !x.l || !x.l.juega || x.l.juega === x.a.color);
+  // La primera posición de la partida (desde la jugada «desde») que está en alguna de tus líneas
+  const transponer = desde => {
+    if (!fens) return null;
+    for (let i = desde; i < Math.min(fens.length, desde + 12); i++) {
+      const k = clavePos(fens[i]);
+      let mejor = null;
+      for (const x of todas) {
+        const j = x.f.findIndex(f => clavePos(f) === k);
+        if (j < 0) continue;
+        let n = 0; while (i + 1 + n < sanes.length && j + 1 + n < x.s.length && sanes[i + 1 + n] === x.s[j + 1 + n]) n++;
+        if (!mejor || n > mejor.n || (n === mejor.n && x.l?.tipo === 'principal')) mejor = { x, i, j, n };
+      }
+      if (mejor) return mejor;
+    }
+    return null;
+  };
+  const nombreDe = x => x.l ? (x.l.nombre || (x.l.tipo === 'principal' ? 'línea principal' : 'tu línea')) : 'sus jugadas iniciales';
+  // Se salió alguien en la jugada k de la partida (frente a la secuencia x): ¿transpone después?
+  const desvio = (x, k, previo = '') => {
+    const t = k < sanes.length ? transponer(k) : null;
+    if (t && previo.split('Transpuso').length < 3) {
+      const tx = `${previo}Transpuso a tu «${t.x.a.nombre}» (${nombreDe(t.x)}) en ${etiqueta(sanes, t.i, ver)}. `;
+      const fin = t.i + 1 + t.n, base = { apertura: t.x.a, linea: t.x.l, transpuso: { ply: t.i, apertura: t.x.a, linea: t.x.l }, desfase: t.i - t.j };
+      if (t.j + 1 + t.n >= t.x.s.length) return { estado: 'completa', ...base, ply: fin, texto: `${tx}La seguiste hasta el final de lo preparado.` };
+      if (fin >= sanes.length) return { estado: 'completa', ...base, ply: fin, texto: `${tx}La partida terminó dentro de esa línea.` };
+      const r = desvioSimple(t.x, fin, tx, t.j + 1 + t.n);
+      return r.estado === 'rival' || r.estado === 'yo' ? { ...r, ...base, ply: fin, transpuso: base.transpuso, texto: r.texto } : r;
+    }
+    return desvioSimple(x, k, previo, k);
+  };
+  const desvioSimple = (x, k, previo, kl) => {
+    const deQuien = k % 2 === 0 ? 'white' : 'black';
+    return deQuien === color
+      ? { estado: 'yo', apertura: x.a, linea: x.l, ply: k, texto: `${previo}Te saliste de tu «${x.a.nombre}» en ${etiqueta(sanes, k, ver)}: en «${nombreDe(x)}» jugabas ${etiqueta(x.s, kl, ver)}.` }
+      : { estado: 'rival', apertura: x.a, linea: x.l, ply: k, texto: `${previo}El rival se salió de tu «${x.a.nombre}» en ${etiqueta(sanes, k, ver)}. No tenías esa respuesta preparada.` };
+  };
   // La apertura cuyo tronco coincide (la más concreta) o, si no, la que más se parece
   const conTronco = mias.filter(m => m.tronco.length && prefijo(sanes, m.tronco) === m.tronco.length).sort((x, y) => y.tronco.length - x.tronco.length);
   const m = conTronco[0];
   if (!m) {
-    // ¿Se salió alguien antes de llegar a tu apertura?
+    // ¿Se salió alguien antes de llegar a tu apertura? (o transpuso a ella por otro orden)
     let mejor = null;
     for (const x of mias) { const k = prefijo(sanes, x.tronco); if (x.tronco.length && (!mejor || k > mejor.k)) mejor = { x, k }; }
+    const t = transponer(0);
+    if (t && (!mejor || t.i >= mejor.k)) return desvio({ a: t.x.a, l: null, s: [] }, 0);
     if (mejor && mejor.k > 0 && mejor.k < sanes.length) {
       const de = mejor.k % 2 === 0 ? 'white' : 'black';
       return de === color
@@ -138,13 +184,10 @@ export function enRepertorio(sanes, color, aperturas, leer, ver = s => s) {
   if (!m.lineas.length) return { estado: 'sin-lineas', apertura: m.a, texto: `Es tu «${m.a.nombre}», pero aún no tiene líneas para comparar.` };
   let mejor = null;
   for (const x of m.lineas) { const k = prefijo(sanes, x.s); if (!mejor || k > mejor.k || (k === mejor.k && x.l.tipo === 'principal')) mejor = { ...x, k }; }
-  const nombre = mejor.l.nombre || (mejor.l.tipo === 'principal' ? 'línea principal' : 'tu línea');
+  const nombre = nombreDe(mejor);
   if (mejor.k >= mejor.s.length) return { estado: 'completa', apertura: m.a, linea: mejor.l, ply: mejor.k, texto: `Seguiste tu «${m.a.nombre}» (${nombre}) hasta el final de lo preparado, la jugada ${Math.ceil(mejor.k / 2)}.` };
   if (mejor.k >= sanes.length) return { estado: 'completa', apertura: m.a, linea: mejor.l, ply: mejor.k, texto: `La partida terminó dentro de tu «${m.a.nombre}» (${nombre}).` };
-  const de = mejor.k % 2 === 0 ? 'white' : 'black';
-  return de === color
-    ? { estado: 'yo', apertura: m.a, linea: mejor.l, ply: mejor.k, texto: `Te saliste de tu «${m.a.nombre}» en ${etiqueta(sanes, mejor.k, ver)}: en «${nombre}» jugabas ${etiqueta(mejor.s, mejor.k, ver)}.` }
-    : { estado: 'rival', apertura: m.a, linea: mejor.l, ply: mejor.k, texto: `El rival se salió de tu «${m.a.nombre}» en ${etiqueta(sanes, mejor.k, ver)}. No tenías esa respuesta preparada.` };
+  return desvio(mejor, mejor.k);
 }
 
 // ¿Es una partida de tu repertorio? Se recorre la partida junto a cada línea tuya de ese

@@ -109,10 +109,14 @@ const mayus = t => t.charAt(0).toUpperCase() + t.slice(1);
 
 //  fen: posición antes de la jugada · uci: la jugada · san: su notación
 //  previa: la jugada anterior { uci, san } (para reconocer una recaptura)
-export function sugerirComentario(fen, uci, san = '', previa = null) {
+export function sugerirComentario(fen, uci, san = '', previa = null) { return sugerirConIdeas(fen, uci, san, previa).texto; }
+
+// Igual, pero dice también qué ideas (conceptos) ha reconocido, para enlazarlas con tus fichas
+export function sugerirConIdeas(fen, uci, san = '', previa = null) {
   const { b: antes, enroques, num } = leerFen(fen);
   const de = uci.slice(0, 2), a = uci.slice(2, 4), pz = antes[de];
-  if (!pz) return '';
+  if (!pz) return { texto: '', ideas: [] };
+  const ideas = new Set();
   const c = colorDe(pz), r = otro(c), t = tipo(pz);
   const { b, captura } = mover(antes, uci);
   const yo = b[a];
@@ -121,11 +125,16 @@ export function sugerirComentario(fen, uci, san = '', previa = null) {
   const jaque = reyR && atacantes(b, reyR, c).length > 0;
   const mate = /#/.test(san);
 
-  if (mate) return '¡Jaque mate!';
+  if (mate) return { texto: '¡Jaque mate!', ideas: ['mate'] };
 
   // 1. Lo que pasa en la casilla: enroque, captura, coronación
-  if (t === 'k' && Math.abs(COLS.indexOf(de[0]) - COLS.indexOf(a[0])) === 2)
-    frases.push(`Enroca ${a[0] === 'g' ? 'corto' : 'largo'}: el rey se pone a salvo y la torre entra en juego.`);
+  if (t === 'k' && Math.abs(COLS.indexOf(de[0]) - COLS.indexOf(a[0])) === 2) {
+    ideas.add('enroque');
+    const reyRival = Object.keys(b).find(x => b[x] === (c === 'w' ? 'k' : 'K'));
+    const opuestos = reyRival && (('fgh'.includes(reyRival[0]) && a[0] === 'c') || ('abc'.includes(reyRival[0]) && a[0] === 'g'));
+    frases.push(`Enroca ${a[0] === 'g' ? 'corto' : 'largo'}: pone el rey a salvo y conecta las torres.`);
+    if (opuestos) { frases.push('Con enroques opuestos la partida se vuelve una carrera: gana quien llegue antes con sus peones al rey rival.'); ideas.add('ataque-rey'); }
+  }
   else if (captura) {
     const recaptura = previa && previa.uci?.slice(2, 4) === a && /x/.test(previa.san || '');
     frases.push(recaptura ? `Recaptura en ${a}: recupera el material.` : `Captura ${nombre(captura, a)}.`);
@@ -141,12 +150,15 @@ export function sugerirComentario(fen, uci, san = '', previa = null) {
   const nuevas = (l0, l1) => l1.filter(x => !l0.some(y => clave(y) === clave(x)));
   for (const cl of nuevas(xa.clavadas, xd.clavadas).filter(x => tipo(b[x.pieza]) !== 'p').slice(0, 1)) {
     const pin = b[cl.pieza], tras = b[cl.detras];
+    ideas.add('clavada');
     frases.push(tipo(tras) === 'k'
       ? `Clava ${nombre(pin, cl.pieza)} contra el rey: es una clavada absoluta, no se puede mover.`
       : `Clava ${nombre(pin, cl.pieza)} contra ${nombre(tras, cl.detras)}: clavada relativa; si se mueve, se pierde ${art(tras)} ${NOMBRE[tipo(tras)]}.`);
   }
-  for (const en of nuevas(xa.enfiladas, xd.enfiladas).slice(0, 1))
+  for (const en of nuevas(xa.enfiladas, xd.enfiladas).slice(0, 1)) {
+    ideas.add('enfilada');
     frases.push(`Enfilada: ataca ${nombre(b[en.pieza], en.pieza)} y, cuando se aparte, ${nombre(b[en.detras], en.detras)} queda a tiro.`);
+  }
 
   // 4. Amenazas nuevas: piezas rivales sin defensa o que valen más que quien las ataca
   const pinned = new Set(xd.clavadas.map(x => x.pieza));
@@ -164,31 +176,17 @@ export function sugerirComentario(fen, uci, san = '', previa = null) {
   const ya = new Set(frases.join(' ').match(/de [a-h][1-8]/g) || []);
   const amen = amenazas.filter(x => !ya.has('de ' + x.s));
   const txtA = x => `${nombre(b[x.s], x.s)}${x.clavada ? `, que está ${ado(b[x.s], 'clavado', 'clavada')} y no puede escapar` : !x.defendida ? `, que no tiene defensa` : ''}`;
-  if (amen.length >= 2 || (jaque && amen.length && amen.some(x => x.desde === a)))
+  if (amen.length >= 2 || (jaque && amen.length && amen.some(x => x.desde === a))) {
+    ideas.add('doble');
     frases.push(`Doble ataque: ${jaque ? 'da jaque y ' : ''}amenaza ${lista(amen.slice(0, 2).map(x => nombre(b[x.s], x.s)))}${jaque ? '' : ' a la vez'}.`);
-  else if (amen.length) {
+  } else if (amen.length) {
     const x = amen[0];
+    if (x.desde !== a) ideas.add('descubierto');
     frases.push(x.desde !== a ? `Ataque descubierto: ${nombre(b[x.desde], x.desde)} ahora ataca ${txtA(x)}.` : `Amenaza ${txtA(x)}.`);
   }
 
-  // 5. Si no hay nada táctico: la idea general de la jugada
-  if (!frases.length) {
-    const fila = +a[1], filaIni = c === 'w' ? 1 : 8;
-    if (t === 'p' && ['d', 'e'].includes(a[0]) && [4, 5].includes(fila)) frases.push('Ocupa el centro con el peón y gana espacio.');
-    else if (t === 'p' && ['c', 'f'].includes(a[0]) && [4, 5].includes(fila)) frases.push('Lucha por el centro con el peón de flanco.');
-    else if (t === 'p') frases.push('Avanza el peón: cuidado, los peones no pueden volver atrás.');
-    else if ((t === 'n' || t === 'b') && +de[1] === filaIni) frases.push(`Desarrolla ${art(pz)} ${NOMBRE[t]}${'cdef'.includes(a[0]) || (t === 'b' && ['b5', 'g5', 'b4', 'g4'].includes(a)) ? ' hacia una buena casilla, mirando al centro' : ''}.`);
-    else if (t === 'q' && num <= 6) frases.push('Saca la dama pronto: ojo, el rival puede ganar tiempos atacándola.');
-    else if (t === 'r') {
-      const peones = Object.keys(b).filter(s => s[0] === a[0] && tipo(b[s]) === 'p');
-      frases.push(!peones.length ? 'Coloca la torre en la columna abierta.' : !peones.some(s => colorDe(b[s]) === c) ? 'Coloca la torre en una columna semiabierta.' : 'Mueve la torre buscando actividad.');
-    } else if (t === 'k') frases.push(enroques.includes(c === 'w' ? 'K' : 'k') || enroques.includes(c === 'w' ? 'Q' : 'q') ? 'Mueve el rey: pierde el derecho a enrocar.' : 'Mueve el rey.');
-    else frases.push(`Mejora la posición ${art(pz) === 'la' ? 'de la' : 'del'} ${NOMBRE[t]}.`);
-    // ¿Deja libre el enroque corto?
-    const fr = c === 'w' ? '1' : '8', reyEn = b['e' + fr] === (c === 'w' ? 'K' : 'k');
-    if ((t === 'n' || t === 'b') && reyEn && enroques.includes(c === 'w' ? 'K' : 'k') && !b['f' + fr] && !b['g' + fr] && ['f' + fr, 'g' + fr].includes(de))
-      frases.push('Además, deja libre el camino para enrocar corto.');
-  }
+  // 5. Si no hay nada táctico: la IDEA de la jugada, con lenguaje de ajedrez
+  if (!frases.length) for (const f of ideaPosicional({ antes, b, de, a, t, c, r, pz, enroques, num, captura })) { if (f.texto) frases.push(f.texto); if (f.idea) ideas.add(f.idea); }
 
   if (t === 'q' && num <= 6 && !captura && frases.length && frases.length < 3) frases.push('Ojo: sacar la dama tan pronto permite al rival ganar tiempos atacándola.');
 
@@ -204,5 +202,83 @@ export function sugerirComentario(fen, uci, san = '', previa = null) {
   for (const cl of rd.filter(x => !ra.some(y => clave(y) === clave(x)) && tipo(b[x.pieza]) !== 'p').slice(0, 1))
     frases.push(`Ojo: ahora ${nombre(b[cl.pieza], cl.pieza)} queda ${ado(b[cl.pieza], 'clavado', 'clavada')} por ${nombre(b[cl.desde], cl.desde)}${tipo(b[cl.detras]) === 'k' ? ' contra el rey' : ''}.`);
 
-  return frases.slice(0, 3).map(mayus).join(' ');
+  return { texto: frases.slice(0, 3).map(mayus).join(' '), ideas: [...ideas] };
+}
+
+// ---------------------------------------------------------------------
+//  IDEAS POSICIONALES: qué busca una jugada tranquila. Sin motor: reglas que
+//  miran el tablero (desarrollo, centro, rupturas, cadenas, puestos avanzados,
+//  columnas, séptima, fianchetto, peón pasado, ataque al enroque, rey activo).
+// ---------------------------------------------------------------------
+const CENTRO = ['d4', 'e4', 'd5', 'e5'];
+const flanco = f => ('efgh'.includes(f) ? 'de rey' : 'de dama');
+const relativa = (s, c) => (c === 'w' ? +s[1] : 9 - +s[1]);   // fila vista desde el que juega (1 = la suya)
+const reyDe = (b, c) => Object.keys(b).find(x => b[x] === (c === 'w' ? 'K' : 'k'));
+const peonesDe = (b, c) => Object.keys(b).filter(x => b[x] === (c === 'w' ? 'P' : 'p'));
+// Material sin peones ni rey: para saber si estamos en un final
+const piezas = (b, c) => Object.keys(b).filter(x => colorDe(b[x]) === c && !'pk'.includes(tipo(b[x]))).reduce((n, x) => n + VALOR[tipo(b[x])], 0);
+// ¿Algún peón rival podrá atacar algún día la casilla s? (para los puestos avanzados)
+function atacablePorPeon(b, s, r) {
+  const [f, fila] = fc(s);
+  return peonesDe(b, r).some(p => { const [pf, pr] = fc(p); return Math.abs(pf - f) === 1 && (r === 'w' ? pr < fila : pr > fila); });
+}
+function zonaDelRey(rey) {
+  if (!rey) return [];
+  const [f, r] = fc(rey), z = [];
+  for (const [df, dr] of SALTOS.k) if (dentro(f + df, r + dr)) z.push(sq(f + df, r + dr));
+  return z;
+}
+function ideaPosicional({ antes, b, de, a, t, c, r, pz, enroques, num, captura }) {
+  const res = [], decir = (texto, idea) => res.push({ texto, idea });
+  const filaIni = c === 'w' ? '1' : '8';
+  const reyR = reyDe(b, r), miRey = reyDe(b, c);
+  const enrocadoR = reyR && (('gh'.includes(reyR[0]) || 'abc'.includes(reyR[0])) && relativa(reyR, r) <= 2);
+  const final = piezas(b, 'w') <= 13 && piezas(b, 'b') <= 13;
+  const controla = ataques(b, a).filter(s => CENTRO.includes(s));
+  const apuntaAlRey = enrocadoR && t !== 'p' && t !== 'k' && ataques(b, a).some(s => zonaDelRey(reyR).includes(s)) && !ataques(antes, de).some(s => zonaDelRey(reyR).includes(s));
+
+  if (t === 'p' && !captura) {
+    const [f] = fc(a), contra = ataques(b, a).filter(s => b[s] === (r === 'w' ? 'P' : 'p'));
+    const pasado = !peonesDe(b, r).some(p => Math.abs(fc(p)[0] - f) <= 1 && (c === 'w' ? +p[1] > +a[1] : +p[1] < +a[1]));
+    if (pasado && relativa(a, c) >= 4) decir(`Empuja el peón pasado: cada paso lo acerca a coronar y obliga al rival a vigilarlo.`, 'pasado');
+    else if (contra.length) {
+      // cadena: el peón atacado está apoyado por otro peón o él mismo sostiene a otro (la base)
+      const objetivo = contra[0], cadena = atacantes(b, objetivo, r).some(x => tipo(b[x]) === 'p') || ataques(b, objetivo).some(x => b[x] === b[objetivo]);
+      decir(cadena ? `Ruptura contra la cadena de peones: ataca ${objetivo}, un eslabón de la cadena rival, para abrir líneas y discutir el centro.`
+        : `Ruptura: el peón choca con el de ${objetivo} para abrir líneas.`, cadena ? 'cadena' : 'ruptura');
+      if (cadena) res.push({ idea: 'ruptura', texto: '' });
+    } else if (enrocadoR && Math.abs(fc(a)[0] - fc(reyR)[0]) <= 2 && relativa(a, c) >= 4 && !(miRey && Math.abs(fc(miRey)[0] - f) <= 2 && relativa(miRey, c) <= 2))
+      decir(`Lanza el peón contra el enroque rival: quiere abrir columnas y diagonales hacia el rey.`, 'ataque-rey');
+    else if (['g', 'b'].includes(a[0]) && relativa(a, c) === 3 && antes[(a[0] === 'g' ? 'f' : 'c') + filaIni] === (c === 'w' ? 'B' : 'b'))
+      decir(`Prepara el fianchetto: el alfil irá a ${a[0]}${c === 'w' ? 2 : 7}, a la gran diagonal.`, 'fianchetto');
+    else if (CENTRO.includes(a)) decir(`Ocupa el centro con el peón: gana espacio y quita casillas a las piezas rivales.`, 'centro');
+    else if (['c', 'f'].includes(a[0]) && relativa(a, c) === 4) decir(`Lucha por el centro con el peón ${a[0]}: presiona ${a[0] === 'c' ? 'd4/d5' : 'e4/e5'} desde el flanco.`, 'centro');
+    else if (relativa(a, c) >= 5) decir(`Gana espacio en el flanco ${flanco(a[0])}: el peón avanzado quita casillas a las piezas rivales.`, null);
+    else decir(`Mueve el peón en el flanco ${flanco(a[0])}. Ojo: los peones no vuelven atrás y pueden dejar casillas débiles.`, null);
+  } else if ((t === 'n' || t === 'b') && de[1] === filaIni) {
+    const fian = t === 'b' && ['g2', 'b2', 'g7', 'b7'].includes(a);
+    if (fian) decir(`Fianchetto: el alfil se instala en la gran diagonal, desde donde mira al centro y al flanco ${a[0] === 'g' ? 'de dama' : 'de rey'}.`, 'fianchetto');
+    else decir(`Desarrolla ${art(pz)} ${NOMBRE[t]} a ${a}, en el flanco ${flanco(a[0])}${controla.length ? `: controla ${lista(controla)}` : ''}${apuntaAlRey ? ' y apunta al enroque rival' : ''}.`, 'desarrollo');
+    const reyEn = b['e' + filaIni] === (c === 'w' ? 'K' : 'k');
+    if (reyEn && enroques.includes(c === 'w' ? 'K' : 'k') && !b['f' + filaIni] && !b['g' + filaIni] && ['f' + filaIni, 'g' + filaIni].includes(de)) decir('Además deja libre el camino para enrocar corto.', 'enroque');
+    if (controla.length) res.push({ idea: 'centro', texto: '' });
+  } else if (t === 'n' && relativa(a, c) >= 4 && relativa(a, c) <= 6 && !atacablePorPeon(b, a, r) && atacantes(b, a, c).some(x => tipo(b[x]) === 'p'))
+    decir(`Puesto avanzado: el caballo se instala en ${a}, apoyado por un peón y sin que ningún peón rival pueda echarlo.`, 'puesto');
+  else if (t === 'r') {
+    const peones = Object.keys(b).filter(s => s[0] === a[0] && tipo(b[s]) === 'p');
+    const otraTorre = Object.keys(b).some(s => s !== a && s[0] === a[0] && b[s] === pz);
+    if (relativa(a, c) === 7) decir('La torre llega a la séptima: ataca los peones desde atrás y encierra al rey.', 'septima');
+    else if (!peones.length) decir(`${otraTorre ? 'Dobla las torres en' : 'Ocupa'} la columna abierta: la torre gana actividad y amenaza entrar en campo rival.`, 'columna');
+    else if (!peones.some(s => colorDe(b[s]) === c)) decir(`${otraTorre ? 'Dobla las torres en' : 'Lleva la torre a'} la columna semiabierta: presiona el peón rival de esa columna.`, 'columna');
+    else decir('Mueve la torre buscando una columna que se vaya a abrir.', null);
+  } else if (t === 'k') {
+    const alCentro = x => Math.abs(fc(x)[0] - 3.5) + Math.abs(fc(x)[1] - 3.5);
+    if (final && alCentro(a) < alCentro(de)) decir('Activa el rey: en el final es una pieza más y se acerca al centro.', 'final');
+    else if (final) decir('Mueve el rey.', null);
+    else decir(enroques.includes(c === 'w' ? 'K' : 'k') || enroques.includes(c === 'w' ? 'Q' : 'q') ? 'Mueve el rey: pierde el derecho a enrocar.' : 'Mueve el rey a una casilla más segura.', null);
+  } else if (apuntaAlRey) decir(`${mayus(art(pz))} ${NOMBRE[t]} apunta al enroque rival: prepara un ataque al rey.`, 'ataque-rey');
+  else if (CENTRO.includes(a) && t !== 'q') decir(`Centraliza ${art(pz)} ${NOMBRE[t]}: desde el centro llega a todas partes.`, 'centro');
+  else if (t === 'q' && num <= 6) decir('Saca la dama pronto: ojo, el rival puede ganar tiempos atacándola.', null);
+  else decir(`Reorganiza ${art(pz)} ${NOMBRE[t]} buscando una casilla más activa.`, null);
+  return res.filter(x => x.texto || x.idea);
 }
