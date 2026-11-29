@@ -655,6 +655,41 @@ export const sirveDeEjercicio = ej => ej.jugadas.length > 0;
 //  ver: hasta esa jugada se ven las jugadas de los dos bandos, una a una cuando tú lo pidas
 //  (verSiguiente / verHastaPregunta, o las teclas → espacio Intro y Fin);
 //  alVer(jugada, comentario, ultima) en cada una.
+// ---------------------------------------------------------------------
+//  Sonido y vibración al entrenar (se activan en Ajustes). Sin archivos: tonos
+//  cortos con Web Audio. La vibración solo existe en Android (Safari no la permite).
+// ---------------------------------------------------------------------
+const efectos = { sonido: true, vibrar: true, casillas: false };
+let audio = null;
+export function ponerEfectos(cfg) { Object.assign(efectos, cfg); }
+function contexto() {
+  if (!audio) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; audio = new AC(); }
+  if (audio.state === 'suspended') audio.resume().catch(() => {});
+  return audio;
+}
+// iOS solo deja sonar si el audio se ha «despertado» con un toque
+if (typeof window !== 'undefined') window.addEventListener('pointerdown', () => { if (efectos.sonido) contexto(); }, { capture: true, passive: true });
+const TONOS = {   // [frecuencia, duración, retardo, volumen, forma]
+  mover: [[520, .05, 0, .18, 'triangle']],
+  capturar: [[300, .07, 0, .25, 'square'], [220, .06, .03, .18, 'triangle']],
+  mal: [[200, .18, 0, .22, 'sawtooth']],
+  fin: [[660, .1, 0, .2, 'sine'], [880, .16, .1, .2, 'sine']],
+};
+const VIBRAR = { mal: [60, 40, 60], fin: 30 };
+export function efecto(tipo) {
+  if (efectos.vibrar && VIBRAR[tipo] && navigator.vibrate) { try { navigator.vibrate(VIBRAR[tipo]); } catch {} }
+  if (!efectos.sonido || !TONOS[tipo]) return;
+  const ac = contexto(); if (!ac) return;
+  const t0 = ac.currentTime + .01;
+  for (const [f, d, r, vol, forma] of TONOS[tipo]) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = forma; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, t0 + r); g.gain.exponentialRampToValueAtTime(.001, t0 + r + d);
+    o.connect(g).connect(ac.destination); o.start(t0 + r); o.stop(t0 + r + d + .02);
+  }
+}
+const sonidoDe = san => efecto(/x/.test(san || '') ? 'capturar' : 'mover');
+
 export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, pedirPromocion, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {} } = {}) {
   contenedor.innerHTML = `<div class="tablero"></div>`;
   const turnoEn = ply => colorDe(fenDe(ej, ply));
@@ -662,10 +697,23 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   let ply = Math.max(0, Math.min(inicio, ultima)), intentos = 0, errores = 0, perdidas = 0, terminado = false, espera = null;
   const { api, cerrar } = montar(contenedor.querySelector('.tablero'), {
     fen: fenDe(ej, ply), orientation: color, turnColor: turnoEn(ply),
-    movable: { free: false, color: undefined, dests: new Map(), showDests: true, events: { after: mover } },
+    movable: { free: false, color: undefined, dests: new Map(), showDests: !efectos.casillas, events: { after: mover } },
     draggable: { enabled: true }, selectable: { enabled: true }, drawable: { enabled: true, eraseOnClick: true },
-    events: { select: tocar },
+    events: { select: tocar, move: () => marcar(null) },
   });
+  // «Mostrar casillas posibles» (Ajustes): la app dibuja la casilla elegida y sus destinos
+  // (punto en las vacías, anillo en las capturas), como Lichess, sin depender del tablero.
+  function marcar(key) {
+    if (!efectos.casillas) return;
+    const st = api.state, m = new Map();
+    const dests = key && st.movable?.color && st.pieces.get(key)?.color === st.movable.color ? st.movable.dests?.get(key) : null;
+    if (dests?.length) {
+      m.set(key, 'mdp-sel');
+      for (const d of dests) m.set(d, st.pieces.has(d) ? 'mdp-cap' : 'mdp-dest');
+    }
+    api.state.highlight.custom = m;   // directo: así no depende de cómo mezcle la configuración
+    api.state.dom.redraw();
+  }
   // Mover tocando: pieza y después casilla, como en Lichess. El tablero ya lo hace solo;
   // si en algún móvil el segundo toque no llega a mover, lo completamos aquí.
   let tocada = null;
@@ -677,11 +725,13 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
       const sigueAhi = antes && st.pieces.get(antes)?.color === st.movable.color;
       if (sigueAhi && antes !== key && dests?.get(antes)?.includes(key)) {   // no se movió: lo hacemos
         tocada = null;
+        marcar(null);
         api.move(antes, key);
         mover(antes, key);
         return;
       }
-      tocada = st.selected || (dests?.has(key) ? key : null);
+      tocada = antes === key ? null : st.selected || (dests?.has(key) ? key : null);   // tocar otra vez la misma pieza la suelta
+      marcar(tocada);
     }, 0);
   }
   const ponerPosicion = (formas = []) => {
@@ -690,12 +740,16 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     const mio = ply < ultima && ply >= ver && turno === color && !terminado;
     api.set({ fen, turnColor: turno, lastMove: j ? [j.uci.slice(0, 2), j.uci.slice(2, 4)] : undefined, check: chess.inCheck() ? turno : false,
       movable: { color: mio ? color : undefined, dests: mio ? destinos(chess) : new Map() } });
+    tocada = null; marcar(null);
     api.setAutoShapes(formas);
+    if (j && ply !== sonado) { sonado = ply; sonidoDe(j.san); }
   };
+  let sonado = ply;   // la posición inicial no suena
   const flechaBuena = () => { const s = ej.jugadas[ply]; return { orig: s.uci.slice(0, 2), dest: s.uci.slice(2, 4), brush: 'green' }; };
   function avanzar() {
     if (ply >= ultima) {
       terminado = true; ponerPosicion();
+      if (!perdidas) setTimeout(() => efecto('fin'), 250);
       alTerminar({ errores, perdidas });
       return;
     }
@@ -730,6 +784,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
       avanzar();
       return;
     }
+    efecto('mal');
     if (aprender) {   // aprendiendo no se falla: se vuelve a enseñar la flecha
       ponerPosicion([{ orig: dest, brush: 'red' }, flechaBuena()]);
       alJugada({ ok: false, otraVez: true, ply, aprender: true });

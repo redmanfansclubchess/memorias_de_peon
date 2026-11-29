@@ -8,9 +8,9 @@ import * as R from './repaso.js';
 import * as RP from './repertorio.js';
 import * as PA from './partidas.js';
 import * as F from './fuentes.js';
-import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
+import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '5.9.4 (Ver jugadas más cómodo, flechas tras fallar, mover tocando, trampas y técnicas)';
+export const VERSION = '5.10.0 (Barra de acción abajo, casillas posibles, sonido, calendario de estudio y ciclo Woodpecker)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -176,7 +176,7 @@ function relacionados(id) {
 // ---------------------------------------------------------------------
 //  Ajustes (tema, tablero, notación…)
 // ---------------------------------------------------------------------
-const AJ_DEF = { tema: 'auto', tablero: 'madera', notacion: 'letras', lichess: '', subida: true, primerosPasos: true };
+const AJ_DEF = { tema: 'auto', tablero: 'madera', notacion: 'letras', lichess: '', subida: true, primerosPasos: true, casillas: false, sonido: true, vibrar: true };
 let usuario = null;
 const ajustes = () => Object.assign({}, AJ_DEF, (usuario && D.obtener('ajustes', usuario.id)?.datos) || {});
 async function guardarAjustes(cambios) {
@@ -190,6 +190,7 @@ function aplicarAjustes() {
   document.documentElement.dataset.tema = a.tema;
   document.documentElement.dataset.tablero = a.tablero;
   usarNotacion(a.notacion);
+  ponerEfectos({ casillas: !!a.casillas, sonido: a.sonido !== false, vibrar: a.vibrar !== false });
   D.ponerSubidaAutomatica(a.subida);
   localStorage.setItem('mdp-aspecto', JSON.stringify({ tema: a.tema, tablero: a.tablero }));
   const oscuro = a.tema === 'oscuro' || (a.tema === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -273,7 +274,7 @@ const RUTAS = {
   partidas: vPartidas, modelos: vModelos, 'editar-modelo': vEditarModelo, 'importar-partidas': vImportarPartidas, partida: vPartida, 'editar-partida': vEditarPartida, 'comentar-partida': vComentarPartida, momento: vMomento, 'resumen-partidas': vResumenPartidas,
   clases: vClases, clase: vClase, notas: vNotas, glosario: vGlosario, rutina: vRutina, guia: vGuia, imprimir: vImprimir,
   biblioteca: vBiblioteca, libros: vLibros, libro: vLibro, 'editar-libro': vEditarLibro, capitulo: vCapitulo, 'editar-indice': vEditarIndice,
-  repaso: vRepaso, progreso: vProgreso, tecnicas: vTecnicas, preguntas: vPreguntas, pregunta: vPregunta,
+  repaso: vRepaso, woodpecker: vWoodpecker, progreso: vProgreso, tecnicas: vTecnicas, preguntas: vPreguntas, pregunta: vPregunta,
 };
 
 // ---------------------------------------------------------------------
@@ -311,7 +312,7 @@ function pintar(conservarScroll) {
   document.querySelectorAll('.barra a').forEach(a => {
     const r = a.dataset.r;
     a.classList.toggle('on', r === nombre || (r === 'conceptos' && ['bloque', 'concepto', 'editar', 'ejemplo', 'catalogo', 'imprimir', 'biblioteca'].includes(nombre))
-      || (r === 'repertorio' && ['apertura', 'editar-apertura', 'linea', 'editar-linea', 'imprimir-repertorio', 'importar-lineas'].includes(nombre)) || (r === 'partidas' && ['modelos', 'editar-modelo', 'importar-partidas', 'partida', 'editar-partida', 'comentar-partida', 'momento', 'resumen-partidas'].includes(nombre)) || (r === 'clases' && ['clase', 'preguntas', 'pregunta'].includes(nombre)) || (r === 'entrenar' && ['repaso', 'progreso', 'tecnicas'].includes(nombre)) || (r === 'inicio' && ['notas', 'glosario', 'rutina', 'guia', 'libros', 'libro', 'editar-libro', 'capitulo', 'editar-indice'].includes(nombre)));
+      || (r === 'repertorio' && ['apertura', 'editar-apertura', 'linea', 'editar-linea', 'imprimir-repertorio', 'importar-lineas'].includes(nombre)) || (r === 'partidas' && ['modelos', 'editar-modelo', 'importar-partidas', 'partida', 'editar-partida', 'comentar-partida', 'momento', 'resumen-partidas'].includes(nombre)) || (r === 'clases' && ['clase', 'preguntas', 'pregunta'].includes(nombre)) || (r === 'entrenar' && ['repaso', 'progreso', 'tecnicas', 'woodpecker'].includes(nombre)) || (r === 'inicio' && ['notas', 'glosario', 'rutina', 'guia', 'libros', 'libro', 'editar-libro', 'capitulo', 'editar-indice'].includes(nombre)));
   });
   vigilarPgn(vista);
   (RUTAS[nombre] || vInicio)(vista, id, new URLSearchParams(q || ''));
@@ -430,6 +431,7 @@ function vInicio(v) {
         <a class="btn primario" href="#/${bloquesActivos().length ? 'editar/nuevo' : 'catalogo'}">${bloquesActivos().length ? 'Crear ficha' : 'Elegir bloques'}</a>
       </div>`}
     ${tarjetaRepasoHoy()}
+    ${tarjetaWoodpecker()}
     <div class="acciones">
       <a class="accion" href="#/editar/nuevo">${ico('mas')}<span>Nueva ficha</span></a>
       <button class="accion" id="nota-rapida">${ico('nota')}<span>Nota rápida</span></button>
@@ -1346,6 +1348,7 @@ function vEntrenar(v) {
   v.innerHTML = `
     <div class="cab-vista"><h1>Entrenar</h1></div>
     ${tarjetaRepasoHoy() || '<a class="tarjeta practicar" href="#/repaso">' + ico('entrenar') + '<span><b>Repaso inteligente</b><small>Tus fichas y ejercicios, como en Anki</small></span>' + ico('flecha', 'peq') + '</a>'}
+    ${tarjetaWoodpecker()}
     <div class="dos-enlaces">
       <a class="tarjeta practicar" href="#/progreso">${ico('check')}<span><b>Mi progreso</b><small>Domino · repasar · fallo</small></span></a>
       <a class="tarjeta practicar" href="#/tecnicas">${ico('bandera')}<span><b>Técnicas</b><small>Lo esencial, dominado</small></span></a>
@@ -1380,6 +1383,10 @@ function vAjustes(v) {
         </div></fieldset>
       <fieldset><legend>Notación</legend>
         <div class="opciones">${radio('notacion', 'espanol', 'Española (Cf3)')}${radio('notacion', 'letras', 'Inglesa (Nf3)')}${radio('notacion', 'figuras', 'Figuras (♘f3)')}</div></fieldset>
+      <fieldset><legend>Entrenamiento</legend>
+        <label class="check"><input type="checkbox" name="casillas" ${a.casillas ? 'checked' : ''}><span>Mostrar casillas posibles <small>(al tocar una pieza, puntos donde puede ir, como en Lichess)</small></span></label>
+        <label class="check"><input type="checkbox" name="sonido" ${a.sonido !== false ? 'checked' : ''}><span>Sonido al mover, capturar, fallar y terminar</span></label>
+        <label class="check"><input type="checkbox" name="vibrar" ${a.vibrar !== false ? 'checked' : ''}><span>Vibrar al fallar <small>(solo en Android: el iPhone no lo permite desde una web)</small></span></label></fieldset>
       <fieldset><legend>Lichess</legend>
         <label>Tu usuario<input name="lichess" value="${esc(a.lichess)}" placeholder="usuario" autocapitalize="off" autocorrect="off"></label></fieldset>
       <fieldset><legend>Ayuda</legend>
@@ -2434,6 +2441,7 @@ const AYUDAS = {
   partida: ['Revisar una partida', 'Sigue el **siguiente paso** de arriba. Para marcar un momento clave, ve a la jugada con las flechas del tablero y pulsa **«Marcar momento»**. En «Tu repertorio» ves si alguien se salió de lo preparado.'],
   momento: ['Un momento clave', 'Elige si fue error, buena jugada, duda o momento clave. Si fue un error, **juega en el tablero la jugada buena** y marca «Usar como ejercicio»: entrará en tu repaso. Enlázalo con su ficha o mándalo como pregunta al maestro.'],
   entrenar: ['Entrenar', 'El **repaso inteligente**, como Anki: tus fichas trabajadas, tus ejercicios, las líneas del repertorio y los errores de tus partidas. Además, Mi progreso, las Técnicas esenciales y los entrenamientos de Lichess.'],
+  woodpecker: ['Ciclo Woodpecker', 'Método de entrenamiento táctico: repites **el mismo bloque de ejercicios** varias veces y en cada vuelta intentas tardar menos. El reloj solo corre mientras resuelves. Es práctica: tus tarjetas siguen su calendario de repaso.'],
   progreso: ['Mi progreso', 'Tus fichas según cómo te van en el repaso: **en lo que fallas**, lo que tienes que repasar y lo que dominas. Lo que falles es buen material para preguntar en clase.'],
   clases: ['Diario de clases', 'Con **+** apuntas la clase de hoy: lo que visteis y los deberes. Las fichas que crees ese día quedan unidas a ella. «Preguntas» guarda tus dudas para el maestro.'],
   preguntas: ['Preguntas para el maestro', 'Apunta las dudas cuando te surjan, con la posición si hace falta. Cuando te responda, escribe la respuesta y **conviértela en ficha**.'],
@@ -2758,6 +2766,110 @@ function tarjetaRepasoHoy() {
 }
 
 // ---------------------------------------------------------------------
+//  CICLO WOODPECKER: el mismo bloque de ejercicios, vuelta tras vuelta, cada
+//  vez más rápido. Es práctica: no cambia el calendario de tus tarjetas.
+//  Se guarda en tus ajustes (se sincronizan): sin tablas nuevas.
+//  ajustes.woodpecker = { ciclo: { nombre, ids, creado, vueltas: [{ n, fin, seg, bien, regular, mal, total }],
+//                                  curso: { n, hechas: [ids], seg, bien, regular, mal } | null }, anteriores: [ciclos] }
+// ---------------------------------------------------------------------
+const wpDatos = () => ajustes().woodpecker || {};
+const wpCiclo = () => wpDatos().ciclo || null;
+const reloj = seg => { seg = Math.round(seg || 0); const h = Math.floor(seg / 3600), m = Math.floor(seg / 60) % 60, s = seg % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
+const pctWp = x => (x && x.total ? Math.round((x.bien + x.regular) / x.total * 100) : null);
+// Ejercicios en el tablero (ejemplos de tus fichas y momentos de partidas), agrupados por bloque
+function ejerciciosWoodpecker() {
+  const grupos = new Map();
+  for (const t of tarjetas()) {
+    if (t.tipo !== 'ejemplo' && t.tipo !== 'momento') continue;
+    if (t.tipo === 'momento' ? !momentoDeTarjeta(t) : !fichaDeTarjeta(t) || !D.obtener('ejemplos', t.ref_id)) continue;
+    const c = fichaDeTarjeta(t), b = c && bloqueRaiz(c.bloque_id);
+    const k = b ? b.id : t.tipo === 'momento' ? 'partidas' : 'bandeja';
+    const nombre = b ? b.nombre : t.tipo === 'momento' ? 'Mis partidas' : 'Bandeja';
+    if (!grupos.has(k)) grupos.set(k, { k, nombre, ids: [] });
+    grupos.get(k).ids.push(t.id);
+  }
+  return [...grupos.values()].sort((a, b) => b.ids.length - a.ids.length);
+}
+function tarjetaWoodpecker() {
+  const c = wpCiclo();
+  if (!c) return `<a class="tarjeta practicar wp" href="#/woodpecker">${ico('rayo')}<span><b>Ciclo Woodpecker</b><small>El mismo bloque de ejercicios, vuelta tras vuelta, cada vez más rápido. No cambia tu repaso.</small></span>${ico('flecha', 'peq')}</a>`;
+  const ult = c.vueltas.at(-1), cur = c.curso;
+  return `<div class="tarjeta wp">
+      <span class="etq">Ciclo Woodpecker · ${esc(c.nombre)}</span>
+      <b>${cur ? `Vuelta ${cur.n}: ${cur.hechas.length} de ${c.ids.length}` : `Vuelta ${c.vueltas.length + 1} por empezar`}</b>
+      <small>${c.ids.length} ejercicios${ult ? ` · Vuelta ${ult.n}: ${reloj(ult.seg)}, ${pctWp(ult)} % de aciertos` : ''}${cur ? ` · llevas ${reloj(cur.seg)}` : ''}</small>
+      <div class="fila-btn"><a class="btn primario" href="#/repaso?wp=1">${cur ? 'Seguir la vuelta' : 'Empezar la vuelta'}</a><a class="btn" href="#/woodpecker">Ver el ciclo</a></div>
+    </div>`;
+}
+function vWoodpecker(v) {
+  const c = wpCiclo(), grupos = ejerciciosWoodpecker();
+  const total = grupos.reduce((s, g) => s + g.ids.length, 0);
+  const formNuevo = `
+    <form id="wp-nuevo" class="form tarjeta">
+      <label>Bloque de ejercicios
+        <select name="grupo">${total ? `<option value="*">Todos mis ejercicios (${total})</option>` : ''}${grupos.map(g => `<option value="${esc(g.k)}">${esc(g.nombre)} (${g.ids.length})</option>`).join('')}</select></label>
+      <label>Cuántos
+        <select name="max"><option value="0">Todos los del bloque</option><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option><option value="50">50</option></select></label>
+      <p class="nota">Se eligen al azar una vez y ya no cambian: cada vuelta son los mismos, en el mismo orden.</p>
+      <button class="btn primario"${total ? '' : ' disabled'}>${c ? 'Empezar un ciclo nuevo' : 'Preparar el ciclo'}</button>
+    </form>`;
+  v.innerHTML = `
+    <div class="cab-vista"><a href="#/inicio" class="btn-ico">${ico('atras')}</a><h1>Ciclo Woodpecker</h1></div>
+    <p class="intro">Haces <b>el mismo bloque de ejercicios</b> varias veces. La primera vuelta, despacio; en cada vuelta siguiente intenta tardar menos sin fallar más. Los patrones se vuelven automáticos. Es práctica: <b>no cambia el calendario</b> de tus tarjetas.</p>
+    ${!total ? '<p class="nada">Aún no tienes ejercicios en el tablero. Márcalos en tus ejemplos («Usar como ejercicio de repaso») o en los momentos críticos de tus partidas.</p>' : ''}
+    ${c ? `
+      <h3 class="sec">${esc(c.nombre)} <small>${c.ids.length} ejercicios · desde el ${fechaLarga(c.creado)}</small></h3>
+      <div class="tarjeta tabla-prog"><table><thead><tr><th>Vuelta</th><th>Tiempo</th><th>Aciertos</th><th>A la primera</th><th>Terminada</th></tr></thead><tbody>
+        ${c.vueltas.map((x, k) => { const ant = c.vueltas[k - 1]; const dif = ant ? Math.round((x.seg - ant.seg) / ant.seg * 100) : null;
+          return `<tr><th>${x.n}</th><td>${reloj(x.seg)}${dif !== null ? ` <small class="${dif <= 0 ? 'ok' : 'ko'}">${dif > 0 ? '+' : ''}${dif} %</small>` : ''}</td><td>${pctWp(x)} %</td><td>${x.bien}</td><td>${fechaLarga(x.fin)}</td></tr>`; }).join('')}
+        ${c.curso ? `<tr class="en-curso"><th>${c.curso.n}</th><td>${reloj(c.curso.seg)}…</td><td colspan="3">${c.curso.hechas.length} de ${c.ids.length} hechos</td></tr>` : ''}
+        ${!c.vueltas.length && !c.curso ? '<tr><td colspan="5">Aún no has hecho ninguna vuelta.</td></tr>' : ''}
+      </tbody></table></div>
+      <div class="fila-btn"><a class="btn primario" href="#/repaso?wp=1">${c.curso ? 'Seguir la vuelta ' + c.curso.n : 'Empezar la vuelta ' + (c.vueltas.length + 1)}</a>
+        <button class="btn" id="wp-cerrar">Terminar este ciclo</button></div>
+      <p class="nota">El reloj solo corre mientras resuelves con la app abierta. Puedes dejar una vuelta a medias y seguir otro día.</p>
+      <details class="tarjeta"><summary>Empezar otro ciclo</summary>${formNuevo}</details>`
+    : formNuevo}
+    ${(wpDatos().anteriores || []).length ? `<h3 class="sec">Ciclos anteriores</h3><div class="lista">${wpDatos().anteriores.slice().reverse().map(a => `<div class="fila-c"><span class="fila-txt"><b>${esc(a.nombre)}</b><small>${a.ids.length} ejercicios · ${a.vueltas.length} ${a.vueltas.length === 1 ? 'vuelta' : 'vueltas'}${a.vueltas.length ? ` · de ${reloj(a.vueltas[0].seg)} a ${reloj(a.vueltas.at(-1).seg)}` : ''}</small></span></div>`).join('')}</div>` : ''}`;
+  const archivar = () => { const d = wpDatos(); return d.ciclo ? [...(d.anteriores || []), { ...d.ciclo, curso: null }].slice(-10) : d.anteriores || []; };
+  v.querySelector('#wp-nuevo')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const fd = new FormData(e.target), k = fd.get('grupo'), max = +fd.get('max');
+    const g = k === '*' ? { nombre: 'Todos mis ejercicios', ids: grupos.flatMap(x => x.ids) } : grupos.find(x => x.k === k);
+    if (!g) return;
+    if (c && !confirm('¿Terminar el ciclo actual y empezar otro? El actual queda en «Ciclos anteriores».')) return;
+    let ids = [...g.ids];
+    for (let k = ids.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [ids[k], ids[j]] = [ids[j], ids[k]]; }
+    if (max) ids = ids.slice(0, max);
+    await guardarAjustes({ woodpecker: { anteriores: archivar(), ciclo: { nombre: g.nombre, ids, creado: R.hoyISO(), vueltas: [], curso: null } } });
+    pintar(true);
+  });
+  v.querySelector('#wp-cerrar')?.addEventListener('click', async () => {
+    if (!confirm('¿Terminar este ciclo? Queda guardado en «Ciclos anteriores».')) return;
+    await guardarAjustes({ woodpecker: { anteriores: archivar(), ciclo: null } });
+    pintar(true);
+  });
+}
+// Una respuesta dentro de la vuelta (y el día cuenta en tu calendario de estudio)
+async function anotarWoodpecker(id, res, seg) {
+  const d = wpDatos(), c = d.ciclo;
+  if (!c) return null;
+  const cur = c.curso || { n: c.vueltas.length + 1, hechas: [], seg: 0, bien: 0, regular: 0, mal: 0 };
+  if (!cur.hechas.includes(id)) { cur.hechas.push(id); cur[res] = (cur[res] || 0) + 1; }
+  cur.seg += seg;
+  let cerrada = null;
+  if (c.ids.every(x => cur.hechas.includes(x) || !D.obtener('tarjetas', x))) {
+    cerrada = { n: cur.n, fin: R.hoyISO(), seg: cur.seg, bien: cur.bien, regular: cur.regular, mal: cur.mal, total: cur.hechas.length };
+    c.vueltas = [...c.vueltas, cerrada]; c.curso = null;
+  } else c.curso = cur;
+  const dias = { ...(ajustes().estudioExtra || {}) }, hoy = R.hoyISO();
+  dias[hoy] = (dias[hoy] || 0) + 1;
+  for (const k of Object.keys(dias)) if (k < R.sumarDias(hoy, -400)) delete dias[k];
+  await guardarAjustes({ woodpecker: { ...d, ciclo: c }, estudioExtra: dias });
+  return cerrada;
+}
+
+// ---------------------------------------------------------------------
 //  SESIÓN DE REPASO
 // ---------------------------------------------------------------------
 async function vRepaso(v, _id, q) {
@@ -2767,7 +2879,9 @@ async function vRepaso(v, _id, q) {
   // o al repetirla justo después, es solo práctica: no cuenta ni cambia su calendario.
   const modoLinea = q.get('linea');
   const inversa = q.get('inversa') === '1';
-  const practica = inversa || q.get('practica') === '1';
+  // Ciclo Woodpecker: la vuelta en curso del bloque, con reloj. Práctica: no cambia el calendario
+  const wp = q.get('wp') === '1';
+  const practica = inversa || q.get('practica') === '1' || wp;
   const n = explorar ? 3 : q.get('n') === '5' ? R.SESION_RAPIDA : R.SESION_NORMAL;
   // «Entrenar esta apertura»: todas sus líneas, primero las que peor llevas
   const apertura = q.get('ap') ? D.obtener('repertorio', q.get('ap')) : null;
@@ -2778,14 +2892,19 @@ async function vRepaso(v, _id, q) {
   // «Estudiar esta partida»: sus momentos críticos, en el orden de la partida
   const partidaEst = q.get('partida') ? D.obtener('partidas', q.get('partida')) : null;
   const salida = modoLinea && modoLinea !== 'auto' && q.get('desde') === 'linea' ? (() => { const r = lineaDeTarjeta(D.obtener('tarjetas', modoLinea) || {}); return r ? `#/linea/${r.a.id}?l=${r.l.id}` : '#/inicio'; })()
-    : partidaEst ? '#/partida/' + partidaEst.id : apertura ? '#/apertura/' + apertura.id : ficha ? '#/concepto/' + ficha.id : '#/inicio';
+    : wp ? '#/woodpecker' : partidaEst ? '#/partida/' + partidaEst.id : apertura ? '#/apertura/' + apertura.id : ficha ? '#/concepto/' + ficha.id : '#/inicio';
   v.innerHTML = '<p class="nada">Preparando tu repaso…</p>';
   await prepararTarjetas();
   if (!v.isConnected) return;
   let sesion, avisoNuevas = '';
   const comoSe = new Map();   // tarjeta compartida → cómo se muestra aquí (en «Estudiar», como momento de la partida)
   const valida = t => t.dificil || (t.tipo === 'momento' ? momentoDeTarjeta(t) : fichaDeTarjeta(t) || lineaDeTarjeta(t));
-  if (modoDificiles) sesion = jugadasDificiles(apertura).slice(0, R.SESION_NORMAL);
+  if (wp) {
+    const c = wpCiclo();
+    if (!c) { editando = false; return ir('#/woodpecker'); }
+    const hechas = new Set(c.curso?.hechas || []);
+    sesion = c.ids.map(id => D.obtener('tarjetas', id)).filter(t => t && valida(t) && !hechas.has(t.id));
+  } else if (modoDificiles) sesion = jugadasDificiles(apertura).slice(0, R.SESION_NORMAL);
   else if (modoLinea) {
     const t = modoLinea === 'auto' ? R.elegirLinea(tarjetas().filter(valida), { ultima: ajustes().ultimaLinea }) : D.obtener('tarjetas', modoLinea);
     sesion = t && valida(t) ? [t] : [];
@@ -2813,6 +2932,14 @@ async function vRepaso(v, _id, q) {
     if (r.faltanNuevas) avisoNuevas = r.nuevas ? `Solo quedaba ${r.nuevas} tarjeta nueva; el resto es repaso.` : 'No quedan tarjetas nuevas: esta tanda es solo de repaso. Crea fichas, ejemplos o líneas nuevas cuando quieras.';
     if (sesion.length && sesion.length < n) avisoNuevas += ` La tanda tiene ${sesion.length} tarjetas: no hay más para repasar.`;
     guardarAjustes({ ultimaTanda: sesion.map(t => t.id) });
+  }
+  if (!sesion.length && wp) {
+    editando = false;
+    v.innerHTML = `
+      <div class="cab-vista"><a href="#/woodpecker" class="btn-ico">${ico('atras')}</a><h1>Ciclo Woodpecker</h1></div>
+      <div class="tarjeta vacia"><h2>Este ciclo se ha quedado sin ejercicios</h2><p>Sus ejercicios se han borrado o ya no sirven. Prepara un ciclo nuevo.</p>
+        <a class="btn primario" href="#/woodpecker">Ir al ciclo</a></div>`;
+    return;
   }
   if (!sesion.length && modoLinea) {
     editando = false;
@@ -2888,11 +3015,23 @@ async function vRepaso(v, _id, q) {
       <button class="btn-ico" id="rep-salir" aria-label="Salir">${ico('atras')}</button>
       <div class="rep-barra"><span style="width:${Math.round(i / sesion.length * 100)}%"></span></div>
       ${modoLinea ? `<a class="btn peq${inversa ? ' primario' : ''}" href="#/repaso?linea=${sesion[0]?.id}${inversa ? '' : '&inversa=1'}${q.get('desde') ? '&desde=' + q.get('desde') : ''}" title="Entrenar la misma línea con el otro bando (práctica, no cuenta)">⇄ ${inversa ? 'Tu bando' : 'Bando del rival'}</a>`
-        : `<b>${Math.min(i + 1, sesion.length)}/${sesion.length}</b>`}
+        : wp ? `<b id="wp-reloj">⏱ ${reloj(wpBase + segundos)}</b>` : `<b>${Math.min(i + 1, sesion.length)}/${sesion.length}</b>`}
     </div>`;
+  // Reloj del Woodpecker: solo corre con la app a la vista
+  const wpBase = wp ? wpCiclo()?.curso?.seg || 0 : 0;
+  let segundos = 0, segTarjeta = 0, cerradaWp = null, wpCola = Promise.resolve();   // las respuestas se anotan en orden
+  if (wp) {
+    const tic = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      segundos++;
+      const r = v.querySelector('#wp-reloj'); if (r) r.textContent = '⏱ ' + reloj(wpBase + segundos);
+    }, 1000);
+    limpiezas.push(() => clearInterval(tic));
+  }
   const siguiente = res => {
     resultados.push(res);
     if (!sesion[i].dificil && !practica) registrarRespuesta(sesion[i], res);   // las jugadas difíciles y la práctica no cambian el calendario
+    if (wp) { const seg = segundos - segTarjeta; segTarjeta = segundos; const id = sesion[i].id; wpCola = wpCola.then(() => anotarWoodpecker(id, res, seg)).then(x => { if (x) cerradaWp = x; }).catch(() => {}); }
     i++;
     if (cerrarTablero) { cerrarTablero(); cerrarTablero = null; }
     i < sesion.length ? pintarTarjeta() : final();
@@ -2925,11 +3064,14 @@ async function vRepaso(v, _id, q) {
           <div id="rep-dorso" hidden>
             ${c.principio ? `<blockquote class="principio">${esc(c.principio)}</blockquote>` : ''}
             ${c.explicacion ? `<div class="md">${md(c.explicacion)}</div>` : '<p class="nota">Esta ficha aún no tiene explicación.</p>'}
-            <p class="rep-pregunta">¿Lo sabías?</p>${botonesNota()}
+            <p class="rep-pregunta">¿Lo sabías?</p>
           </div>
-          <button class="btn primario ancho" id="rep-girar">Mostrar la respuesta</button>
-        </article>`;
-      v.querySelector('#rep-girar').addEventListener('click', e => { v.querySelector('#rep-dorso').hidden = false; e.target.remove(); });
+        </article>
+        <div class="rep-accion" id="rep-accion"><button class="btn primario ancho" id="rep-girar">Mostrar la respuesta</button></div>`;
+      v.querySelector('#rep-girar').addEventListener('click', () => {
+        v.querySelector('#rep-dorso').hidden = false;
+        v.querySelector('#rep-accion').innerHTML = botonesNota();
+      });
     } else pintarEjemplo(t, c, color);
   }
 
@@ -2955,22 +3097,25 @@ async function vRepaso(v, _id, q) {
         ${etiqueta}
         <p class="rep-pregunta">${pregunta}</p>
         <div class="rep-tablero"></div>
+        <p class="rep-prog" id="rep-prog"></p>
+        <p class="rep-aviso" id="rep-aviso" hidden></p>
+        <div class="rep-pistas" id="rep-pistas"></div>
+        ${ciegasSesion ? '<p class="nota" id="rep-ciegas-txt">Memoriza la posición. Cuando la tengas, oculta las piezas y juega de memoria.</p>' : ''}
+        <div id="rep-fin" hidden></div>
+        <button type="button" class="btn-lichess" id="rep-lichess">Analizar en Lichess ↗</button>
+      </article>
+      <div class="rep-accion" id="rep-accion">
         <div class="fila-btn rep-ver" id="rep-ver"${ver > inicio ? '' : ' hidden'}>
           <button class="btn primario" id="rep-ver-sig">Siguiente jugada ▸</button>
           <button class="btn" id="rep-ver-fin">Ir a la pregunta ⏭</button>
         </div>
-        <p class="rep-prog" id="rep-prog"></p>
-        <p class="rep-aviso" id="rep-aviso" hidden></p>
-        <div class="rep-pistas" id="rep-pistas"></div>
         <div class="fila-btn" id="rep-ayuda"${aprender || ver > inicio ? ' hidden' : ''}>
           <button class="btn" id="rep-pista">${ico('guia', 'peq')} Pista</button>
           <button class="btn" id="rep-ciegas">${ico('ojo', 'peq')} <span>${ciegasSesion ? 'Ya la tengo: ocultar' : 'A ciegas'}</span></button>
           <button class="btn" id="rep-nose">No lo sé</button>
         </div>
-        ${ciegasSesion ? '<p class="nota" id="rep-ciegas-txt">Memoriza la posición. Cuando la tengas, oculta las piezas y juega de memoria.</p>' : ''}
-        <div id="rep-fin" hidden></div>
-        <button type="button" class="btn-lichess" id="rep-lichess">Analizar en Lichess ↗</button>
-      </article>`;
+        <button class="btn primario ancho" id="rep-sig" hidden>Siguiente</button>
+      </div>`;
     v.querySelector('#rep-lichess').addEventListener('click', () => abrirEnLichess(ej, Math.min(entreno.ply(), ej.jugadas.length), { color }));
     // mientras ves cómo se llega a la pregunta, tocar el tablero también pasa a la siguiente jugada
     v.querySelector('.rep-tablero').addEventListener('click', () => { if (entreno.viendo()) entreno.verSiguiente(); });
@@ -3023,17 +3168,18 @@ async function vRepaso(v, _id, q) {
         alFinal({ falladas, limpias, res });
         const texto = aprender ? 'Línea aprendida. Volverá mañana para que la juegues tú solo.'
           : res === 'bien' ? `¡Perfecto, todo a la primera${ocultadas ? ' y a ciegas' : ''}!` : res === 'regular' ? 'Bien, con algún tropiezo o pista: cuenta como Regular.'
-          : `${perdidas === 1 ? 'Se te escapó 1 jugada' : `Se te escaparon ${perdidas} jugadas`}. Volverá mañana.`;
+          : `${perdidas === 1 ? 'Se te escapó 1 jugada' : `Se te escaparon ${perdidas} jugadas`}.${practica ? '' : ' Volverá mañana.'}`;
         v.querySelector('#rep-ayuda').hidden = true;
         avisar('');
         const fin = v.querySelector('#rep-fin');
         fin.innerHTML = `<p class="rep-resultado ${res}">${texto}</p>
           <p class="p-jug rep-linea-txt">${textoJugadas(ej)}</p>
           ${nota ? `<p class="comentario-jug">${F.conFuentes(nota)}</p>` : ''}
-          ${pie ? `<p class="nota">${pie}</p>` : ''}
-          <button class="btn primario ancho" id="rep-sig">Siguiente</button>`;
+          ${pie ? `<p class="nota">${pie}</p>` : ''}`;
         fin.hidden = false;
-        fin.querySelector('#rep-sig').addEventListener('click', () => siguiente(res));
+        const sig = v.querySelector('#rep-sig');
+        sig.hidden = false;
+        sig.addEventListener('click', () => siguiente(res));
       },
     });
     cerrarTablero = entreno.cerrar;
@@ -3126,10 +3272,31 @@ async function vRepaso(v, _id, q) {
         <h2>${esc(r?.l.nombre || 'Línea')}</h2>
         <p class="nota">${esc(r?.a.nombre || '')}${inversa ? ' · con el bando del rival' : ''}</p>
         <p class="rep-msg"><span class="res-punto ${res}"></span> ${res === 'bien' ? 'Bien' : res === 'regular' ? 'Regular' : 'Mal'}${practica ? ' · no cuenta en tu repaso' : ''}</p>
-        <div class="botones col">
+        <div class="botones col rep-accion">
           <a class="btn primario" href="#/repaso?linea=auto${inversa ? '&inversa=1' : ''}">Otra línea</a>
           <a class="btn" href="#/repaso?linea=${t.id}&practica=1${inversa ? '&inversa=1' : ''}${desde}">Repetir esta <small>(práctica)</small></a>
           <a class="btn" href="${salida}">Salir</a>
+        </div>
+      </div>`;
+  }
+
+  async function finalWoodpecker() {
+    v.innerHTML = '<p class="nada">Guardando la vuelta…</p>';
+    await wpCola;   // que termine de anotarse la última respuesta
+    const c = wpCiclo(), x = cerradaWp || c?.vueltas.at(-1), ant = c?.vueltas.at(-2);
+    if (!x) return ir('#/woodpecker');
+    const dif = ant ? x.seg - ant.seg : null;
+    efecto('fin');
+    v.innerHTML = `
+      <div class="rep-final">
+        <span class="etq">Ciclo Woodpecker · ${esc(c.nombre)}</span>
+        <h2>Vuelta ${x.n} terminada</h2>
+        <div class="rep-nota"><b>${reloj(x.seg)}</b></div>
+        <p class="rep-msg">${pctWp(x)} % de aciertos · ${x.bien} a la primera de ${x.total}</p>
+        ${ant ? `<p class="nota">Vuelta ${ant.n}: ${reloj(ant.seg)} y ${pctWp(ant)} %. ${dif < 0 ? `Has tardado <b>${reloj(-dif)} menos</b>.` : dif > 0 ? `Esta vez ${reloj(dif)} más: no pasa nada, lo importante es no fallar.` : 'El mismo tiempo.'}</p>` : '<p class="nota">La próxima vuelta son los mismos ejercicios: intenta tardar menos sin fallar más.</p>'}
+        <div class="botones col rep-accion">
+          <a class="btn primario" href="#/woodpecker">Ver el ciclo</a>
+          <a class="btn" href="#/inicio">Volver a Inicio</a>
         </div>
       </div>`;
   }
@@ -3158,6 +3325,7 @@ async function vRepaso(v, _id, q) {
   function final() {
     editando = false;
     if (modoLinea) return finalLinea();
+    if (wp) return finalWoodpecker();
     const nt = R.nota(resultados);
     const cuenta = r => resultados.filter(x => x === r).length;
     if (!apertura && !modoDificiles) {
@@ -3187,7 +3355,7 @@ async function vRepaso(v, _id, q) {
           const c = fichaDeTarjeta(t);
           return `<a class="fila-c" href="#/concepto/${c.id}"><span class="res-punto ${resultados[k]}"></span><span class="fila-txt"><b>${esc(c.titulo)}</b><small>${t.tipo === 'ejemplo' ? 'Ejercicio en el tablero' : 'Tarjeta de concepto'}</small></span>${ico('flecha', 'peq')}</a>`;
         }).join('')}</div>
-        <div class="botones">
+        <div class="botones rep-accion">
           <a class="btn primario" href="${salida}">${apertura ? 'Volver a la apertura' : ficha ? 'Volver a la ficha' : 'Volver a Inicio'}</a>
           ${ficha ? `<a class="btn" href="#/repaso?ficha=${ficha.id}&otra=${Date.now()}">Practicarla otra vez</a>` : !apertura && quedan ? `<a class="btn" href="#/repaso?n=5">Otra ronda rápida</a>` : ''}
         </div>
@@ -3256,6 +3424,35 @@ function estadisticas() {
   };
 }
 
+// Calendario de estudio: un cuadrito por día (las últimas 18 semanas), más oscuro cuanto más
+// repasaste. Cuentan tus repasos y los ejercicios del ciclo Woodpecker.
+function calendarioEstudio(semanas = 18) {
+  const porDia = new Map();
+  for (const r of D.lista('registro_repaso')) { if (r.borrado_en) continue; const k = R.hoyISO(new Date(r.fecha)); porDia.set(k, (porDia.get(k) || 0) + 1); }
+  for (const [k, n] of Object.entries(ajustes().estudioExtra || {})) porDia.set(k, (porDia.get(k) || 0) + n);
+  const hoy = R.hoyISO(), d = new Date(hoy + 'T12:00:00');
+  const lunesHoy = R.sumarDias(hoy, -((d.getDay() + 6) % 7));
+  const ini = R.sumarDias(lunesHoy, -7 * (semanas - 1));
+  const nivel = n => (!n ? 0 : n < 5 ? 1 : n < 10 ? 2 : n < 20 ? 3 : 4);
+  let celdas = '', meses = '', dias = 0, total = 0, mesAnt = '';
+  for (let w = 0; w < semanas; w++) {
+    const lunes = R.sumarDias(ini, w * 7), mes = new Date(lunes + 'T12:00:00').toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
+    meses += `<span>${mes !== mesAnt ? mes : ''}</span>`; mesAnt = mes;
+    for (let k = 0; k < 7; k++) {
+      const f = R.sumarDias(lunes, k);
+      if (f > hoy) { celdas += '<i class="futuro"></i>'; continue; }
+      const n = porDia.get(f) || 0; if (n) { dias++; total += n; }
+      celdas += `<i class="n${nivel(n)}${f === hoy ? ' hoy' : ''}" title="${fechaLarga(f)}: ${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}"></i>`;
+    }
+  }
+  return `<h3 class="sec">Calendario de estudio <small>${dias} ${dias === 1 ? 'día' : 'días'} en ${semanas} semanas</small></h3>
+    <div class="tarjeta calendario" style="--sem:${semanas}">
+      <div class="cal-meses">${meses}</div>
+      <div class="cal-cuerpo"><div class="cal-dias"><span>L</span><span></span><span>X</span><span></span><span>V</span><span></span><span>D</span></div>
+        <div class="cal-celdas">${celdas}</div></div>
+      <p class="nota cal-ley">Menos <i class="n0"></i><i class="n1"></i><i class="n2"></i><i class="n3"></i><i class="n4"></i> más · ${total} ejercicios</p>
+    </div>`;
+}
 function vProgreso(v) {
   prepararTarjetas();
   const fichas = conceptos().filter(conceptoElegible);
@@ -3274,6 +3471,7 @@ function vProgreso(v) {
       <div><b>${st.siempre === null ? '–' : st.siempre + '%'}</b><span>aciertos · siempre</span></div>
       <div><b>${st.pendientes}</b><span>para repasar</span></div>
     </div>
+    ${calendarioEstudio()}
     <h3 class="sec">Tu catálogo</h3>
     <div class="tarjeta tabla-prog">
       <table><thead><tr><th></th><th title="Nunca se te han presentado">Por descubrir</th><th title="Se te presentaron pero saliste antes de responder (con ✕ o cerrando la app)">A medias</th><th>Apren&shy;diendo</th><th title="3 aciertos seguidos e intervalo de 3 semanas o más">Conso&shy;lidadas</th><th>% aciertos</th></tr></thead>
