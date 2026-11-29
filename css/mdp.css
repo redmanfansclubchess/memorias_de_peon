@@ -934,7 +934,7 @@ cg-board square.mdp-cap { background: radial-gradient(transparent 0%, transparen
 .tabla-prog small.ok { color: var(--bien); } .tabla-prog small.ko { color: var(--mal); }
 
 /* ---------- 5.11: partidas de Lichess ---------- */
-.sync-l { display: flex; align-items: center; gap: 12px; }
+.sync-l { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
 .sync-l .sync-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sync-l small { color: var(--suave); font-size: 12.5px; }
 .sync-l .btn { flex: none; }
@@ -963,3 +963,14 @@ details.sin-empezar:not([open]) > summary h3::after { content: ' ▸'; }
 .filtro-p a.on { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 600; }
 .filtro-p a.on small { color: rgba(255,255,255,.8); }
 .fuente.propia { border-color: color-mix(in srgb, var(--bien) 45%, var(--linea)); background: color-mix(in srgb, var(--bien) 10%, var(--papel)); color: color-mix(in srgb, var(--bien) 70%, var(--texto)); }
+
+/* ---------- 5.12.1: elegir partidas de Lichess ---------- */
+.traer-todas summary { cursor: pointer; color: var(--suave); font-size: 14px; font-weight: 600; text-align: center; padding: 4px 0; }
+.traer-todas[open] summary { margin-bottom: 4px; }
+.traer-todas .btn { margin-top: 12px; }
+.elegir-l .segmento { display: flex; }
+.elegir-l .segmento button, .traer-todas .segmento button { flex: 1; padding: 8px 6px; font-size: 13.5px; }
+.traer-todas .segmento { display: flex; flex-wrap: wrap; }
+.elegir-l .opciones { display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0 6px; }
+.chip-rep.rep { background: color-mix(in srgb, var(--bien) 14%, transparent); color: var(--bien); }
+.chip-rep.fuera { background: var(--linea); color: var(--suave); }

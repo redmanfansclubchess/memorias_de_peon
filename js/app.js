@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '5.12.0 (Transposiciones, cambiar tu línea desde una partida o desde la línea, comentarios con ideas, Lichess lejos de las flechas)';
+export const VERSION = '5.12.1 (Elegir tus partidas de Lichess por ritmo y periodo; traer todas opcional)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -1391,18 +1391,13 @@ function vAjustes(v) {
         <label class="check"><input type="checkbox" name="vibrar" ${a.vibrar !== false ? 'checked' : ''}><span>Vibrar al fallar <small>(solo en Android: el iPhone no lo permite desde una web)</small></span></label></fieldset>
       <fieldset id="lichess"><legend>Lichess</legend>
         <label>Tu usuario<input name="lichess" value="${esc(a.lichess)}" placeholder="usuario" autocapitalize="off" autocorrect="off"></label>
-        <p class="nota">Con tu usuario, la app trae tus partidas públicas a «Mis partidas». No hace falta dar ninguna contraseña ni permiso. Solo trae las que pasan estos filtros; las demás no se guardan.</p>
+        <p class="nota">Con tu usuario, la app lee tus partidas públicas de Lichess (sin contraseña ni permisos). En «Mis partidas» eliges cuáles traer, o las traes todas; estos filtros se aplican siempre.</p>
         <p class="aj-sub">Ritmos <small>(según la clasificación de Lichess)</small></p>
         <div class="opciones ritmos-l">${RITMOS_L.map(([k, t, d]) => `<label class="check"><input type="checkbox" name="ls-ritmo" value="${k}" ${sl.ritmos.includes(k) ? 'checked' : ''}><span>${t} <small>${d}</small></span></label>`).join('')}</div>
         <label class="check"><input type="checkbox" name="ls-puntuadas" ${sl.puntuadas ? 'checked' : ''}><span>Solo partidas puntuadas <small>(no las amistosas)</small></span></label>
-        <label class="check"><input type="checkbox" name="ls-aperturas" ${sl.aperturas ? 'checked' : ''}><span>Solo las de tu repertorio <small>(tus 3 primeras jugadas son las de alguna de tus líneas; si el rival se sale antes, se trae como «respuesta sin preparar»)</small></span></label>
-        <label class="check"><input type="checkbox" name="ls-auto" ${sl.auto ? 'checked' : ''}><span>Traer las nuevas al abrir la app <small>(como mucho cada 3 horas)</small></span></label>
-        <p class="nota">Última vez: ${sl.ultima ? haceCuanto(sl.ultima) : 'nunca'}. La primera vez se traen las de los últimos 30 días.</p>
-        <div class="fila-btn"><button type="button" class="btn" id="ls-ahora">${ico('descargar', 'peq')} Traer partidas nuevas ahora</button></div>
-        <details class="ls-antiguas"><summary>Traer partidas más antiguas</summary>
-          <label>Desde el día<input type="date" id="ls-desde" max="${hoyISO()}"></label>
-          <button type="button" class="btn" id="ls-antiguas">Traerlas</button>
-          <p class="nota">Con los mismos filtros. Las que ya tienes no se repiten, y las que borraste no vuelven.</p></details></fieldset>
+        <label class="check"><input type="checkbox" name="ls-aperturas" ${sl.aperturas ? 'checked' : ''}><span>Solo las de tu repertorio <small>(tus 3 primeras jugadas son las de alguna de tus líneas; si el rival se sale antes, se trae como «respuesta sin preparar»). Apágalo para traer también las de otras aperturas.</small></span></label>
+        <label class="check"><input type="checkbox" name="ls-auto" ${sl.autoAbrir ? 'checked' : ''}><span>Traer solas las nuevas al abrir la app <small>(apagado de serie: normalmente las eliges tú; como mucho cada 3 horas)</small></span></label>
+        <p class="nota">Para traer partidas, ve a «Mis partidas»: allí eliges cuáles o las traes todas.</p></fieldset>
       <fieldset><legend>Ayuda</legend>
         <label class="check"><input type="checkbox" name="primerosPasos" ${a.primerosPasos !== false ? 'checked' : ''}><span>Mostrar «Primeros pasos» en Inicio <small>(desaparece sola cuando los completas)</small></span></label>
         <p class="nota">En cada pantalla, el botón <b>?</b> explica para qué sirve. El manual completo está en <a href="#/guia">Guía</a>.</p></fieldset>
@@ -1440,22 +1435,9 @@ function vAjustes(v) {
     if (!n || e.target.id === 'ls-desde') return;
     if (n.startsWith('ls-')) {   // filtros de Lichess: van juntos en «lichessSync»
       const ritmos = [...f.querySelectorAll('input[name=ls-ritmo]:checked')].map(x => x.value);
-      return guardarSyncL({ ritmos, puntuadas: f['ls-puntuadas'].checked, aperturas: f['ls-aperturas'].checked, auto: f['ls-auto'].checked });
+      return guardarSyncL({ ritmos, puntuadas: f['ls-puntuadas'].checked, aperturas: f['ls-aperturas'].checked, autoAbrir: f['ls-auto'].checked });
     }
     guardarAjustes({ [n]: e.target.type === 'checkbox' ? e.target.checked : e.target.value.trim() });
-  });
-  const traerYAvisar = async (b, op) => {
-    b.disabled = true; const t = b.textContent; b.textContent = 'Trayendo…';
-    const r = await traerDeLichess(op);
-    b.disabled = false; b.textContent = t;
-    if (r.error) return alert(r.error);
-    aviso(textoTraidas(r));
-  };
-  v.querySelector('#ls-ahora').addEventListener('click', e => traerYAvisar(e.currentTarget));
-  v.querySelector('#ls-antiguas').addEventListener('click', e => {
-    const d = v.querySelector('#ls-desde').value;
-    if (!d) return alert('Elige desde qué día.');
-    traerYAvisar(e.currentTarget, { desde: new Date(d + 'T00:00:00').getTime() });
   });
   if (location.hash.endsWith("ir=lichess")) setTimeout(() => v.querySelector('#lichess')?.scrollIntoView({ block: 'start' }), 50);
   v.querySelector('#copia-json').addEventListener('click', descargarCopia);
@@ -2472,7 +2454,7 @@ const AYUDAS = {
   'editar-linea': ['Una línea', 'Juega las jugadas desde la posición inicial, o pega un PGN copiado de Lichess. **«¿Qué juega el rival aquí?»** abre el explorador de Lichess donde has llegado. Comenta las jugadas clave: esos comentarios serán tus pistas al entrenar. **«Analizar en Lichess»** (abajo) abre lo que llevas jugado con Stockfish para comprobarlo. Desde una línea o una partida, **«Cambiar mi jugada»** crea una alternativa o una nueva principal (la antigua se sigue entrenando); **«Eliminar esta línea»** la quita del repaso y conserva tu historial.'],
   modelos: ['Partidas modelo', 'Partidas de grandes jugadores para estudiar. **Marca sus momentos críticos** (la jugada del maestro es la solución) y pulsa **Estudiar esta partida**: se para en cada uno y te pregunta qué jugarías. Esas preguntas entran en tus tandas. No cuentan en tus estadísticas de partidas.'],
   'editar-modelo': ['Partida modelo', 'Pega el PGN con su cabecera (jugadores, torneo, fecha). En **Fuente**, el código del libro si es de tu bibliografía («C21, cap. 7»), una publicación o un enlace.'],
-  partidas: ['Mis partidas', 'Con tu usuario de Lichess (en Ajustes), **«Traer nuevas»** trae solas tus partidas de **blitz en adelante, puntuadas y de tu repertorio** (tus 3 primeras jugadas son las de tus líneas); la bala y las otras aperturas no se guardan. Puedes cambiar los filtros en Ajustes → Lichess. Cada partida dice si te saliste de tu repertorio o si el rival te sorprendió («respuesta sin preparar»). «Elegir de Lichess» y «Pegar PGN» siguen sirviendo para traer cualquier partida a mano. «Resumen»: tus resultados, dónde se sale tu repertorio y tus errores más repetidos.'],
+  partidas: ['Mis partidas', '**«Elegir de Lichess»** te enseña tus partidas por ritmo (blitz, rápidas, clásicas o todas) y periodo (30 días, 3 meses o todo el historial); cada una dice si es de tu repertorio, si el rival te sorprendió («respuesta sin preparar») o si es de otra apertura. Marca las que quieras y tráelas. **«Traer todas sin elegir»** las trae de golpe con tus filtros de Ajustes → Lichess (de serie: sin bala, solo puntuadas y solo tu repertorio). «Pegar PGN o enlace» sirve para cualquier partida. «Resumen»: tus resultados, dónde se sale tu repertorio y tus errores más repetidos.'],
   partida: ['Revisar una partida', 'Sigue el **siguiente paso** de arriba. Para marcar un momento clave, ve a la jugada con las flechas del tablero y pulsa **«Marcar tu jugada»**: siempre marca una jugada tuya (si lo último que ves es la del rival, marca la tuya de después), que es lo que luego practicas. En «Tu repertorio» ves si alguien se salió de lo preparado.'],
   momento: ['Un momento clave', 'Elige si fue error, buena jugada, duda o momento clave. Si fue un error, **juega en el tablero la jugada buena** y marca «Usar como ejercicio»: entrará en tu repaso. Enlázalo con su ficha o mándalo como pregunta al maestro.'],
   entrenar: ['Entrenar', 'El **repaso inteligente**, como Anki: tus fichas trabajadas, tus ejercicios, las líneas del repertorio y los errores de tus partidas. Además, Mi progreso, las Técnicas esenciales y los entrenamientos de Lichess.'],
@@ -4204,26 +4186,34 @@ function vPartidas(v, _id, q = new URLSearchParams()) {
       <h2>Solo las que jugaste pensando</h2>
       <p>Trae de Lichess las partidas que quieras revisar, una a una o eligiéndolas de una lista. La app te guía: tus ideas antes del motor, los momentos clave, tus errores convertidos en ejercicios y la lección que te llevas.</p></div>`}
     ${u ? `<div class="tarjeta sync-l">
-        <div class="sync-txt"><b>Lichess · @${esc(u)}</b><small id="sync-estado">${cfg.ultima ? 'Última vez: ' + haceCuanto(cfg.ultima) : 'Aún no has traído partidas'}</small>
-          <small>${esc(filtros)} · <a href="#/ajustes?ir=lichess">cambiar</a></small></div>
-        <button class="btn primario" id="traer-l">${ico('descargar', 'peq')} Traer nuevas</button></div>`
-      : `<a class="tarjeta practicar" href="#/ajustes?ir=lichess">${ico('peon')}<span><b>Traer tus partidas de Lichess</b><small>Escribe tu usuario en Ajustes y la app traerá solas las partidas de tu repertorio (sin bala)</small></span>${ico('flecha', 'peq')}</a>`}
+        <div class="sync-txt"><b>Lichess · @${esc(u)}</b><small>${cfg.ultima ? 'Última vez: ' + haceCuanto(cfg.ultima) : 'Aún no has traído partidas'} · ${esc(filtros)} · <a href="#/ajustes?ir=lichess">cambiar</a></small></div>
+        <a class="btn primario ancho" href="#/importar-partidas">${ico('descargar', 'peq')} Elegir de Lichess</a>
+        <details class="traer-todas"><summary>Traer todas sin elegir…</summary>
+          <p class="aj-sub">Ritmo</p>${segmento('tt-ritmo', RITMO_ELEGIR, 'todas')}
+          <p class="aj-sub">Periodo</p>${segmento('tt-periodo', [['nuevas', 'Las nuevas desde la última vez'], ...PERIODO_ELEGIR], 'nuevas')}
+          <button class="btn" id="traer-l">${ico('descargar', 'peq')} Traerlas todas</button>
+          <p class="nota">Con tus filtros de Ajustes (${esc(filtros)}). Las que ya tienes no se repiten y las que borraste no vuelven.</p></details></div>`
+      : `<a class="tarjeta practicar" href="#/ajustes?ir=lichess">${ico('peon')}<span><b>Traer tus partidas de Lichess</b><small>Escribe tu usuario en Ajustes y podrás elegir tus partidas de Lichess (sin bala)</small></span>${ico('flecha', 'peq')}</a>`}
     <div id="elo-l"></div>
     ${lasMias.length ? `<div class="filtro-p">${FILTROS_P.map(([k, t]) => `<a href="#/partidas${k === 'todas' ? '' : '?f=' + k}" class="${k === filtro ? 'on' : ''}">${t} <small>${cuenta[k]}</small></a>`).join('')}</div>` : ''}
     ${lasMias.length && !todas.length ? '<p class="nada peq">Ninguna partida en este grupo.</p>' : ''}
-    <div class="fila-btn">
-      <a class="btn" href="#/importar-partidas">${ico('descargar', 'peq')} Elegir de Lichess</a>
-      <a class="btn" href="#/importar-partidas?modo=pegar">${ico('mas', 'peq')} Pegar PGN o enlace</a>
-    </div>
+    <div class="fila-btn"><a class="btn peq" href="#/importar-partidas?modo=pegar">${ico('mas', 'peq')} Pegar PGN o enlace</a></div>
     ${enCurso.length ? `<h3 class="sec">En revisión <small>${enCurso.length}</small></h3><div class="lista">${enCurso.map(filaPartida).join('')}</div>` : ''}
     ${sinEmpezar.length ? `<details class="sin-empezar"${sinEmpezar.length <= 8 ? ' open' : ''}><summary><h3 class="sec">Sin empezar <small>${sinEmpezar.length}</small></h3></summary>
       <p class="nota">Traídas, pero aún sin revisar. Revisa solo las que te enseñen algo: no hace falta hacerlas todas.</p>
       <div class="lista">${sinEmpezar.map(filaPartida).join('')}</div></details>` : ''}
     ${hechas.length ? `<h3 class="sec">Revisadas <small>${hechas.length}</small></h3><div class="lista">${hechas.map(filaPartida).join('')}</div>` : ''}`;
   pintarElo(v.querySelector('#elo-l'));
+  v.querySelectorAll('.traer-todas .segmento').forEach(sg => sg.addEventListener('click', e => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  }));
   v.querySelector('#traer-l')?.addEventListener('click', async e => {
-    const b = e.currentTarget; b.disabled = true; b.textContent = 'Trayendo…';
-    const r = await traerDeLichess();
+    const b = e.currentTarget, rit = v.querySelector('#tt-ritmo .on').dataset.k, per = v.querySelector('#tt-periodo .on').dataset.k;
+    b.disabled = true; b.textContent = 'Trayendo…';
+    const r = await traerDeLichess({ ritmos: ritmosDe(rit), desde: per === 'nuevas' ? null : desdeDe(per),
+      progreso: x => { if (b.isConnected) b.textContent = `Revisadas ${x.revisadas}…`; } });
+    if (r.error) { alert(r.error); b.disabled = false; b.textContent = 'Traerlas todas'; return; }
     aviso(textoTraidas(r));
     if (v.isConnected) pintar(true);
   });
@@ -4238,56 +4228,79 @@ function vPartidas(v, _id, q = new URLSearchParams()) {
 //  pide esperar (429), se espera un minuto.
 // ---------------------------------------------------------------------
 const RITMOS_L = [['blitz', 'Blitz', '3 y 5 minutos'], ['rapid', 'Rápidas', '10 a 25 min'], ['classical', 'Clásicas', '30 min o más'], ['correspondence', 'Correspondencia', 'por días'], ['bullet', 'Bala', '1 y 2 minutos'], ['ultraBullet', 'Ultrabala', 'menos de 30 s']];
-const SYNC_DEF = { ritmos: ['blitz', 'rapid', 'classical', 'correspondence'], puntuadas: true, aperturas: true, auto: true, hasta: 0, ultima: null, espera: 0 };
+const SYNC_DEF = { ritmos: ['blitz', 'rapid', 'classical', 'correspondence'], puntuadas: true, aperturas: true, autoAbrir: false, hasta: 0, ultima: null, espera: 0 };
 const syncL = () => ({ ...SYNC_DEF, ...(ajustes().lichessSync || {}) });
 const guardarSyncL = cambios => guardarAjustes({ lichessSync: { ...syncL(), ...cambios } });
-let trayendoL = null;
-//  desde: fecha (ms) para traer partidas antiguas; sin ella, desde la última vez (la primera, 30 días)
-function traerDeLichess(op = {}) { return trayendoL || (trayendoL = traerDeLichess_(op).finally(() => { trayendoL = null; })); }
-async function traerDeLichess_({ desde = null } = {}) {
-  const u = (ajustes().lichess || '').trim(), cfg = syncL();
+// Elegir ritmo y periodo (al elegir partidas y al traerlas todas). «Todas» = los ritmos de Ajustes
+const RITMO_ELEGIR = [['blitz', 'Blitz'], ['rapid', 'Rápidas'], ['classical', 'Clásicas'], ['todas', 'Todas']];
+const PERIODO_ELEGIR = [['30', '30 días'], ['90', '3 meses'], ['todo', 'Todo el historial']];
+const ritmosDe = k => (k === 'todas' || !k ? syncL().ritmos : [k]);
+const desdeDe = k => (k === 'todo' ? 0 : Date.now() - (+k || 30) * 864e5);
+const segmento = (id, opciones, actual) => `<div class="segmento" id="${id}">${opciones.map(([k, t]) => `<button type="button" data-k="${k}" class="${k === actual ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+// Una página de partidas de Lichess (las más recientes primero). Una petición cada vez.
+async function pedirPartidasL({ u, ritmos, desde = 0, until = null, max = 200, puntuadas = true }) {
+  const cfg = syncL();
   if (!u) return { error: 'Escribe tu usuario de Lichess en Ajustes → Lichess.' };
-  if (!cfg.ritmos.length) return { error: 'No has elegido ningún ritmo en Ajustes → Lichess.' };
+  if (!ritmos.length) return { error: 'No has elegido ningún ritmo en Ajustes → Lichess.' };
   if (!navigator.onLine) return { error: 'Necesitas conexión para traer partidas de Lichess.' };
   if (cfg.espera > Date.now()) return { error: 'Lichess pidió esperar un poco. Prueba dentro de un minuto.' };
+  const q = new URLSearchParams({ since: String(desde || 0), max: String(max), perfType: ritmos.join(','), moves: 'true', pgnInJson: 'true', opening: 'true', clocks: 'false', evals: 'false' });
+  if (puntuadas) q.set('rated', 'true');
+  if (until) q.set('until', String(until));
+  try {
+    const resp = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(u)}?${q}`, { headers: { Accept: 'application/x-ndjson' } });
+    if (resp.status === 429) { await guardarSyncL({ espera: Date.now() + 61000 }); return { error: 'Lichess pide esperar un minuto antes de volver a pedir partidas.' }; }
+    if (resp.status === 404) return { error: `Lichess no encuentra al usuario «${u}».` };
+    if (!resp.ok) return { error: `Lichess respondió con un error (${resp.status}). Prueba más tarde.` };
+    const juegos = (await resp.text()).split('\n').filter(Boolean).map(l => JSON.parse(l))
+      .filter(g => (g.variant || 'standard') === 'standard' && ritmos.includes(g.speed) && (!puntuadas || g.rated));
+    return { juegos, crudos: juegos.length, oldest: null };
+  } catch { return { error: 'No se ha podido hablar con Lichess. Prueba más tarde.' }; }
+}
+// ¿Cómo encaja una partida con tu repertorio? (para la lista de elegir y para filtrar)
+function encajeL(fila, sanes) {
+  if (!fila.color || !sanes.length) return { sigue: false, txt: 'Fuera de tu repertorio', cls: 'fuera' };
+  if (!PA.sigueMisAperturas(sanes, fila.color, aperturas(), leerPgn)) return { sigue: false, txt: 'Fuera de tu repertorio', cls: 'fuera' };
+  const ej = leerPgn(fila.pgn), rep = ej ? repDePartida(fila, ej) : null;
+  const j = rep && ej.jugadas[rep.ply] ? etiquetaJ(ej, rep.ply) : '';
+  if (rep?.estado === 'rival') return { sigue: true, txt: rep.ply < 6 ? `Respuesta sin preparar: ${j}` : `El rival se salió: ${j}`, cls: 'rival' };
+  if (rep?.estado === 'yo') return { sigue: true, txt: `Te saliste: ${j}`, cls: 'yo' };
+  return { sigue: true, txt: 'De tu repertorio', cls: 'rep' };
+}
+let trayendoL = null;
+//  Traer TODAS (sin elegir): ritmo y periodo elegidos; sin «desde», las nuevas desde la última vez
+function traerDeLichess(op = {}) { return trayendoL || (trayendoL = traerDeLichess_(op).finally(() => { trayendoL = null; })); }
+async function traerDeLichess_({ desde = null, ritmos = null, progreso = () => {} } = {}) {
+  const u = (ajustes().lichess || '').trim(), cfg = syncL();
   const inicio = desde ?? (cfg.hasta ? cfg.hasta + 1 : Date.now() - 30 * 864e5);
   const r = { nuevas: 0, yaEstaban: 0, otras: 0, revisadas: 0 };
   let hasta = cfg.hasta || 0, until = null;
-  for (let pagina = 0; pagina < 5; pagina++) {   // como mucho 5 × 200 partidas por vez
-    const q = new URLSearchParams({ since: String(inicio), max: '200', perfType: cfg.ritmos.join(','), moves: 'true', pgnInJson: 'true', opening: 'true', clocks: 'false', evals: 'false' });
-    if (cfg.puntuadas) q.set('rated', 'true');
-    if (until) q.set('until', String(until));
-    let juegos;
-    try {
-      const resp = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(u)}?${q}`, { headers: { Accept: 'application/x-ndjson' } });
-      if (resp.status === 429) { await guardarSyncL({ espera: Date.now() + 61000 }); return { ...r, error: 'Lichess pide esperar un minuto antes de volver a pedir partidas.' }; }
-      if (resp.status === 404) return { ...r, error: `Lichess no encuentra al usuario «${u}».` };
-      if (!resp.ok) return { ...r, error: `Lichess respondió con un error (${resp.status}). Prueba más tarde.` };
-      juegos = (await resp.text()).split('\n').filter(Boolean).map(l => JSON.parse(l));
-    } catch (e) { return { ...r, error: 'No se ha podido hablar con Lichess. Prueba más tarde.' }; }
-    for (const g of juegos) {
+  for (let pagina = 0; pagina < 25; pagina++) {   // como mucho 25 × 200 partidas por vez
+    const x = await pedirPartidasL({ u, ritmos: ritmos || cfg.ritmos, desde: inicio, until, puntuadas: cfg.puntuadas });
+    if (x.error) return { ...r, error: x.error };
+    for (const g of x.juegos) {
       r.revisadas++;
       hasta = Math.max(hasta, g.createdAt || 0);
-      const ok = (g.variant || 'standard') === 'standard' && cfg.ritmos.includes(g.speed) && (!cfg.puntuadas || g.rated);
-      const fila = ok && PA.filaDeLichess(g, u);
-      const sanes = (g.moves || '').split(' ').filter(Boolean);
+      const fila = PA.filaDeLichess(g, u), sanes = (g.moves || '').split(' ').filter(Boolean);
       if (!fila || !fila.color || !sanes.length || (cfg.aperturas && !PA.sigueMisAperturas(sanes, fila.color, aperturas(), leerPgn))) { r.otras++; continue; }
-      const x = await guardarPartida(fila, { revivir: false });
-      x.nueva ? r.nuevas++ : r.yaEstaban++;
+      const y = await guardarPartida(fila, { revivir: false });
+      y.nueva ? r.nuevas++ : r.yaEstaban++;
     }
-    if (juegos.length < 200) break;
-    until = Math.min(...juegos.map(g => g.createdAt || Infinity)) - 1;   // quedan más: seguir hacia atrás
+    progreso(r);
+    if (x.crudos < 200) break;
+    until = Math.min(...x.juegos.map(g => g.createdAt || Infinity)) - 1;   // quedan más: seguir hacia atrás
+    if (!isFinite(until)) break;
   }
   await guardarSyncL({ hasta, ultima: new Date().toISOString(), espera: 0 });
   return r;
 }
 const textoTraidas = r => r.error ? r.error
-  : r.nuevas ? `${r.nuevas} ${r.nuevas === 1 ? 'partida nueva' : 'partidas nuevas'} de Lichess${r.otras ? ` (${r.otras} de otras aperturas o ritmos, sin traer)` : ''}`
-  : r.revisadas ? `Ninguna partida nueva de tu repertorio (${r.revisadas} ${r.revisadas === 1 ? 'revisada' : 'revisadas'})` : 'No hay partidas nuevas en Lichess';
-// Al abrir la app, como mucho cada 3 horas y sin molestar si no hay nada
+  : r.nuevas ? `${r.nuevas} ${r.nuevas === 1 ? 'partida nueva' : 'partidas nuevas'} de Lichess${r.otras ? ` (${r.otras} de otras aperturas, sin traer)` : ''}`
+  : r.revisadas ? `Ninguna partida nueva${syncL().aperturas ? ' de tu repertorio' : ''} (${r.revisadas} ${r.revisadas === 1 ? 'revisada' : 'revisadas'})` : 'No hay partidas nuevas en Lichess';
+// Al abrir la app (solo si lo activas en Ajustes), como mucho cada 3 horas
 async function traerAlAbrir() {
   const cfg = syncL();
-  if (!cfg.auto || !ajustes().lichess || (cfg.ultima && Date.now() - new Date(cfg.ultima) < 3 * 3600e3)) return;
+  if (!cfg.autoAbrir || !ajustes().lichess || (cfg.ultima && Date.now() - new Date(cfg.ultima) < 3 * 3600e3)) return;
   const r = await traerDeLichess();
   if (r.nuevas) { aviso(textoTraidas(r)); if (/^#\/(partidas|inicio)?$/.test(location.hash || '#/')) pintar(true); }
 }
@@ -4485,19 +4498,21 @@ function vModelo(v, p, q) {
 
 function vImportarPartidas(v, _id, q) {
   const pegar = q.get('modo') === 'pegar';
-  const usuarioL = ajustes().lichess || '';
+  let usuarioL = ajustes().lichess || '';
+  const cfgL = syncL();
   v.innerHTML = `
     <div class="cab-vista"><a href="#/partidas" class="btn-ico">${ico('atras')}</a><h1>Traer partidas</h1></div>
     <div class="segmento" id="modo"><button data-m="lichess" class="${pegar ? '' : 'on'}">Elegir de Lichess</button><button data-m="pegar" class="${pegar ? 'on' : ''}">Pegar PGN o enlace</button></div>
     <section id="m-lichess"${pegar ? ' hidden' : ''}>
-      <p class="nota">Tus últimas partidas de Lichess. Marca solo las que quieras revisar.</p>
-      <form id="f-lichess" class="form">
-        <div class="dos">
-          <label>Tu usuario de Lichess<input name="u" required value="${esc(usuarioL)}" placeholder="usuario" autocapitalize="off" autocomplete="off"></label>
-          <label>Ritmo<select name="ritmo"><option value="rapid,classical">Rápidas y clásicas</option><option value="blitz,rapid,classical">También blitz</option><option value="">Todas</option></select></label>
-        </div>
-        <button class="btn primario" type="submit">${ico('descargar', 'peq')} Ver mis últimas partidas</button>
-      </form>
+      ${usuarioL ? `<p class="nota">Tus partidas de <b>@${esc(usuarioL)}</b>. Marca las que quieras revisar. <a href="#/ajustes?ir=lichess">Cambiar usuario o filtros</a></p>`
+        : `<form id="f-usuario" class="form"><label>Tu usuario de Lichess<input name="u" required placeholder="usuario" autocapitalize="off" autocomplete="off"></label><button class="btn primario">Ver mis partidas</button></form>`}
+      <div class="elegir-l"${usuarioL ? '' : ' hidden'}>
+        <p class="aj-sub">Ritmo</p>${segmento('el-ritmo', RITMO_ELEGIR, 'todas')}
+        <p class="aj-sub">Periodo</p>${segmento('el-periodo', PERIODO_ELEGIR, '30')}
+        <div class="opciones">
+          <label class="check"><input type="checkbox" id="el-rep" ${cfgL.aperturas ? 'checked' : ''}><span>Solo mi repertorio</span></label>
+          <label class="check"><input type="checkbox" id="el-punt" ${cfgL.puntuadas ? 'checked' : ''}><span>Solo puntuadas</span></label></div>
+      </div>
       <div id="l-res"></div>
     </section>
     <section id="m-pegar"${pegar ? '' : ' hidden'}>
@@ -4511,52 +4526,78 @@ function vImportarPartidas(v, _id, q) {
     const m = e.target.closest('[data-m]')?.dataset.m; if (!m) return;
     v.querySelectorAll('#modo button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
     v.querySelector('#m-lichess').hidden = m !== 'lichess'; v.querySelector('#m-pegar').hidden = m !== 'pegar';
+    if (m === 'lichess' && !lista.length) cargar();
   });
-  // --- Elegir de Lichess
-  let juegos = [];
-  v.querySelector('#f-lichess').addEventListener('submit', async e => {
-    e.preventDefault();
-    const f = e.target, u = f.u.value.trim(), caja = v.querySelector('#l-res');
-    if (!navigator.onLine) return alert('Necesitas conexión para traer partidas de Lichess.');
-    if (u !== usuarioL) guardarAjustes({ lichess: u });
-    caja.innerHTML = '<p class="nada">Pidiendo tus partidas a Lichess…</p>';
-    try {
-      const url = `https://lichess.org/api/games/user/${encodeURIComponent(u)}?max=40&pgnInJson=true&opening=true&clocks=false&evals=false${f.ritmo.value ? '&perfType=' + f.ritmo.value : ''}`;
-      const r = await fetch(url, { headers: { Accept: 'application/x-ndjson' } });
-      if (r.status === 404) throw new Error(`Lichess no encuentra al usuario «${u}».`);
-      if (r.status === 429) throw new Error('Lichess pide esperar un minuto antes de volver a pedir partidas.');
-      if (!r.ok) throw new Error(`Lichess respondió con un error (${r.status}).`);
-      juegos = (await r.text()).split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(g => g.variant === 'standard' || !g.variant).map(g => PA.filaDeLichess(g, u));
-    } catch (err) {
-      caja.innerHTML = `<div class="pista"><b>No se han podido traer</b><p>${esc(err.message && !/fetch|network|load/i.test(err.message) ? err.message : 'Lichess no ha dejado a la app leer tus partidas desde aquí.')} Puedes traerlas igualmente con «Pegar PGN o enlace».</p></div>`;
-      return;
-    }
-    const ya = new Set(D.lista('partidas').map(p => p.lichess_id).filter(Boolean));
-    caja.innerHTML = juegos.length ? `
-      <div class="lista imp-lista">${juegos.map((g, i) => {
-        const res = PA.miResultado(g);
-        return `<label class="fila-c imp-fila${ya.has(g.lichess_id) ? ' ya' : ''}">
-          <input type="checkbox" value="${i}" ${ya.has(g.lichess_id) ? 'disabled' : ''}>
+  // --- Elegir de Lichess: ritmo, periodo y filtros; 50 cada vez, con «Ver más antiguas»
+  const caja = v.querySelector('#l-res');
+  let lista = [], until = null, pidiendo = false, turno = 0;
+  const ya = () => new Set(D.lista('partidas').map(p => p.lichess_id).filter(Boolean));
+  const opciones = () => ({ rit: v.querySelector('#el-ritmo .on')?.dataset.k, per: v.querySelector('#el-periodo .on')?.dataset.k,
+    rep: v.querySelector('#el-rep')?.checked, punt: v.querySelector('#el-punt')?.checked });
+  const pintarLista = (fin, mas) => {
+    const o = opciones(), tengo = ya();
+    const vis = lista.filter(x => !o.rep || x.enc.sigue);
+    const ocultas = lista.length - vis.length;
+    caja.innerHTML = `
+      ${vis.length ? `<div class="lista imp-lista">${vis.map(x => {
+        const g = x.fila, res = PA.miResultado(g), tiene = tengo.has(g.lichess_id);
+        return `<label class="fila-c imp-fila${tiene ? ' ya' : ''}">
+          <input type="checkbox" value="${x.i}" ${tiene ? 'disabled' : ''}>
           <span class="res-punto ${CLASE_RES[res] || ''}"></span>
           <span class="fila-txt"><b>${vsRival(g)}</b>
-          <small>${[g.fecha ? fechaLarga(g.fecha) : '', g.ritmo, g.rated ? 'valorada' : 'amistosa', Math.ceil(g.jugadas / 2) + ' jugadas'].filter(Boolean).map(esc).join(' · ')}</small>
-          <small>${esc(g.apertura || '')}${ya.has(g.lichess_id) ? ' · <b>ya la tienes</b>' : ''}</small></span></label>`;
-      }).join('')}</div>
-      <div class="botones pegados"><button class="btn primario" id="importar" disabled>Traer las marcadas</button></div>`
-      : '<p class="nada">No hay partidas con ese ritmo.</p>';
+          <small>${[g.fecha ? fechaLarga(g.fecha) : '', g.ritmo, g.rated ? 'puntuada' : 'amistosa', Math.ceil(g.jugadas / 2) + ' jugadas'].filter(Boolean).map(esc).join(' · ')}</small>
+          <small>${esc(g.apertura || '')}</small>
+          <small class="chip-rep ${x.enc.cls}">${tiene ? 'Ya la tienes' : esc(x.enc.txt)}</small></span></label>`;
+      }).join('')}</div>` : `<p class="nada">${lista.length ? 'Ninguna de estas partidas es de tu repertorio.' : 'No hay partidas con ese ritmo en ese periodo.'}</p>`}
+      ${ocultas ? `<p class="nota">${ocultas} de otras aperturas ocultas. Quita «Solo mi repertorio» para verlas.</p>` : ''}
+      ${mas ? '<button class="btn" id="mas-l">Ver más antiguas</button>' : fin && lista.length ? '<p class="nota">No hay más partidas en este periodo.</p>' : ''}
+      ${vis.length ? '<div class="botones pegados"><button class="btn primario" id="importar" disabled>Marca las que quieras traer</button></div>' : ''}`;
     const boton = caja.querySelector('#importar');
     caja.querySelector('.imp-lista')?.addEventListener('change', () => {
       const n = caja.querySelectorAll('.imp-lista input:checked').length;
-      boton.disabled = !n; boton.textContent = n ? `Traer ${n} ${n === 1 ? 'partida' : 'partidas'}` : 'Traer las marcadas';
+      boton.disabled = !n; boton.textContent = n ? `Traer ${n === 1 ? 'la partida elegida' : `las ${n} elegidas`}` : 'Marca las que quieras traer';
     });
     boton?.addEventListener('click', async () => {
-      const elegidas = [...caja.querySelectorAll('.imp-lista input:checked')].map(x => juegos[+x.value]);
+      const elegidas = [...caja.querySelectorAll('.imp-lista input:checked')].map(x => lista[+x.value].fila);
       let ultima = null;
       for (const g of elegidas) ultima = (await guardarPartida(g)).fila;
       aviso(`${elegidas.length} ${elegidas.length === 1 ? 'partida traída' : 'partidas traídas'}. Empieza su revisión cuando quieras.`);
       ir(elegidas.length === 1 ? '#/partida/' + ultima.id : '#/partidas');
     });
+    caja.querySelector('#mas-l')?.addEventListener('click', () => cargar(false));
+  };
+  async function cargar(deNuevo = true) {
+    if (!usuarioL || pidiendo) return;
+    const o = opciones(), mio = ++turno;
+    if (deNuevo) { lista = []; until = null; caja.innerHTML = '<p class="nada">Pidiendo tus partidas a Lichess…</p>'; }
+    else caja.querySelector('#mas-l')?.replaceWith(Object.assign(document.createElement('p'), { className: 'nada', textContent: 'Pidiendo más…' }));
+    pidiendo = true;
+    const x = await pedirPartidasL({ u: usuarioL, ritmos: ritmosDe(o.rit), desde: desdeDe(o.per), until, max: 50, puntuadas: o.punt });
+    pidiendo = false;
+    if (mio !== turno) return;
+    if (x.error) { caja.innerHTML = `<div class="pista"><b>No se han podido traer</b><p>${esc(x.error)} También puedes usar «Pegar PGN o enlace».</p></div>`; return; }
+    for (const g of x.juegos) {
+      const fila = PA.filaDeLichess(g, usuarioL);
+      if (fila) lista.push({ i: lista.length, fila, enc: encajeL(fila, (g.moves || '').split(' ').filter(Boolean)) });
+    }
+    const viejo = Math.min(...x.juegos.map(g => g.createdAt || Infinity));
+    until = isFinite(viejo) ? viejo - 1 : null;
+    pintarLista(x.crudos < 50, x.crudos >= 50 && until);
+  }
+  v.querySelectorAll('.elegir-l .segmento').forEach(sg => sg.addEventListener('click', e => {
+    const b = e.target.closest('[data-k]'); if (!b || b.classList.contains('on')) return;
+    sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    turno++; pidiendo = false; cargar();
+  }));
+  v.querySelector('#el-punt')?.addEventListener('change', () => { turno++; pidiendo = false; cargar(); });
+  v.querySelector('#el-rep')?.addEventListener('change', () => pintarLista(!caja.querySelector('#mas-l'), !!caja.querySelector('#mas-l')));
+  v.querySelector('#f-usuario')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    usuarioL = e.target.u.value.trim(); if (!usuarioL) return;
+    await guardarAjustes({ lichess: usuarioL });
+    e.target.remove(); v.querySelector('.elegir-l').hidden = false; cargar();
   });
+  if (!pegar) cargar();
   // --- Pegar PGN o enlace
   v.querySelector('#f-pegar').addEventListener('submit', async e => {
     e.preventDefault();
