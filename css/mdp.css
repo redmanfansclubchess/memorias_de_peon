@@ -882,3 +882,11 @@ textarea.soltar { outline: 2px dashed var(--acento); outline-offset: 2px; }
 .bando-black .pieza-ap { background: #2a241d; color: #f6eedf; border: 1px solid #2a241d; }
 .fila-ap .nombre-ap { font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1.15; }
 .fila-ap .rol { transform: scale(.88); transform-origin: left center; }
+/* v5.9.4 */
+.tec-txt small { display: block; color: var(--suave); font-size: 12.5px; margin: 2px 0; }
+.tec-estado { margin-left: auto; font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: .04em; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--linea); color: var(--suave); }
+.tec-estado.repasar { color: var(--regular); border-color: currentColor; }
+.tec-estado.domino { color: var(--bien); border-color: currentColor; }
+/* la última jugada, bien visible (salida y llegada) */
+.cg-wrap square.last-move { background-color: rgba(205, 210, 106, .55); }
+.rep-tablero { cursor: pointer; }
