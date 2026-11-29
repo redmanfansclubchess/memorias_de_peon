@@ -663,8 +663,27 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   const { api, cerrar } = montar(contenedor.querySelector('.tablero'), {
     fen: fenDe(ej, ply), orientation: color, turnColor: turnoEn(ply),
     movable: { free: false, color: undefined, dests: new Map(), showDests: true, events: { after: mover } },
-    draggable: { enabled: true }, drawable: { enabled: true, eraseOnClick: true },
+    draggable: { enabled: true }, selectable: { enabled: true }, drawable: { enabled: true, eraseOnClick: true },
+    events: { select: tocar },
   });
+  // Mover tocando: pieza y después casilla, como en Lichess. El tablero ya lo hace solo;
+  // si en algún móvil el segundo toque no llega a mover, lo completamos aquí.
+  let tocada = null;
+  function tocar(key) {
+    const antes = tocada;
+    setTimeout(() => {
+      const st = api.state; if (!st?.movable) return;
+      const dests = st.movable.dests;
+      const sigueAhi = antes && st.pieces.get(antes)?.color === st.movable.color;
+      if (sigueAhi && antes !== key && dests?.get(antes)?.includes(key)) {   // no se movió: lo hacemos
+        tocada = null;
+        api.move(antes, key);
+        mover(antes, key);
+        return;
+      }
+      tocada = st.selected || (dests?.has(key) ? key : null);
+    }, 0);
+  }
   const ponerPosicion = (formas = []) => {
     const fen = fenDe(ej, ply), j = ply ? ej.jugadas[ply - 1] : null;
     const chess = new Chess(fen), turno = colorDe(fen);

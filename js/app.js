@@ -10,7 +10,7 @@ import * as PA from './partidas.js';
 import * as F from './fuentes.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '5.9.3 (Un punto más de contraste entre fondo y tarjetas)';
+export const VERSION = '5.9.4 (Ver jugadas más cómodo, flechas tras fallar, mover tocando, trampas y técnicas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -2955,13 +2955,13 @@ async function vRepaso(v, _id, q) {
         ${etiqueta}
         <p class="rep-pregunta">${pregunta}</p>
         <div class="rep-tablero"></div>
-        <p class="rep-prog" id="rep-prog"></p>
-        <p class="rep-aviso" id="rep-aviso" hidden></p>
-        <div class="rep-pistas" id="rep-pistas"></div>
         <div class="fila-btn rep-ver" id="rep-ver"${ver > inicio ? '' : ' hidden'}>
           <button class="btn primario" id="rep-ver-sig">Siguiente jugada ▸</button>
           <button class="btn" id="rep-ver-fin">Ir a la pregunta ⏭</button>
         </div>
+        <p class="rep-prog" id="rep-prog"></p>
+        <p class="rep-aviso" id="rep-aviso" hidden></p>
+        <div class="rep-pistas" id="rep-pistas"></div>
         <div class="fila-btn" id="rep-ayuda"${aprender || ver > inicio ? ' hidden' : ''}>
           <button class="btn" id="rep-pista">${ico('guia', 'peq')} Pista</button>
           <button class="btn" id="rep-ciegas">${ico('ojo', 'peq')} <span>${ciegasSesion ? 'Ya la tengo: ocultar' : 'A ciegas'}</span></button>
@@ -2972,6 +2972,8 @@ async function vRepaso(v, _id, q) {
         <button type="button" class="btn-lichess" id="rep-lichess">Analizar en Lichess ↗</button>
       </article>`;
     v.querySelector('#rep-lichess').addEventListener('click', () => abrirEnLichess(ej, Math.min(entreno.ply(), ej.jugadas.length), { color }));
+    // mientras ves cómo se llega a la pregunta, tocar el tablero también pasa a la siguiente jugada
+    v.querySelector('.rep-tablero').addEventListener('click', () => { if (entreno.viendo()) entreno.verSiguiente(); });
     const ponerCiegas = si => {
       ciegas = si;
       v.querySelector('.rep-tablero').classList.toggle('a-ciegas', si);
@@ -3134,7 +3136,8 @@ async function vRepaso(v, _id, q) {
 
   function pintarLinea(t) {
     const { a, l, ej } = lineaDeTarjeta(t);
-    const nueva = !practica && !t.ultimo_resultado && !t.datos?.aprendida;
+    // modo aprender (flechas verdes): la primera vez, y otra vez si la última salió mal o con pista
+    const nueva = !practica && ((!t.ultimo_resultado && !t.datos?.aprendida) || t.ultimo_resultado === 'mal' || t.ultimo_resultado === 'regular');
     const suColor = colorLinea(a, l), color = inversa ? (suColor === 'white' ? 'black' : 'white') : suColor;
     pintarEntreno({
       ej, color, fin: RP.limitePlies(a), aprender: nueva,
@@ -3214,8 +3217,8 @@ const ESTADOS = [
 //  ESTADÍSTICAS: salen del historial de repasos (registro_repaso) y del
 //  estado de cada tarjeta; no se guarda nada nuevo
 // ---------------------------------------------------------------------
-const MODULOS = [['linea', 'Repertorio'], ['concepto', 'Conceptos'], ['momento', 'Mis partidas'], ['modelo', 'Partidas modelo']];
-const moduloDe = t => (t.tipo === 'linea' ? 'linea' : t.tipo === 'momento' ? (esModelo(D.obtener('partidas', D.obtener('momentos', t.ref_id)?.partida_id)) ? 'modelo' : 'momento') : 'concepto');
+const MODULOS = [['linea', 'Repertorio'], ['trampa', 'Trampas'], ['concepto', 'Conceptos'], ['momento', 'Mis partidas'], ['modelo', 'Partidas modelo']];
+const moduloDe = t => (t.tipo === 'linea' ? (lineaDeTarjeta(t)?.l.tipo === 'trampa' ? 'trampa' : 'linea') : t.tipo === 'momento' ? (esModelo(D.obtener('partidas', D.obtener('momentos', t.ref_id)?.partida_id)) ? 'modelo' : 'momento') : 'concepto');
 const acierto = r => r === 'bien' || r === 'dudoso' || r === 'regular';
 function estadisticas() {
   const regs = D.lista('registro_repaso').filter(r => !r.borrado_en).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
@@ -3259,7 +3262,7 @@ function vProgreso(v) {
   const registros = D.lista('registro_repaso');
   const ses = (ajustes().sesiones || []).slice(-7);
   const media = ses.length ? Math.round(ses.reduce((s, x) => s + x.nota, 0) / ses.length * 10) / 10 : null;
-  const dom = D.lista('tecnicas').filter(t => t.estado === 'domino').length;
+  const dom = tecnicasDominadas();
   const st = estadisticas();
   v.innerHTML = `
     <div class="cab-vista"><a href="#/entrenar" class="btn-ico">${ico('atras')}</a><h1>Mi progreso</h1></div>
@@ -3273,7 +3276,7 @@ function vProgreso(v) {
     </div>
     <h3 class="sec">Tu catálogo</h3>
     <div class="tarjeta tabla-prog">
-      <table><thead><tr><th></th><th title="Nunca se te han presentado">Por descubrir</th><th title="Presentadas, aún sin responder">Vistas</th><th>Apren&shy;diendo</th><th title="3 aciertos seguidos e intervalo de 3 semanas o más">Conso&shy;lidadas</th><th>% aciertos</th></tr></thead>
+      <table><thead><tr><th></th><th title="Nunca se te han presentado">Por descubrir</th><th title="Se te presentaron pero saliste antes de responder (con ✕ o cerrando la app)">A medias</th><th>Apren&shy;diendo</th><th title="3 aciertos seguidos e intervalo de 3 semanas o más">Conso&shy;lidadas</th><th>% aciertos</th></tr></thead>
       <tbody>${MODULOS.map(([k, nom]) => { const c = st.catalogo[k]; return `<tr><th>${nom}</th><td>${c.nueva}</td><td>${c.descubierta}</td><td>${c.aprendiendo}</td><td><b>${c.consolidada}</b></td><td>${st.porModulo[k] === null ? '–' : st.porModulo[k] + '%'}</td></tr>`; }).join('')}</tbody></table>
       <p class="nota">Consolidada: 3 aciertos seguidos (con pista también cuentan) y un intervalo de 3 semanas o más. Acertar una vez no basta.</p>
     </div>
@@ -3314,36 +3317,47 @@ const TECNICAS = [
   ['perpetuo', 'Jaque perpetuo', 'Recursos de defensa', 'tec-perpetuo'],
 ];
 const ESTADO_TEC = [['nuevo', 'Pendiente'], ['repasar', 'Practicando'], ['domino', 'Dominada']];
-async function vTecnicas(v) {
-  const ids = await Promise.all(TECNICAS.map(([k]) => idDeterminista(`${usuario.id}:tecnica:${k}`)));
-  if (!v.isConnected) return;
-  const filaDe = i => D.obtener('tecnicas', ids[i]);
-  const dom = TECNICAS.filter((_, i) => filaDe(i)?.estado === 'domino').length;
+// El estado de cada técnica lo pone la app con tus repasos de su ficha:
+// Pendiente (sin ficha o sin repasar) · Practicando · Dominada (todas sus tarjetas consolidadas)
+function historialPorTarjeta() {
+  const m = new Map();
+  for (const r of D.lista('registro_repaso').filter(r => !r.borrado_en).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)))) {
+    if (!m.has(r.tarjeta_id)) m.set(r.tarjeta_id, []);
+    m.get(r.tarjeta_id).push(r.resultado === 'dudoso' ? 'regular' : r.resultado);
+  }
+  return m;
+}
+function estadoTecnica(bid, hist = historialPorTarjeta()) {
+  const it = biblioItem(bid), f = it && fichaDeBiblio(it);
+  if (!f) return { estado: 'nuevo', ficha: null, txt: 'Añade su ficha a tu cuaderno para practicarla' };
+  const ts = tarjetasDeFicha(f);
+  const est = ts.map(t => R.estadoTarjeta(t, hist.get(t.id) || []));
+  const hechas = est.filter(e => e === 'aprendiendo' || e === 'consolidada').length, cons = est.filter(e => e === 'consolidada').length;
+  if (ts.length && cons === ts.length) return { estado: 'domino', ficha: f, txt: `${cons} de ${ts.length} tarjetas consolidadas` };
+  if (hechas) return { estado: 'repasar', ficha: f, txt: `${cons} de ${ts.length} tarjetas consolidadas` };
+  return { estado: 'nuevo', ficha: f, txt: ts.length ? `${ts.length} ${ts.length === 1 ? 'tarjeta' : 'tarjetas'} sin repasar` : 'Su ficha aún no tiene ejercicios' };
+}
+const tecnicasDominadas = () => { const h = historialPorTarjeta(); return TECNICAS.filter(t => estadoTecnica(t[3], h).estado === 'domino').length; };
+function vTecnicas(v) {
+  const hist = historialPorTarjeta();
+  const est = TECNICAS.map(t => estadoTecnica(t[3], hist));
+  const dom = est.filter(e => e.estado === 'domino').length;
   const grupos = [...new Set(TECNICAS.map(t => t[2]))];
   v.innerHTML = `
     <div class="cab-vista"><a href="#/progreso" class="btn-ico">${ico('atras')}</a><h1>Técnicas esenciales</h1></div>
-    <p class="intro">Lo que todo ajedrecista debe saber hacer sin pensar. Practícalo en Lichess y márcalo cuando lo domines.</p>
+    <p class="intro">Lo que todo ajedrecista debe saber hacer sin pensar. La app marca cada técnica según tus repasos de su ficha: <b>dominada</b> cuando todas sus tarjetas están consolidadas.</p>
     <div class="progreso-barra"><span style="width:${Math.round(dom / TECNICAS.length * 100)}%"></span></div>
     <p class="nota">${dom} de ${TECNICAS.length} dominadas</p>
-    ${grupos.map(g => `<h3 class="sec">${esc(g)}</h3><div class="lista">${TECNICAS.map((t, i) => [t, i]).filter(([t]) => t[2] === g).map(([[k, tit, , bid], i]) => {
-      const it = biblioItem(bid), f = it && fichaDeBiblio(it), est = filaDe(i)?.estado || 'nuevo';
-      return `<div class="tec-fila${est === 'domino' ? ' hecha' : ''}" data-i="${i}">
+    ${grupos.map(g => `<h3 class="sec">${esc(g)}</h3><div class="lista">${TECNICAS.map((t, i) => [t, i]).filter(([t]) => t[2] === g).map(([[, tit, , bid], i]) => {
+      const it = biblioItem(bid), e = est[i], nom = ESTADO_TEC.find(x => x[0] === e.estado)[1];
+      return `<div class="tec-fila${e.estado === 'domino' ? ' hecha' : ''}">
         <div class="tec-txt"><b>${esc(tit)}</b>
-          <span class="tec-enl"><a href="${f ? '#/concepto/' + f.id : '#/biblioteca/' + bid}">Teoría</a> ·
-          <a href="${esc(urlPractica(it?.lichess || 'https://lichess.org/practice'))}" target="_blank" rel="noopener">Practicar</a></span></div>
-        <div class="segmento">${ESTADO_TEC.map(([e, n]) => `<button data-e="${e}" class="${est === e ? 'on ' + e : ''}">${n}</button>`).join('')}</div>
+          <small>${esc(e.txt)}</small>
+          <span class="tec-enl"><a href="${e.ficha ? '#/concepto/' + e.ficha.id : '#/biblioteca/' + bid}">${e.ficha ? 'Su ficha' : 'Añadir la ficha'}</a> ·
+          <a href="${esc(urlPractica(it?.lichess || 'https://lichess.org/practice'))}" target="_blank" rel="noopener">Practicar en Lichess</a></span></div>
+        <span class="tec-estado ${e.estado}">${nom}</span>
       </div>`;
     }).join('')}</div>`).join('')}`;
-  v.addEventListener('click', async e => {
-    const b = e.target.closest('[data-e]');
-    if (!b) return;
-    const i = +b.closest('[data-i]').dataset.i;
-    const [k, tit, cat, bid] = TECNICAS[i];
-    const fila = filaDe(i) || { id: ids[i], titulo: tit, categoria: cat, enlace_lichess: biblioItem(bid)?.lichess || null, orden: i + 1 };
-    fila.estado = b.dataset.e;
-    await D.guardar('tecnicas', fila);
-    pintar(true);
-  });
 }
 
 // ---------------------------------------------------------------------
