@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '5.13.3 (Orden automático de los ejemplos y copia para compartir)';
+export const VERSION = '5.13.4 (Tablero y jugadas al lado, como en Lichess, en pantallas anchas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -3192,9 +3192,7 @@ async function vRepaso(v, _id, q) {
         <div class="rep-pistas" id="rep-pistas"></div>
         ${ciegasSesion ? '<p class="nota" id="rep-ciegas-txt">Memoriza la posición. Cuando la tengas, oculta las piezas y juega de memoria.</p>' : ''}
         <div id="rep-fin" hidden></div>
-        <button type="button" class="btn-lichess" id="rep-lichess">Analizar en Lichess ↗</button>
-      </article>
-      <div class="rep-accion" id="rep-accion">
+        <div class="rep-accion" id="rep-accion">
         <div class="fila-btn rep-ver" id="rep-ver"${ver > inicio ? '' : ' hidden'}>
           <button class="btn primario" id="rep-ver-sig">Siguiente jugada ▸</button>
           <button class="btn" id="rep-ver-fin">Ir a la pregunta ⏭</button>
@@ -3205,7 +3203,9 @@ async function vRepaso(v, _id, q) {
           <button class="btn" id="rep-nose">No lo sé</button>
         </div>
         <button class="btn primario ancho" id="rep-sig" hidden>Siguiente</button>
-      </div>`;
+        </div>
+        <button type="button" class="btn-lichess" id="rep-lichess">Analizar en Lichess ↗</button>
+      </article>`;
     v.querySelector('#rep-lichess').addEventListener('click', () => abrirEnLichess(ej, Math.min(entreno.ply(), ej.jugadas.length), { color }));
     // mientras ves cómo se llega a la pregunta, tocar el tablero también pasa a la siguiente jugada
     v.querySelector('.rep-tablero').addEventListener('click', () => { if (entreno.viendo()) entreno.verSiguiente(); });
@@ -4824,6 +4824,13 @@ function vPartida(v, id, q) {
   };
   const vis = crearVisor(v.querySelector('#visor-partida'), ej, {
     orientacion: p.color || 'white', ply: Math.min(1, ej.jugadas.length), pgnLichess: p.pgn, idLichess: p.lichess_id, botonLichess: false,
+    // En pantalla ancha, el siguiente paso y la guía pasan a la columna de la derecha, bajo las jugadas
+    alColumna: lateral => {
+      const paso = v.querySelector('.pista.siguiente'), guia = v.querySelector('.guia-ap'), caja = v.querySelector('#tablero-partida');
+      const extra = v.querySelector('#visor-partida .v-extra');
+      if (!paso || !guia || !caja || !extra) return;
+      if (lateral) extra.append(paso, guia); else caja.before(paso, guia);
+    },
     alMover: n => {
       if (!marcar) return;
       const k = plyMarcar(n);

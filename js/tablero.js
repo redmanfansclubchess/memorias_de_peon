@@ -139,6 +139,12 @@ const formasDe = (ej, ply) => (ply === 0 ? ej.formas0 : ej.jugadas[ply - 1].form
 // el ordenador la altura. «ajuste.abajo()» dice cuánto ocupa lo que va justo debajo
 // (flechas, botones). Lo de arriba cuenta como mucho 240 px: en una lista de ejemplos,
 // cada tablero cabe cuando llegas a él.
+// Pantalla ancha y apaisada (portátil, iPad en horizontal): tablero a la izquierda y, a la
+// derecha, una columna con las jugadas, como en Lichess. En vertical, todo en una columna.
+export const PANTALLA_ANCHA = '(orientation: landscape) and (min-width: 900px)';
+export const ANCHO_LATERAL = 620;    // ancho mínimo de la caja para poner la columna al lado
+const COLUMNA = 300;                 // lo que se reserva para la columna (con el hueco)
+export const conColumna = caja => matchMedia(PANTALLA_ANCHA).matches && caja.clientWidth >= ANCHO_LATERAL;
 function encajarAlto(el, ajuste) {
   let pend = 0;
   const hacer = () => {
@@ -148,8 +154,11 @@ function encajarAlto(el, ajuste) {
       const alto = window.visualViewport ? window.visualViewport.height : window.innerHeight;
       const barra = document.body.classList.contains('enfoque') ? 0 : (document.querySelector('.barra')?.offsetHeight || 0);
       const arriba = Math.min(el.getBoundingClientRect().top + window.scrollY, 240);
-      const lado = Math.floor(Math.max(260, Math.min(el.parentElement.clientWidth, alto - arriba - ajuste.abajo() - barra - 12)));
-      if (el.style.width !== lado + 'px') { el.style.width = lado + 'px'; ajuste.alAjustar?.(lado); }
+      const lateral = !!ajuste.caja && conColumna(ajuste.caja);
+      const ancho = lateral ? ajuste.caja.clientWidth - COLUMNA : el.parentElement.clientWidth;
+      const lado = Math.floor(Math.max(260, Math.min(ancho, alto - arriba - (lateral ? 0 : ajuste.abajo()) - barra - 12)));
+      el.style.width = lado + 'px';
+      ajuste.alAjustar?.(lado, lateral);
     });
   };
   hacer();
@@ -190,7 +199,7 @@ function listaJugadas(ej, actual, marcas = null) {
   let turno = p[1], num = parseInt(p[5], 10) || 1, html = '';
   ej.jugadas.forEach((j, i) => {
     if (turno === 'w') html += `<span class="jnum">${num}.</span>`;
-    else if (i === 0) html += `<span class="jnum">${num}…</span>`;
+    else if (i === 0) html += `<span class="jnum">${num}…</span><span class="jhueco"></span>`;
     const preg = marcas && marcas.pregunta === i, previa = marcas?.previas && i < marcas.pregunta;
     html += `<button class="jug${actual === i + 1 ? ' on' : ''}${preg ? ' preg' : ''}${previa ? ' previa' : ''}" data-ply="${i + 1}"${preg ? ' title="La pregunta del ejercicio"' : ''}>${preg ? '<i>?</i>' : ''}${verSan(j.san)}</button>`;
     if (turno === 'b') num++;
@@ -298,24 +307,35 @@ export function lineasAPgn(lineas, cabeceras = {}) {
 // ---------------------------------------------------------------------
 // El botón de Lichess va al final, lejos de las flechas (con el dedo se pulsaba sin querer).
 // Con botonLichess: false, la vista lo pone en su fila de acciones y llama a abrirLichess().
-export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInicial = 0, alMover = () => {}, pgnLichess = null, idLichess = null, botonLichess = true } = {}) {
-  contenedor.innerHTML = `
+export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInicial = 0, alMover = () => {}, pgnLichess = null, idLichess = null, botonLichess = true, alColumna = null } = {}) {
+  // En pantalla estrecha: tablero, flechas, comentario y jugadas, uno debajo de otro.
+  // En pantalla ancha (CSS + encajarAlto): el tablero a la izquierda y «.v-lado» a la derecha,
+  // con las jugadas arriba (se desplazan dentro), el comentario y las flechas abajo.
+  contenedor.classList.add('visor-caja');
+  contenedor.innerHTML = `<div class="visor-in">
     <div class="tablero"></div>
-    <div class="nav-jug">
-      <button data-ir="ini" aria-label="Inicio">⏮</button>
-      <button data-ir="ant" aria-label="Anterior">◀</button>
-      <span class="ply-txt"></span>
-      <button data-ir="sig" aria-label="Siguiente">▶</button>
-      <button data-ir="fin" aria-label="Final">⏭</button>
-    </div>
-    <div class="comentario-jug"></div>
-    <div class="lista-jug"></div>
-    ${botonLichess ? '<button type="button" class="btn-lichess" data-lichess>Analizar en Lichess ↗</button>' : ''}`;
+    <div class="v-lado">
+      <div class="nav-jug">
+        <button data-ir="ini" aria-label="Inicio">⏮</button>
+        <button data-ir="ant" aria-label="Anterior">◀</button>
+        <span class="ply-txt"></span>
+        <button data-ir="sig" aria-label="Siguiente">▶</button>
+        <button data-ir="fin" aria-label="Final">⏭</button>
+      </div>
+      <div class="comentario-jug"></div>
+      <div class="lista-jug"></div>
+      <div class="v-extra"></div>
+      ${botonLichess ? '<button type="button" class="btn-lichess" data-lichess>Analizar en Lichess ↗</button>' : ''}
+    </div></div>`;
   let ply = Math.max(0, Math.min(plyInicial, ej.jugadas.length));
-  const nav = contenedor.querySelector('.nav-jug');
+  const nav = contenedor.querySelector('.nav-jug'), ladoCol = contenedor.querySelector('.v-lado');
   const { api, cerrar } = montar(contenedor.querySelector('.tablero'), {
     viewOnly: true, orientation: orientacion, fen: ej.fen0,
-  }, { abajo: () => nav.offsetHeight + 14, alAjustar: lado => { nav.style.width = lado + 'px'; } });
+  }, { caja: contenedor, abajo: () => nav.offsetHeight + 14, alAjustar: (lado, lateral) => {
+    if (contenedor.classList.contains('con-columna') !== lateral || !alColumna?.hecho) { contenedor.classList.toggle('con-columna', lateral); if (alColumna) { alColumna(lateral); alColumna.hecho = true; } }
+    nav.style.width = lateral ? '' : lado + 'px';
+    ladoCol.style.height = lateral ? lado + 'px' : '';
+  } });
   function pintar() {
     const fen = fenDe(ej, ply);
     const j = ply ? ej.jugadas[ply - 1] : null;
@@ -329,7 +349,8 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     const lj = contenedor.querySelector('.lista-jug');
     lj.innerHTML = listaJugadas(ej, ply);
     contenedor.querySelector('.nav-jug').hidden = !ej.jugadas.length;
-    lj.querySelector('.jug.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const on = lj.querySelector('.jug.on');   // que la jugada actual se vea en la lista, sin mover la página
+    if (on && lj.scrollHeight > lj.clientHeight) lj.scrollTop = Math.max(0, on.offsetTop - lj.offsetTop - lj.clientHeight / 2);
     alMover(ply);
   }
   contenedor.addEventListener('click', e => {
@@ -346,6 +367,7 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
   });
   pintar();
   return { cerrar, ply: () => ply, ir(n) { ply = Math.max(0, Math.min(n, ej.jugadas.length)); pintar(); },
+    extra: contenedor.querySelector('.v-extra'),
     abrirLichess: () => abrirEnLichess(ej, ply, { pgn: pgnLichess, id: idLichess, color: orientacion }) };
 }
 
@@ -735,7 +757,8 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     movable: { free: false, color: undefined, dests: new Map(), showDests: !efectos.casillas, events: { after: mover } },
     draggable: { enabled: true }, selectable: { enabled: true }, drawable: { enabled: true, eraseOnClick: true },
     events: { select: tocar, move: () => marcar(null) },
-  }, { abajo: () => (document.querySelector('.rep-accion')?.offsetHeight || 0) + 10 });
+  }, { caja: contenedor.closest('.rep-tarjeta') || null, abajo: () => (document.querySelector('.rep-accion')?.offsetHeight || 0) + 10,
+    alAjustar: (lado, lateral) => contenedor.closest('.rep-tarjeta')?.classList.toggle('con-columna', lateral) });
   // «Mostrar casillas posibles» (Ajustes): la app dibuja la casilla elegida y sus destinos
   // (punto en las vacías, anillo en las capturas), como Lichess, sin depender del tablero.
   function marcar(key) {
