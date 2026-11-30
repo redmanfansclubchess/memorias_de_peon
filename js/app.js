@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '5.12.1 (Elegir tus partidas de Lichess por ritmo y periodo; traer todas opcional)';
+export const VERSION = '5.13.3 (Orden automático de los ejemplos y copia para compartir)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -166,7 +166,18 @@ const conceptosDeBloque = id => {
   const ids = new Set([id, ...temasDe(id).map(t => t.id)]);
   return conceptos().filter(c => ids.has(c.bloque_id));
 };
-const ejemplosDe = id => D.lista('ejemplos').filter(e => e.concepto_id === id).sort(ordenar);
+// Orden de los ejemplos de una ficha, por cómo empieza el título: Clásica, Patrón clásico,
+// Mi apertura, Mi defensa (primero lo que haces tú, después «¡cuidado!», lo que te pueden
+// hacer), Recreada y Moderna. Lo que no lleva etiqueta va al final. Dentro de cada grupo,
+// en el orden en que los metiste. («Apertura ·» y «Defensa ·» son las de una copia compartida.)
+const GRUPOS_EJ = [[/^cl[aá]sica\b/, 0], [/^patr[oó]n cl[aá]sico/, 1], [/^(mi )?apertura\b/, 2], [/^(mi )?defensa\b/, 3], [/^recread/, 4], [/^moderna\b/, 5]];
+function grupoEjemplo(e) {
+  const t = String(e.titulo || '').trim().toLowerCase();
+  const g = GRUPOS_EJ.find(([re]) => re.test(t));
+  if (!g) return 6;
+  return g[1] + ((g[1] === 2 || g[1] === 3) && /cuidado/.test(t) ? 0.5 : 0);
+}
+const ejemplosDe = id => D.lista('ejemplos').filter(e => e.concepto_id === id).sort((a, b) => grupoEjemplo(a) - grupoEjemplo(b) || ordenar(a, b));
 function relacionados(id) {
   return D.lista('enlaces_conceptos')
     .filter(e => e.concepto_a === id || e.concepto_b === id)
@@ -1413,6 +1424,10 @@ function vAjustes(v) {
           <button type="button" class="btn" id="copia-json">${ico('descargar', 'peq')} Descargar copia completa</button>
           <button type="button" class="btn" id="copia-pgn">${ico('descargar', 'peq')} Ejemplos en PGN</button>
         </div>
+        <p class="aj-sub">Copia para compartir</p>
+        <p class="nota">Para darle la app a otra persona: van tus fichas con todos sus ejemplos y prácticas, el glosario, las técnicas y tu bibliografía. No van tus partidas, tus repasos ni tu progreso, tus notas, tus clases ni tus preguntas al maestro. En los títulos, «Mi apertura ·» pasa a «Apertura ·» y «Mi defensa ·» a «Defensa ·». Se carga con «Restaurar desde una copia» en una cuenta nueva.</p>
+        <label class="check"><input type="checkbox" id="compartir-aperturas"><span>Incluir también mis aperturas (sin mi progreso)</span></label>
+        <div class="fila-btn"><button type="button" class="btn" id="copia-compartir">${ico('descargar', 'peq')} Descargar copia para compartir</button></div>
         <p class="nota">Para recuperar una copia descargada antes: elige el archivo <b>MdP-copia-….json</b>. Vuelve todo lo que había en ella; lo que hayas creado después se conserva.</p>
         <label class="btn subir-copia">${ico('subir', 'peq')} Restaurar desde una copia<input type="file" id="restaurar" accept=".json,application/json" hidden></label>
       </fieldset>
@@ -1441,6 +1456,7 @@ function vAjustes(v) {
   });
   if (location.hash.endsWith("ir=lichess")) setTimeout(() => v.querySelector('#lichess')?.scrollIntoView({ block: 'start' }), 50);
   v.querySelector('#copia-json').addEventListener('click', descargarCopia);
+  v.querySelector('#copia-compartir').addEventListener('click', () => { descargarCompartida(v.querySelector('#compartir-aperturas').checked); aviso('Copia para compartir descargada'); });
   v.querySelector('#copia-pgn').addEventListener('click', () => {
     const partes = [];
     for (const e of D.lista('ejemplos')) {
@@ -1461,6 +1477,7 @@ function vAjustes(v) {
     if (!archivo) return;
     try {
       const copia = JSON.parse(await archivo.text());
+      if (copia.tipo === 'compartida') { await cargarCompartida(copia); e.target.value = ''; return; }
       const fecha = copia.fecha ? new Date(copia.fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : 'desconocida';
       if (!confirm(`¿Restaurar la copia del ${fecha}? Lo que había en ella volverá a tu cuaderno.`)) return;
       const n = await D.restaurarCopia(copia);
@@ -1516,6 +1533,48 @@ function descargarCopia() {
   descargar(`MdP-copia-${hoyISO()}.json`, JSON.stringify({ app: 'Memorias de Peón', version: VERSION, fecha: new Date().toISOString(), datos }, null, 1), 'application/json');
   guardarAjustes({ ultimaCopia: R.hoyISO(), copiaPospuesta: null });
 }
+// ---------------------------------------------------------------------
+//  COPIA PARA COMPARTIR: la app para otra persona, sin lo personal.
+//  Van las fichas y sus ejemplos (con sus prácticas), bloques, enlaces, glosario,
+//  técnicas y libros; las aperturas, solo si lo eliges. Sin progreso: todo «nuevo».
+//  Al cargarla, cada id se cambia por uno propio de la otra cuenta (en Supabase
+//  los ids son de todos y no pueden repetirse entre cuentas).
+// ---------------------------------------------------------------------
+const TABLAS_COMPARTIR = ['bloques', 'conceptos', 'enlaces_conceptos', 'ejemplos', 'glosario', 'tecnicas', 'libros'];
+const tituloCompartido = t => String(t || '').replace(/^\s*mi apertura\s*·\s*(rama\s+)?/i, 'Apertura · ').replace(/^\s*mi defensa\s*·\s*/i, 'Defensa · ');
+function descargarCompartida(conAperturas) {
+  const quitar = f => { const x = { ...f }; delete x.user_id; delete x.editado_en; delete x.actualizado_en; delete x._pendiente; return x; };
+  const datos = {};
+  for (const t of [...TABLAS_COMPARTIR, ...(conAperturas ? ['repertorio'] : [])]) {
+    datos[t] = D.lista(t).map(f => {
+      const x = quitar(f);
+      if (t === 'ejemplos') x.titulo = tituloCompartido(x.titulo);
+      if ('estado' in x && t !== 'bloques') x.estado = 'nuevo';
+      if (t === 'tecnicas') x.notas = null;
+      if (t === 'repertorio') x.revisada = false;
+      return x;
+    });
+  }
+  descargar(`MdP-compartir-${hoyISO()}.json`, JSON.stringify({ app: 'Memorias de Peón', tipo: 'compartida', version: VERSION, fecha: new Date().toISOString(), conAperturas: !!conAperturas, datos }, null, 1), 'application/json');
+}
+async function cargarCompartida(copia) {
+  const conTrabajo = ['ejemplos', 'partidas', 'repertorio', 'registro_repaso'].some(t => D.lista(t).length);
+  if (conTrabajo) return alert('Esta es una copia para compartir: solo se carga en una cuenta nueva, sin ejemplos, aperturas ni partidas. Si es tu cuenta, usa tu copia completa.');
+  if (!confirm(`¿Cargar esta copia para compartir? Las fichas de serie de esta cuenta se sustituyen por las de la copia${copia.conAperturas ? ', con sus aperturas' : ''}.`)) return;
+  aviso('Cargando la copia… tarda unos segundos');
+  // Fuera las fichas y bloques de serie de la cuenta nueva: los de la copia los sustituyen
+  for (const t of ['tarjetas', 'enlaces_conceptos', 'conceptos', 'bloques', 'glosario', 'tecnicas']) for (const f of D.lista(t)) await D.borrar(t, f.id);
+  // Ids nuevos y propios de esta cuenta, los mismos en todas las tablas (también dentro de las líneas)
+  let texto = JSON.stringify(copia.datos || {});
+  const ids = [...new Set(texto.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g) || [])];
+  const nuevos = new Map();
+  for (const id of ids) nuevos.set(id, await idDeterminista(`${usuario.id}:compartida:${id}`));
+  texto = texto.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, m => nuevos.get(m) || m);
+  const n = await D.restaurarCopia({ datos: JSON.parse(texto) });
+  aviso(`Copia cargada: ${n} elementos`);
+  pintar();
+}
+
 // Recordatorio en Inicio: si hay datos y la última copia tiene más de 30 días (o no hay ninguna)
 function tarjetaCopia() {
   const a = ajustes(), hoy = R.hoyISO();
