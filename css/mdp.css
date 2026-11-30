@@ -876,9 +876,30 @@ textarea.soltar { outline: 2px dashed var(--acento); outline-offset: 2px; }
   :root[data-tema="auto"] .fila-ap.bando-black { border-left-color: #000; box-shadow: inset 1px 0 0 #6d6355, var(--sombra); }
   :root[data-tema="auto"] .bando-black .pieza-ap { background: #050404; border-color: #6d6355; }
 }
-/* Lo que cuelga de una apertura (Contra la Siciliana dentro de tu Española) · v5.13 */
-.fila-ap.hija { margin-left: 22px; padding-top: 10px; padding-bottom: 10px; }
-.fila-ap.hija .pieza-ap { width: 34px; height: 34px; font-size: 22px; }
+/* Ramas de una apertura (Contra la Siciliana dentro de tu Española): dentro de su tarjeta, recogidas · v5.13 */
+.ap-grupo { display: grid; }
+.fila-ap.con-ramas { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; }
+.ramas { background: var(--papel); border: 1px solid var(--linea); border-top: 1px dashed var(--linea); border-left-width: 6px;
+  border-radius: 0 0 var(--radio) var(--radio); box-shadow: var(--sombra); padding: 0 12px 4px 70px; }
+.ramas.bando-white { border-left-color: #e6d7bb; }
+.ramas.bando-black { border-left-color: #2a241d; }
+.ramas-cab { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 0; background: none; border: 0;
+  font: 14px var(--sans); color: var(--suave); text-align: left; cursor: pointer; }
+.ramas-cab b { color: var(--texto); }
+.ramas-cab svg { flex: 0 0 auto; transform: rotate(-90deg); transition: transform .15s; }
+.ramas.abierta .ramas-cab svg { transform: none; }
+.ramas-lista { display: none; border-left: 2px solid var(--linea); margin: 0 0 8px 7px; }
+.ramas.abierta .ramas-lista { display: block; }
+.rama { display: flex; align-items: center; gap: 10px; padding: 9px 4px 9px 14px; min-height: 48px; position: relative; }
+.rama + .rama { border-top: 1px solid var(--linea); }
+.rama::before { content: ''; position: absolute; left: 0; top: 50%; width: 10px; border-top: 2px solid var(--linea); }
+.rama-txt { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.rama-txt b { font-family: var(--serif); font-size: 16.5px; font-weight: 600; line-height: 1.2; }
+.rama-txt small { color: var(--suave); font-size: 12.5px; }
+.rama-pct { flex: 0 0 64px; display: grid; gap: 3px; text-align: right; }
+.rama-pct .progreso-barra { height: 4px; }
+.rama-pct small { font-size: 12px; color: var(--suave); }
+@media (max-width: 520px) { .ramas { padding-left: 14px; } }
 .cuelga { display: inline-flex; align-items: center; gap: 4px; font-size: 13.5px; color: var(--suave); margin-top: 6px; }
 .pieza-ap { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
   font-size: 30px; line-height: 1; align-self: flex-start; margin-top: 2px; }
