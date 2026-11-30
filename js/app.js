@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '5.13.4 (Tablero y jugadas al lado, como en Lichess, en pantallas anchas)';
+export const VERSION = '5.14.0 (Inicio, Entrenar y Mi progreso renovados; dominio de las fichas por porcentaje)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -46,6 +46,7 @@ const P = {
   martillo: 'M14 3l7 7-3 3-7-7zM11.5 8.5L3 17l4 4 8.5-8.5',
   ojo: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',
   reloj: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 3',
+  llama: 'M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.6-5.6 3.7-8.8.9 1.6 1.4 3 1.6 4.4C12.4 9 13.6 6.7 13.4 3.5c3 2.3 5.1 6.1 5.1 10 0 4.5-2.7 7.5-6.5 7.5zM12 21c-1.5 0-2.6-1.1-2.6-2.7 0-1.6 1.2-2.5 2.1-4 .9 1.3 3.1 2.3 3.1 4.2 0 1.5-1.1 2.5-2.6 2.5z',
   check: 'M5 12l5 5 9-10',
   nota: 'M5 4h14v11l-5 5H5zM14 20v-5h5M9 9h6M9 12h3',
   glosario: 'M4 19V5a2 2 0 012-2h12v14H6a2 2 0 00-2 2zM4 19a2 2 0 002 2h12M9 7h6M9 10h4',
@@ -426,7 +427,8 @@ function vInicio(v) {
   const nEj = D.lista('ejemplos').length;
   const notasPendientes = D.lista('notas_rapidas').filter(n => !n.procesada).length;
   const b = dia && bloqueRaiz(dia.bloque_id);
-  v.innerHTML = `
+  const sinResponder = preguntas().filter(p => !p.respondida).length;
+  v.innerHTML = `<div class="inicio">
     <h1 class="saludo">${saludo()}, Manuel</h1>
     ${tarjetaCopia()}
     ${primeros}
@@ -445,28 +447,28 @@ function vInicio(v) {
       </div>`}
     ${tarjetaRepasoHoy()}
     ${tarjetaWoodpecker()}
-    <div class="acciones">
-      <a class="accion" href="#/editar/nuevo">${ico('mas')}<span>Nueva ficha</span></a>
-      <button class="accion" id="nota-rapida">${ico('nota')}<span>Nota rápida</span></button>
-      <a class="accion" href="https://lichess.org/storm" target="_blank" rel="noopener">${ico('rayo')}<span>Calentar</span></a>
-    </div>
     ${notasPendientes ? `<a class="tarjeta aviso-notas" href="#/notas">${ico('nota')}<span><b>${notasPendientes} ${notasPendientes === 1 ? 'nota rápida' : 'notas rápidas'} por ordenar</b><small>Conviértelas en fichas cuando tengas un rato</small></span>${ico('flecha', 'peq')}</a>` : ''}
-    <div class="atajos">
-      <a href="#/biblioteca">${ico('libro')}<span>Biblioteca</span></a>
-      <a href="#/libros">${ico('libro')}<span>Libros</span></a>
-      <a href="#/preguntas">${ico('guia')}<span>Preguntas${preguntas().filter(p => !p.respondida).length ? ' (' + preguntas().filter(p => !p.respondida).length + ')' : ''}</span></a>
-      <a href="#/rutina">${ico('rutina')}<span>Rutina</span></a>
-      <a href="#/glosario">${ico('glosario')}<span>Glosario</span></a>
-      <a href="#/notas">${ico('nota')}<span>Notas</span></a>
-      <a href="#/guia">${ico('guia')}<span>Guía</span></a>
-    </div>
-    <div class="cifras">
-      <div><b>${mias.length}</b><span>fichas</span></div>
-      <div><b>${nEj}</b><span>ejemplos</span></div>
-      <div><b>${bloquesActivos().length}</b><span>bloques</span></div>
-    </div>
-    ${seccionPorTrabajar()}
-    ${recientes.length ? `<h3 class="sec">Últimas fichas</h3><div class="lista">${recientes.map(filaConcepto).join('')}</div>` : ''}`;
+    <aside class="ini-lado">
+      <div class="cifras">
+        <div><b>${mias.length}</b><span>fichas</span></div>
+        <div><b>${nEj}</b><span>ejemplos</span></div>
+        <div><b>${bloquesActivos().length}</b><span>bloques</span></div>
+      </div>
+      <nav class="atajos">
+        <a href="#/biblioteca">${ico('libro')}<span>Biblioteca</span></a>
+        <a href="#/preguntas">${ico('guia')}<span>Preguntas${sinResponder ? ' (' + sinResponder + ')' : ''}</span></a>
+        <a href="#/rutina">${ico('rutina')}<span>Rutina</span></a>
+        <a href="#/glosario">${ico('glosario')}<span>Glosario</span></a>
+        <a href="#/notas">${ico('nota')}<span>Notas</span></a>
+        <a href="#/guia">${ico('brujula')}<span>Guía</span></a>
+      </nav>
+      <div class="acciones">
+        <button class="accion" id="nota-rapida">${ico('nota')}<span>Nota rápida</span></button>
+        <a class="accion" href="https://lichess.org/storm" target="_blank" rel="noopener">${ico('rayo')}<span>Calentar</span></a>
+      </div>
+    </aside>
+    ${recientes.length ? `<h3 class="sec">Últimas fichas</h3><div class="lista">${recientes.map(filaConcepto).join('')}</div>` : ''}
+    ${seccionPorTrabajar()}</div>`;
   v.querySelector('#nota-rapida').addEventListener('click', () => abrirNotaRapida());
   v.addEventListener('click', e => {   // «Ver las fichas por trabajar» (desde Primeros pasos)
     if (!e.target.closest('[data-pt]')) return;
@@ -621,10 +623,10 @@ const textoPractica = k => { const sec = LICHESS_SECCIONES.find(t => t[0] === k)
 const urlPractica = k => /^https?:/.test(k) ? k : `https://lichess.org/training/${encodeURIComponent(k)}`;
 
 // Mi estado en una ficha: lo deciden tus repasos (no se pone a mano) y debajo, tus números
-const ESTADO_FICHA = { nuevo: 'Sin repasar', repasar: 'Repasando', fallo: 'Fallo', domino: 'Lo domino' };
+const ESTADO_FICHA = { nuevo: 'Sin empezar', repasar: 'En proceso', fallo: 'Fallo', domino: 'La domino' };
 function miEstadoFicha(c) {
   const tf = tarjetasDeFicha(c), ids = new Set(tf.map(t => t.id));
-  const estado = R.estadoDe(tf);
+  const estado = R.estadoDe(tf, historialPorTarjeta());
   if (c.estado !== estado) { c.estado = estado; D.guardar('conceptos', c); }   // al día con tus repasos
   const regs = D.lista('registro_repaso').filter(r => ids.has(r.tarjeta_id)).sort((x, y) => String(x.fecha).localeCompare(String(y.fecha)));
   const ejercicios = tf.filter(t => t.tipo !== 'concepto').length;
@@ -1343,6 +1345,39 @@ function vCatalogo(v, _id, q) {
   pintarCat();
 }
 
+// Tarjeta «Mi progreso» de Entrenar: se abre entera al tocarla
+function tarjetaMiProgreso() {
+  const { st, racha, repasos, media } = cifrasProgreso();
+  const cat = Object.values(st.catalogo).reduce((a, c) => ({ total: a.total + c.nueva + c.descubierta + c.aprendiendo + c.consolidada,
+    dom: a.dom + c.consolidada, proceso: a.proceso + c.aprendiendo, nuevas: a.nuevas + c.nueva + c.descubierta }), { total: 0, dom: 0, proceso: 0, nuevas: 0 });
+  const conDatos = st.semanas.filter(w => w.n);
+  const pct = st.mes ?? 0, R0 = 15.5, L = 2 * Math.PI * R0;
+  // Aciertos por semana: la gráfica sale a partir de 2 semanas con repasos
+  let tendencia;
+  if (conDatos.length >= 2) {
+    const ws = st.semanas.slice(st.semanas.findIndex(w => w.n)), paso = 160 / Math.max(1, ws.length - 1);
+    const pts = ws.map((w, i) => [Math.round(i * paso), w.pct === null ? null : Math.round(46 - w.pct * 0.4)]).filter(p => p[1] !== null);
+    const ult = pts.at(-1);
+    tendencia = `<span class="mp-graf"><svg viewBox="-4 0 168 50" aria-hidden="true"><polyline points="${pts.map(p => p.join(',')).join(' ')}"/><circle cx="${ult[0]}" cy="${ult[1]}" r="3.5"/></svg><small>aciertos por semana</small></span>`;
+  } else {
+    const w = conDatos.at(-1) || st.semanas.at(-1), esta = w === st.semanas.at(-1);
+    tendencia = `<span class="mp-k mp-sem"><b>${pctTxt(w.pct)}</b><span>${esta ? 'esta semana' : `semana del ${w.ini.getDate()}/${w.ini.getMonth() + 1}`}</span></span>`;
+  }
+  return `<a class="tarjeta mi-prog" href="#/progreso">
+    <span class="mp-cab"><b>Mi progreso</b>${ico('flecha')}</span>
+    <span class="mp-fila">
+      <span class="mp-anillo" title="Aciertos de los últimos 30 días"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="${R0}" class="fondo"/><circle cx="18" cy="18" r="${R0}" class="valor" stroke-dasharray="${(L * pct / 100).toFixed(1)} ${L.toFixed(1)}"/></svg><b>${pctTxt(st.mes)}</b></span>
+      <span class="mp-k mp-racha"><b>${ico('llama', 'llama')} ${racha}</b><span>días de racha</span></span>
+      <span class="mp-k"><b>${repasos}</b><span>repasos</span></span>
+      <span class="mp-k"><b>${media === null ? '–' : String(media).replace('.', ',')}</b><span>nota media</span></span>
+      <span class="mp-k${st.pendientes ? ' mp-pend' : ''}"><b>${st.pendientes}</b><span>para repasar</span></span>
+      ${tendencia}
+    </span>
+    <span class="mp-barra"><i style="width:${cat.total ? (cat.dom / cat.total * 100).toFixed(1) : 0}%"></i><i class="p" style="width:${cat.total ? (cat.proceso / cat.total * 100).toFixed(1) : 0}%"></i></span>
+    <span class="mp-pie"><span>Dominadas: ${cat.dom} de ${cat.total}</span><span>En proceso ${cat.proceso} · Por descubrir ${cat.nuevas}</span></span>
+  </a>`;
+}
+
 // ---------------------------------------------------------------------
 //  ENTRENAR: enlaces directos a Lichess
 // ---------------------------------------------------------------------
@@ -1362,10 +1397,8 @@ function vEntrenar(v) {
     <div class="cab-vista"><h1>Entrenar</h1></div>
     ${tarjetaRepasoHoy() || '<a class="tarjeta practicar" href="#/repaso">' + ico('entrenar') + '<span><b>Repaso inteligente</b><small>Tus fichas y ejercicios, como en Anki</small></span>' + ico('flecha', 'peq') + '</a>'}
     ${tarjetaWoodpecker()}
-    <div class="dos-enlaces">
-      <a class="tarjeta practicar" href="#/progreso">${ico('check')}<span><b>Mi progreso</b><small>Domino · repasar · fallo</small></span></a>
-      <a class="tarjeta practicar" href="#/tecnicas">${ico('bandera')}<span><b>Técnicas</b><small>Lo esencial, dominado</small></span></a>
-    </div>
+    ${tarjetaMiProgreso()}
+    <a class="tarjeta practicar" href="#/tecnicas">${ico('bandera')}<span><b>Técnicas</b><small>Lo esencial, dominado</small></span>${ico('flecha', 'peq')}</a>
     ${jugadasDificiles().length ? `<a class="tarjeta practicar" href="#/repaso?dificiles=1">${ico('rayo')}<span><b>Mis jugadas difíciles</b><small>${jugadasDificiles().length} jugadas de tu repertorio que sueles fallar</small></span>${ico('flecha', 'peq')}</a>` : ''}
     <a class="tarjeta practicar" href="#/repaso?n=5&ciegas=1">${ico('ojo')}<span><b>Repaso a ciegas</b><small>Nivel básico: mira la posición, oculta las piezas y juega de memoria</small></span>${ico('flecha', 'peq')}</a>
     <h3 class="sec">${ico('externo', 'peq')} En Lichess</h3>
@@ -1839,7 +1872,7 @@ function vGuia(v) {
         <li><b>Jugar</b>: mueve; la notación se escribe sola. Escribe un comentario en cada jugada.</li>
         <li><b>Dibujar</b>: elige color, toca salida y llegada para una flecha; dos veces la misma casilla para marcarla.</li></ul></section>
       <section class="tarjeta"><h2>Repaso diario</h2>
-        <p>Como en Anki: cada día, en Inicio, <b>Repasar 10</b> (2 nuevas, 4 de las que fallaste y 4 de consolidación) o <b>Repasar 5</b> (1 nueva, 2 y 2), con nota sobre 10. <b>Explorar 3 nuevas</b> te presenta 3 tarjetas que nunca has visto; desde entonces entran en tus repasos. Una tarjeta deja de ser nueva en cuanto se te presenta. En el tablero, la pista te da primero el concepto y después la idea, nunca la jugada; si la usas, cuenta como Regular. Lo que aciertas vuelve cada vez más tarde; lo que fallas, en la tanda siguiente. Con 3 aciertos seguidos y un intervalo de 3 semanas, la tarjeta está consolidada. <b>1 línea</b> te propone una línea de tus aperturas (primero las falladas, luego las que tocan, luego una nueva); al terminar puedes pedir otra, repetirla como práctica o salir. Con <b>⇄ Bando del rival</b> entrenas la misma línea desde el otro lado, como práctica que no cuenta. En cada línea de tus aperturas tienes también <b>Entrenar esta línea</b>. Debajo de cada tablero, <b>Analizar en Lichess</b> abre esa posición (o la línea o partida entera) en el análisis de Lichess con Stockfish. En <a href="#/progreso">Mi progreso</a> ves qué dominas, qué repasar y en qué fallas.</p>
+        <p>Como en Anki: cada día, en Inicio, <b>Repasar 10</b> (2 nuevas, 4 de las que fallaste y 4 de consolidación) o <b>Repasar 5</b> (1 nueva, 2 y 2), con nota sobre 10. <b>Explorar 3 nuevas</b> te presenta 3 tarjetas que nunca has visto; desde entonces entran en tus repasos. Una tarjeta deja de ser nueva en cuanto se te presenta. En el tablero, la pista te da primero el concepto y después la idea, nunca la jugada; si la usas, cuenta como Regular. Cada tanda de 10 incluye una ficha (la tarjeta de leerla y decir si te la sabes) y las de 5, una cada dos tandas. Lo que aciertas vuelve cada vez más tarde; lo que fallas, en la tanda siguiente. Con 3 aciertos seguidos y un intervalo de 3 semanas, el ejercicio está dominado; un fallo suelto no se lo quita: vuelve a los 3 días y, si lo aciertas, recupera la mitad de su espacio (si lo vuelves a fallar, pasa a «en camino»). Una ficha está <b>dominada</b> cuando dominas el 75 % de los ejercicios que has hecho y has hecho al menos 2 de cada 3; está en <b>Fallo</b> si fallas la mitad o más. Lo que no has hecho nunca cuenta como fallo. <b>1 línea</b> te propone una línea de tus aperturas (primero las falladas, luego las que tocan, luego una nueva); al terminar puedes pedir otra, repetirla como práctica o salir. Con <b>⇄ Bando del rival</b> entrenas la misma línea desde el otro lado, como práctica que no cuenta. En cada línea de tus aperturas tienes también <b>Entrenar esta línea</b>. Debajo de cada tablero, <b>Analizar en Lichess</b> abre esa posición (o la línea o partida entera) en el análisis de Lichess con Stockfish. En <a href="#/progreso">Mi progreso</a> ves qué dominas, qué repasar y en qué fallas.</p>
         <p>Para crear ejercicios de tablero, marca «Usar como ejercicio de repaso» en un ejemplo: la primera jugada será la solución.</p></section>
       <section class="tarjeta"><h2>Repertorio</h2>
         <p>Tus aperturas, elegidas por ti: hasta 5 por color (3 principales y 2 secundarias). La app no te propone ninguna; te guía para que cada una quede completa, paso a paso: <b>las jugadas que la definen</b>, objetivos, <b>línea principal</b>, <b>respuestas del rival</b>, estructura, planes, rupturas, <b>trampas</b>, tácticas, partidas modelo, conceptos de tu cuaderno y, al final, revisarla con tu maestro.</p>
@@ -1919,7 +1952,7 @@ function vLibros(v) {
   const conTexto = ls.filter(l => l.texto_kb);
   const falta = D.estadoSync.faltan.has('libros');
   v.innerHTML = `
-    <div class="cab-vista"><a href="#/inicio" class="btn-ico">${ico('atras')}</a><h1>Libros</h1>
+    <div class="cab-vista"><a href="#/biblioteca" class="btn-ico">${ico('atras')}</a><h1>Libros</h1>
       <a class="btn peq primario" href="#/editar-libro/nuevo">${ico('mas', 'peq')} Nuevo</a></div>
     <p class="intro">Tu bibliografía, común a todo el cuaderno. Cada libro tiene un <b>código</b> para citarlo en los comentarios, y puede guardar su <b>texto</b> para trabajarlo con una IA.</p>
     ${falta ? `<p class="aviso-sql">${ico('nube', 'peq')} Falta actualizar Supabase para los libros: ejecuta el SQL de la versión 12 y el de la 14 (índice). Mientras, las fichas se quedan en este dispositivo.</p>` : ''}
@@ -2511,7 +2544,7 @@ const AYUDAS = {
   libros: ['Libros', 'Tu **bibliografía**, común a todo el cuaderno. Cada libro lleva un **código** (C21, S21…) para citarlo en los comentarios: «[Basado en C21, cap. 1]», «[Síntesis]» o «[Recreado]». Si subes su **texto** (.txt), lo puedes descargar o copiar para trabajarlo con una IA. El texto se guarda solo en tu Supabase, en privado.'],
   libro: ['Un libro', 'Su ficha, su **índice** (toca un capítulo para leerlo, copiarlo o descargarlo), los capítulos que has consultado y **dónde lo citas** en tus aperturas. Con el texto subido: **Descargar .txt** o **Copiar** para pasárselo a una IA junto con tu copia de seguridad.'],
   'editar-libro': ['Editar el libro', 'El **código** es lo que escribes en los comentarios: «[Basado en C21, cap. 1]». Corto y sin espacios: inicial del autor y año (C21), o lo que prefieras, pero sin repetirlo.'],
-  biblioteca: ['Biblioteca', 'La teoría de serie de MdP, solo texto: definición, principio y explicación. Puedes leerla aunque esté en reserva y añadirla a tu cuaderno con un toque. **El tablero lo pones tú.**'],
+  biblioteca: ['Biblioteca', 'La teoría de serie de MdP, solo texto: definición, principio y explicación. Puedes leerla aunque esté en reserva y añadirla a tu cuaderno con un toque. **El tablero lo pones tú.** Arriba, **Libros**: tu bibliografía, con su índice y capítulos.'],
   concepto: ['Una ficha', 'Principio, explicación y tus ejemplos. Las palabras subrayadas abren el glosario. **«Añadir ejemplo en el tablero»** la deja Trabajada y la mete en el repaso. «Editar» cambia el texto (abajo está «Borrar ficha»); la impresora la saca en PDF.'],
   editar: ['Editar la ficha', 'Nombre, bloque y tema, el **principio** (la frase clave) y la explicación, con **negrita**, *cursiva* y listas empezando con «- ». Si el nombre está en la biblioteca, puedes traer su teoría.'],
   ejemplo: ['El tablero', 'Tres modos. **Posición**: «Vaciar» y coloca las piezas; indica quién juega. **Jugar**: mueve y la notación se escribe sola; comenta cada jugada. **Dibujar**: elige color y toca salida y llegada para una flecha. Marca «Usar como ejercicio» para que entre en el repaso.'],
@@ -2525,7 +2558,7 @@ const AYUDAS = {
   momento: ['Un momento clave', 'Elige si fue error, buena jugada, duda o momento clave. Si fue un error, **juega en el tablero la jugada buena** y marca «Usar como ejercicio»: entrará en tu repaso. Enlázalo con su ficha o mándalo como pregunta al maestro.'],
   entrenar: ['Entrenar', 'El **repaso inteligente**, como Anki: tus fichas trabajadas, tus ejercicios, las líneas del repertorio y los errores de tus partidas. Además, Mi progreso, las Técnicas esenciales y los entrenamientos de Lichess.'],
   woodpecker: ['Ciclo Woodpecker', 'Método de entrenamiento táctico: repites **el mismo bloque de ejercicios** varias veces y en cada vuelta intentas tardar menos. El reloj solo corre mientras resuelves. Es práctica: tus tarjetas siguen su calendario de repaso.'],
-  progreso: ['Mi progreso', 'Tus fichas según cómo te van en el repaso: **en lo que fallas**, lo que tienes que repasar y lo que dominas. Lo que falles es buen material para preguntar en clase.'],
+  progreso: ['Mi progreso', 'Tus cifras, el calendario (cuanto más oscuro, más ejercicios ese día; toca un día para ver el número) y tus fichas por estado. Cada ficha lleva una **barra con sus ejercicios**: verde, dominados; verde claro, en camino; rojo, fallados; beige, sin hacer. **La domino**: el 75 % de lo hecho, dominado, y hechos al menos 2 de cada 3. **Fallo**: fallas la mitad o más de lo hecho. Lo que no has hecho nunca cuenta como fallo.'],
   clases: ['Diario de clases', 'Con **+** apuntas la clase de hoy: lo que visteis y los deberes. Las fichas que crees ese día quedan unidas a ella. «Preguntas» guarda tus dudas para el maestro.'],
   preguntas: ['Preguntas para el maestro', 'Apunta las dudas cuando te surjan, con la posición si hace falta. Cuando te responda, escribe la respuesta y **conviértela en ficha**.'],
 };
@@ -2630,9 +2663,12 @@ function vBiblioteca(v, id, q) {
   if (id) return vBiblioItem(v, id);
   const bloquesB = [...new Set(BIBLIOTECA.map(x => x.bloque))];
   const enCuaderno = BIBLIOTECA.filter(fichaDeBiblio).length;
+  const nLibros = F.libros().length;
   v.innerHTML = `
     <div class="cab-vista"><a href="#/conceptos" class="btn-ico">${ico('atras')}</a><h1>Biblioteca</h1></div>
     <p class="intro">${BIBLIOTECA.length} fichas de teoría de serie · ${enCuaderno} ya en tu cuaderno. Las demás están en reserva: aparecen al activar su tema o con «Añadir a mi cuaderno».</p>
+    <a class="tarjeta enlace-libros" href="#/libros"><span class="el-ico">${ico('libro')}</span>
+      <span><b>Libros</b><small>${nLibros ? `${nLibros} ${nLibros === 1 ? 'libro' : 'libros'} · ` : ''}Tu bibliografía, con su índice y capítulos</small></span>${ico('flecha', 'peq')}</a>
     <label class="buscador">${ico('buscar')}<input type="search" id="b-buscar" placeholder="Filtrar: clavada, peón pasado…" value="${esc(q.get('q') || '')}"></label>
     ${bloquesB.map(nb => {
       const items = BIBLIOTECA.filter(x => x.bloque === nb);
@@ -2819,17 +2855,17 @@ async function crearTarjetasQueFalten() {
 }
 
 async function registrarRespuesta(t, res) {
-  const nueva = R.planificar(t, res);
+  const nueva = R.planificar(t, res, R.hoyISO(), historialPorTarjeta().get(t.id) || []);
   await D.guardar('tarjetas', nueva);
   await D.guardar('registro_repaso', { tarjeta_id: t.id, fecha: new Date().toISOString(), resultado: R.resultadoBD(res) });
   const c = fichaDeTarjeta(t);
   if (c) {
-    const estado = R.estadoDe(tarjetasDeFicha(c));
+    const estado = R.estadoDe(tarjetasDeFicha(c), historialPorTarjeta());
     if (c.estado !== estado) { c.estado = estado; await D.guardar('conceptos', c); }
   }
   const ln = lineaDeTarjeta(t, true);
   if (ln) {   // el estado de la apertura sale de cómo llevas sus líneas
-    const estado = R.estadoDe(tarjetasDeApertura(ln.a));
+    const estado = R.estadoDe(tarjetasDeApertura(ln.a), historialPorTarjeta());
     if (ln.a.estado !== estado) { ln.a.estado = estado; await D.guardar('repertorio', ln.a); }
   }
 }
@@ -2839,7 +2875,7 @@ async function registrarRespuesta(t, res) {
 // ---------------------------------------------------------------------
 function tarjetaRepasoHoy() {
   const hoy = R.hoyISO(), ts = tarjetas();
-  const n = ts.filter(t => !R.esNueva(t) && (t.ultimo_resultado === 'mal' || (t.proxima || hoy) <= hoy)).length;
+  const n = ts.filter(t => R.tocaHoy(t, hoy)).length;
   const nuevas = ts.filter(R.esNueva).length;
   const ra = R.racha(diasRepasados());
   if (!ts.length) return '';
@@ -3017,11 +3053,14 @@ async function vRepaso(v, _id, q) {
     if (r.quedan && r.quedan < 3) avisoNuevas = `Solo ${r.quedan === 1 ? 'quedaba 1 tarjeta inédita' : `quedaban ${r.quedan} tarjetas inéditas`}. Crea fichas, ejemplos o líneas nuevas para seguir explorando.`;
   } else {
     // Repasar 10 / 5: exactamente 2 / 1 nuevas; el resto, falladas y consolidación a partes iguales
-    const r = R.seleccionarTanda(tarjetas().filter(valida), n, { grupo: temaDeTarjeta, recientes: new Set(ajustes().ultimaTanda || []) });
+    // Una ficha en cada tanda de 10 y, en las de 5, una cada dos tandas
+    const sinFicha = ajustes().tandasSinFicha || 0;
+    const r = R.seleccionarTanda(tarjetas().filter(valida), n, { grupo: temaDeTarjeta, recientes: new Set(ajustes().ultimaTanda || []),
+      conFicha: n >= R.SESION_NORMAL || sinFicha >= 1 });
     sesion = r.sesion;
     if (r.faltanNuevas) avisoNuevas = r.nuevas ? `Solo quedaba ${r.nuevas} tarjeta nueva; el resto es repaso.` : 'No quedan tarjetas nuevas: esta tanda es solo de repaso. Crea fichas, ejemplos o líneas nuevas cuando quieras.';
     if (sesion.length && sesion.length < n) avisoNuevas += ` La tanda tiene ${sesion.length} tarjetas: no hay más para repasar.`;
-    guardarAjustes({ ultimaTanda: sesion.map(t => t.id) });
+    guardarAjustes({ ultimaTanda: sesion.map(t => t.id), tandasSinFicha: r.conFicha ? 0 : sinFicha + 1 });
   }
   if (!sesion.length && wp) {
     editando = false;
@@ -3466,11 +3505,23 @@ async function vRepaso(v, _id, q) {
 // ---------------------------------------------------------------------
 //  MI PROGRESO
 // ---------------------------------------------------------------------
+// Tus fichas, según el dominio de sus ejercicios (R.dominio)
 const ESTADOS = [
-  ['fallo', '🔴', 'En lo que fallo', 'Lo que has fallado en tu último repaso. Buen material para preguntar en clase.'],
-  ['repasar', '🟡', 'Lo que tengo que repasar', 'Va entrando, pero aún necesita repasos.'],
-  ['domino', '🟢', 'Lo que domino', 'Acertado varias veces seguidas.'],
+  ['fallo', 'Fallo', 'Fallas la mitad o más de los ejercicios que has hecho.'],
+  ['repasar', 'En proceso', 'Vas sumando ejercicios dominados.'],
+  ['domino', 'La domino', 'El 75 % o más de lo hecho, dominado, y hechos al menos 2 de cada 3.'],
+  ['nuevo', 'Sin empezar', 'Aún no has hecho ninguno de sus ejercicios.'],
 ];
+// Barra de una ficha: un trocito por ejercicio (dominado · en camino · fallado · sin hacer)
+const barraDominio = d => `<span class="seg" aria-hidden="true">${[['dominado', 'd'], ['camino', 'c'], ['fallado', 'f'], ['sin', 's']]
+  .map(([k, c]) => `<i class="${c}"></i>`.repeat(d[k])).join('')}</span>`;
+function filaDominio(c, d) {
+  const extra = [`${d.hechos} de ${d.total} hechos`, d.fallado ? `${d.fallado} por repasar` : '', d.porRevisar ? `${d.porRevisar} por comprobar` : ''].filter(Boolean).join(' · ');
+  return `<a class="fila-dom" href="#/concepto/${c.id}">
+    <span class="fd-nom"><b>${esc(c.titulo)}</b><small>${extra}</small></span>
+    ${barraDominio(d)}
+    <span class="fd-num ${d.estado}">${d.dominado} de ${d.total}<small>dominados</small></span>${ico('flecha', 'peq')}</a>`;
+}
 // ---------------------------------------------------------------------
 //  ESTADÍSTICAS: salen del historial de repasos (registro_repaso) y del
 //  estado de cada tarjeta; no se guarda nada nuevo
@@ -3480,8 +3531,7 @@ const moduloDe = t => (t.tipo === 'linea' ? (lineaDeTarjeta(t)?.l.tipo === 'tram
 const acierto = r => r === 'bien' || r === 'dudoso' || r === 'regular';
 function estadisticas() {
   const regs = D.lista('registro_repaso').filter(r => !r.borrado_en).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
-  const porTarjeta = new Map();
-  for (const r of regs) { if (!porTarjeta.has(r.tarjeta_id)) porTarjeta.set(r.tarjeta_id, []); porTarjeta.get(r.tarjeta_id).push(r.resultado === 'dudoso' ? 'regular' : r.resultado); }
+  const porTarjeta = historialPorTarjeta();
   const ts = tarjetas().filter(t => !t.borrado_en && (t.tipo === 'momento' ? momentoDeTarjeta(t) : fichaDeTarjeta(t) || lineaDeTarjeta(t)));
   const tPorId = new Map(ts.map(t => [t.id, t]));
   const catalogo = Object.fromEntries(MODULOS.map(([k]) => [k, { nueva: 0, descubierta: 0, aprendiendo: 0, consolidada: 0 }]));
@@ -3508,7 +3558,7 @@ function estadisticas() {
   const hoy = R.hoyISO();
   return {
     total: regs.length, mes: pct(regs.filter(r => r.fecha >= hace(30))), siempre: pct(regs),
-    pendientes: ts.filter(t => !R.esNueva(t) && (t.ultimo_resultado === 'mal' || (t.proxima || hoy) <= hoy)).length,
+    pendientes: ts.filter(t => R.tocaHoy(t, hoy)).length,
     catalogo, porModulo, semanas,
     lineas: fallos(t => t.tipo === 'linea'), fichas: fallos(t => t.tipo !== 'linea' && fichaDeTarjeta(t)),
   };
@@ -3523,7 +3573,7 @@ function calendarioEstudio(semanas = 18) {
   const hoy = R.hoyISO(), d = new Date(hoy + 'T12:00:00');
   const lunesHoy = R.sumarDias(hoy, -((d.getDay() + 6) % 7));
   const ini = R.sumarDias(lunesHoy, -7 * (semanas - 1));
-  const nivel = n => (!n ? 0 : n < 5 ? 1 : n < 10 ? 2 : n < 20 ? 3 : 4);
+  const nivel = n => (!n ? 0 : n < 10 ? 1 : n < 25 ? 2 : n < 50 ? 3 : 4);   // 1–9 · 10–24 · 25–49 · 50 o más
   let celdas = '', meses = '', dias = 0, total = 0, mesAnt = '';
   for (let w = 0; w < semanas; w++) {
     const lunes = R.sumarDias(ini, w * 7), mes = new Date(lunes + 'T12:00:00').toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
@@ -3540,46 +3590,61 @@ function calendarioEstudio(semanas = 18) {
       <div class="cal-meses">${meses}</div>
       <div class="cal-cuerpo"><div class="cal-dias"><span>L</span><span></span><span>X</span><span></span><span>V</span><span></span><span>D</span></div>
         <div class="cal-celdas">${celdas}</div></div>
-      <p class="nota cal-ley">Menos <i class="n0"></i><i class="n1"></i><i class="n2"></i><i class="n3"></i><i class="n4"></i> más · ${total} ejercicios</p>
+      <p class="nota cal-ley" title="1–9 · 10–24 · 25–49 · 50 o más ejercicios al día. Toca un día para ver el número exacto.">Menos <i class="n0"></i><i class="n1"></i><i class="n2"></i><i class="n3"></i><i class="n4"></i> más · ${total} ejercicios</p>
     </div>`;
 }
+// Las cifras de tu progreso (Entrenar y Mi progreso)
+function cifrasProgreso() {
+  const ses = (ajustes().sesiones || []).slice(-7);
+  const media = ses.length ? Math.round(ses.reduce((s, x) => s + x.nota, 0) / ses.length * 10) / 10 : null;
+  return { st: estadisticas(), racha: R.racha(diasRepasados()), repasos: D.lista('registro_repaso').length, media };
+}
+const pctTxt = x => (x === null ? '–' : x + '%');
 function vProgreso(v) {
   prepararTarjetas();
   const fichas = conceptos().filter(conceptoElegible);
-  const registros = D.lista('registro_repaso');
-  const ses = (ajustes().sesiones || []).slice(-7);
-  const media = ses.length ? Math.round(ses.reduce((s, x) => s + x.nota, 0) / ses.length * 10) / 10 : null;
   const dom = tecnicasDominadas();
-  const st = estadisticas();
+  const { st, racha, repasos, media } = cifrasProgreso();
+  const hist = historialPorTarjeta();
+  const conDominio = fichas.map(c => {
+    const d = R.dominio(tarjetasDeFicha(c), hist);
+    if (c.estado !== d.estado) { c.estado = d.estado; D.guardar('conceptos', c); }   // al día con tus repasos
+    return [c, d];
+  });
+  const semanas = st.semanas.slice(Math.max(0, Math.min(st.semanas.findIndex(w => w.n), st.semanas.length - 1)));
   v.innerHTML = `
     <div class="cab-vista"><a href="#/entrenar" class="btn-ico">${ico('atras')}</a><h1>Mi progreso</h1></div>
-    <div class="cifras">
-      <div><b>${R.racha(diasRepasados())}</b><span>días de racha</span></div>
-      <div><b>${registros.length}</b><span>repasos</span></div>
+    <div class="cifras-prog">
+      <div class="cp-racha"><b>${ico('llama', 'llama')} ${racha}</b><span>días de racha</span></div>
+      <div><b>${repasos}</b><span>repasos</span></div>
       <div><b>${media === null ? '–' : String(media).replace('.', ',')}</b><span>nota media</span></div>
-      <div><b>${st.mes === null ? '–' : st.mes + '%'}</b><span>aciertos · 30 días</span></div>
-      <div><b>${st.siempre === null ? '–' : st.siempre + '%'}</b><span>aciertos · siempre</span></div>
-      <div><b>${st.pendientes}</b><span>para repasar</span></div>
+      <div class="${st.mes === null ? '' : 'cp-ok'}"><b>${pctTxt(st.mes)}</b><span>aciertos · 30 días</span></div>
+      <div class="${st.siempre === null ? '' : 'cp-ok'}"><b>${pctTxt(st.siempre)}</b><span>aciertos · siempre</span></div>
+      <div class="${st.pendientes ? 'cp-pend' : ''}"><b>${st.pendientes}</b><span>para repasar</span></div>
     </div>
-    ${calendarioEstudio()}
+    <div class="prog-dos">
+      <div>${calendarioEstudio()}</div>
+      <div><h3 class="sec">Evolución <small>% de aciertos por semana</small></h3>
+        <div class="tarjeta semanas">${semanas.map(w => `<div class="semana" title="${w.n} repasos"><span class="barra"><i style="height:${w.pct ?? 0}%"></i></span><b>${pctTxt(w.pct)}</b><small>${w.ini.getDate()}/${w.ini.getMonth() + 1}</small></div>`).join('')}</div></div>
+    </div>
     <h3 class="sec">Tu catálogo</h3>
     <div class="tarjeta tabla-prog">
-      <table><thead><tr><th></th><th title="Nunca se te han presentado">Por descubrir</th><th title="Se te presentaron pero saliste antes de responder (con ✕ o cerrando la app)">A medias</th><th>Apren&shy;diendo</th><th title="3 aciertos seguidos e intervalo de 3 semanas o más">Conso&shy;lidadas</th><th>% aciertos</th></tr></thead>
-      <tbody>${MODULOS.map(([k, nom]) => { const c = st.catalogo[k]; return `<tr><th>${nom}</th><td>${c.nueva}</td><td>${c.descubierta}</td><td>${c.aprendiendo}</td><td><b>${c.consolidada}</b></td><td>${st.porModulo[k] === null ? '–' : st.porModulo[k] + '%'}</td></tr>`; }).join('')}</tbody></table>
-      <p class="nota">Consolidada: 3 aciertos seguidos (con pista también cuentan) y un intervalo de 3 semanas o más. Acertar una vez no basta.</p>
+      <table><thead><tr><th></th><th title="Nunca se te han presentado">Por descubrir</th><th title="Se te presentaron pero saliste antes de responder (con ✕ o cerrando la app)">A medias</th><th>Apren&shy;diendo</th><th title="3 aciertos seguidos e intervalo de 3 semanas o más">Domi&shy;nadas</th><th>% aciertos</th></tr></thead>
+      <tbody>${MODULOS.map(([k, nom]) => { const c = st.catalogo[k]; return `<tr><th>${nom}</th><td>${c.nueva}</td><td>${c.descubierta}</td><td>${c.aprendiendo}</td><td><b class="${c.consolidada ? 'ok' : ''}">${c.consolidada}</b></td><td>${pctTxt(st.porModulo[k])}</td></tr>`; }).join('')}</tbody></table>
+      <p class="nota">Dominada: 3 aciertos seguidos (con pista también cuentan) y un intervalo de 3 semanas o más. Un fallo suelto no se la quita: vuelve a los pocos días para comprobarla.</p>
     </div>
-    <h3 class="sec">Evolución <small>% de aciertos por semana</small></h3>
-    <div class="tarjeta semanas">${st.semanas.map(w => `<div class="semana" title="${w.n} repasos"><span class="barra"><i style="height:${w.pct ?? 0}%"></i></span><b>${w.pct === null ? '–' : w.pct + '%'}</b><small>${w.ini.getDate()}/${w.ini.getMonth() + 1}</small></div>`).join('')}</div>
     ${st.lineas.length ? `<h3 class="sec">Variantes que más fallas</h3><div class="lista">${st.lineas.map(x => { const r = lineaDeTarjeta(x.t); return r ? `<a class="fila-c" href="#/linea/${r.a.id}?l=${r.l.id}"><span class="fila-txt"><b>${esc(r.l.nombre || tipoLinea(r.a, r.l))}</b><small>${esc(r.a.nombre)} · ${x.mal} ${x.mal === 1 ? 'fallo' : 'fallos'} en ${x.n} ${x.n === 1 ? 'repaso' : 'repasos'}</small></span>${ico('flecha', 'peq')}</a>` : ''; }).join('')}</div>` : ''}
     ${st.fichas.length ? `<h3 class="sec">Conceptos que necesitan refuerzo</h3><div class="lista">${st.fichas.map(x => { const c = fichaDeTarjeta(x.t); return c ? `<a class="fila-c" href="#/concepto/${c.id}"><span class="fila-txt"><b>${esc(c.titulo)}</b><small>${x.mal} ${x.mal === 1 ? 'fallo' : 'fallos'} en ${x.n} ${x.n === 1 ? 'repaso' : 'repasos'}</small></span>${ico('flecha', 'peq')}</a>` : ''; }).join('')}</div>` : ''}
     <h2 class="sec-grande">Tus fichas</h2>
-    ${ESTADOS.map(([k, e, tit, sub]) => {
-      const l = fichas.filter(c => c.estado === k);
-      return `<h3 class="sec">${e} ${tit} <small>${l.length}</small></h3>
-        ${l.length ? `<div class="lista">${l.map(filaConcepto).join('')}</div>` : `<p class="nada peq">${sub}</p>`}`;
+    <p class="leyenda-dom"><span class="d">dominados</span><span class="c">en camino</span><span class="f">fallados</span><span class="s">sin hacer</span></p>
+    ${ESTADOS.map(([k, tit, sub]) => {
+      const l = conDominio.filter(([, d]) => d.estado === k);
+      if (!l.length) return '';
+      const filas = `<div class="tarjeta lista-dom">${l.map(([c, d]) => filaDominio(c, d)).join('')}</div>`;
+      return k === 'nuevo'
+        ? `<details class="grupo-dom"><summary class="sec est-${k}">${tit} <small>${l.length}</small></summary><p class="nota">${sub} Entran en tu repaso diario.</p>${filas}</details>`
+        : `<h3 class="sec est-${k}" title="${sub}">${tit} <small>${l.length}</small></h3>${filas}`;
     }).join('')}
-    <h3 class="sec">⚪ Sin repasar todavía <small>${fichas.filter(c => !c.estado || c.estado === 'nuevo').length}</small></h3>
-    <p class="nota">Entran en tu repaso diario. El estado de cada ficha se pone solo según tus repasos; desde la ficha puedes practicarla cuando quieras.</p>
     <a class="tarjeta practicar" href="#/tecnicas">${ico('bandera')}<span><b>Técnicas esenciales</b><small>${dom} de ${TECNICAS.length} dominadas</small></span>${ico('flecha', 'peq')}</a>`;
 }
 
@@ -3606,13 +3671,18 @@ const TECNICAS = [
 ];
 const ESTADO_TEC = [['nuevo', 'Pendiente'], ['repasar', 'Practicando'], ['domino', 'Dominada']];
 // El estado de cada técnica lo pone la app con tus repasos de su ficha:
-// Pendiente (sin ficha o sin repasar) · Practicando · Dominada (todas sus tarjetas consolidadas)
+// Pendiente (sin ficha o sin repasar) · Practicando · Dominada (todas sus tarjetas dominadas)
+// Resultados de cada tarjeta, del más antiguo al más reciente (se rehace solo si cambia el registro)
+let historiales = { clave: '', mapa: new Map() };
 function historialPorTarjeta() {
+  const regs = D.lista('registro_repaso'), clave = `${regs.length}:${regs.at(-1)?.id || ''}`;
+  if (historiales.clave === clave) return historiales.mapa;
   const m = new Map();
-  for (const r of D.lista('registro_repaso').filter(r => !r.borrado_en).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)))) {
+  for (const r of regs.filter(r => !r.borrado_en).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)))) {
     if (!m.has(r.tarjeta_id)) m.set(r.tarjeta_id, []);
     m.get(r.tarjeta_id).push(r.resultado === 'dudoso' ? 'regular' : r.resultado);
   }
+  historiales = { clave, mapa: m };
   return m;
 }
 function estadoTecnica(bid, hist = historialPorTarjeta()) {
@@ -3621,8 +3691,8 @@ function estadoTecnica(bid, hist = historialPorTarjeta()) {
   const ts = tarjetasDeFicha(f);
   const est = ts.map(t => R.estadoTarjeta(t, hist.get(t.id) || []));
   const hechas = est.filter(e => e === 'aprendiendo' || e === 'consolidada').length, cons = est.filter(e => e === 'consolidada').length;
-  if (ts.length && cons === ts.length) return { estado: 'domino', ficha: f, txt: `${cons} de ${ts.length} tarjetas consolidadas` };
-  if (hechas) return { estado: 'repasar', ficha: f, txt: `${cons} de ${ts.length} tarjetas consolidadas` };
+  if (ts.length && cons === ts.length) return { estado: 'domino', ficha: f, txt: `${cons} de ${ts.length} tarjetas dominadas` };
+  if (hechas) return { estado: 'repasar', ficha: f, txt: `${cons} de ${ts.length} tarjetas dominadas` };
   return { estado: 'nuevo', ficha: f, txt: ts.length ? `${ts.length} ${ts.length === 1 ? 'tarjeta' : 'tarjetas'} sin repasar` : 'Su ficha aún no tiene ejercicios' };
 }
 const tecnicasDominadas = () => { const h = historialPorTarjeta(); return TECNICAS.filter(t => estadoTecnica(t[3], h).estado === 'domino').length; };
@@ -3633,7 +3703,7 @@ function vTecnicas(v) {
   const grupos = [...new Set(TECNICAS.map(t => t[2]))];
   v.innerHTML = `
     <div class="cab-vista"><a href="#/progreso" class="btn-ico">${ico('atras')}</a><h1>Técnicas esenciales</h1></div>
-    <p class="intro">Lo que todo ajedrecista debe saber hacer sin pensar. La app marca cada técnica según tus repasos de su ficha: <b>dominada</b> cuando todas sus tarjetas están consolidadas.</p>
+    <p class="intro">Lo que todo ajedrecista debe saber hacer sin pensar. La app marca cada técnica según tus repasos de su ficha: <b>dominada</b> cuando todas sus tarjetas están dominadas.</p>
     <div class="progreso-barra"><span style="width:${Math.round(dom / TECNICAS.length * 100)}%"></span></div>
     <p class="nota">${dom} de ${TECNICAS.length} dominadas</p>
     ${grupos.map(g => `<h3 class="sec">${esc(g)}</h3><div class="lista">${TECNICAS.map((t, i) => [t, i]).filter(([t]) => t[2] === g).map(([[, tit, , bid], i]) => {

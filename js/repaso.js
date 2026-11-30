@@ -20,30 +20,60 @@ export function sumarDias(iso, n) {
 }
 
 // Tras responder una tarjeta: cuándo vuelve y cómo cambia su «facilidad».
-export function planificar(tarjeta, resultado, hoy = hoyISO()) {
+// Una tarjeta dominada (datos.dominada) no se pierde por un fallo suelto: ese «tropiezo»
+// la trae a los 3 días y, si entonces la aciertas, recupera la mitad de su espacio.
+// Solo si la vuelves a fallar deja de estar dominada y pasa a «en camino» (no a cero).
+// historial: sus resultados anteriores, para saber cuándo se gana el dominio.
+export function planificar(tarjeta, resultado, hoy = hoyISO(), historial = []) {
   const t = Object.assign({ facilidad: 2.5, intervalo_dias: 0, repeticiones: 0, aciertos: 0, fallos: 0 }, tarjeta);
-  if (resultado === 'bien') {
-    t.repeticiones += 1;
-    t.intervalo_dias = t.repeticiones === 1 ? 1 : t.repeticiones === 2 ? 3 : Math.round(Math.max(t.intervalo_dias, 1) * t.facilidad);
-    t.facilidad = Math.min(3, t.facilidad + 0.1);
-    t.aciertos += 1;
-  } else if (resultado === 'regular') {
-    t.repeticiones = Math.max(1, t.repeticiones);
-    t.intervalo_dias = Math.max(1, Math.round(t.intervalo_dias * 1.2));
-    t.facilidad = Math.max(1.3, t.facilidad - 0.15);
-    t.aciertos += 1;
-  } else {
-    t.repeticiones = 0;
-    t.intervalo_dias = 1;                       // vuelve mañana
-    t.facilidad = Math.max(1.3, t.facilidad - 0.2);
+  const datos = { ...(tarjeta.datos || {}) };
+  const tropiezo = datos.tropiezo;
+  delete datos.bajada;
+  if (aciertosSeguidos(historial) >= 3 && t.intervalo_dias >= DIAS_CONSOLIDADA) datos.dominada = true;   // ya lo estaba
+  if (resultado === 'mal') {
     t.fallos += 1;
+    t.facilidad = Math.max(1.3, t.facilidad - 0.2);
+    if (datos.dominada && !tropiezo) {          // fallo suelto: sigue dominada, con interrogación
+      datos.tropiezo = Math.max(t.intervalo_dias, DIAS_CONSOLIDADA);
+      t.intervalo_dias = DIAS_TROPIEZO;
+    } else if (datos.dominada) {                 // segundo fallo seguido: baja a «en camino»
+      delete datos.dominada; delete datos.tropiezo;
+      datos.bajada = true;
+      t.repeticiones = 1;
+      t.intervalo_dias = 2;
+    } else {
+      t.repeticiones = 0;
+      t.intervalo_dias = 1;                      // vuelve mañana
+    }
+  } else {
+    t.aciertos += 1;
+    if (resultado === 'bien') {
+      t.repeticiones += 1;
+      t.intervalo_dias = t.repeticiones === 1 ? 1 : t.repeticiones === 2 ? 3 : Math.round(Math.max(t.intervalo_dias, 1) * t.facilidad);
+      t.facilidad = Math.min(3, t.facilidad + 0.1);
+    } else {                                     // regular: un tropiezo corregido o una pista
+      t.repeticiones = Math.max(1, t.repeticiones);
+      t.intervalo_dias = Math.max(1, Math.round(t.intervalo_dias * 1.2));
+      t.facilidad = Math.max(1.3, t.facilidad - 0.15);
+    }
+    if (tropiezo) {                              // comprobada: recupera la mitad de su espacio
+      delete datos.tropiezo;
+      t.intervalo_dias = Math.max(DIAS_CONSOLIDADA, Math.round(tropiezo / 2));
+    }
+    if (!datos.dominada && aciertosSeguidos([...historial, resultado]) >= 3 && t.intervalo_dias >= DIAS_CONSOLIDADA) datos.dominada = true;
   }
   t.intervalo_dias = Math.min(t.intervalo_dias, MAX_INTERVALO);
   t.proxima = sumarDias(hoy, t.intervalo_dias);
   t.ultimo_resultado = resultado;
   t.facilidad = Math.round(t.facilidad * 100) / 100;
+  t.datos = datos;
   return t;
 }
+const aciertosSeguidos = h => { let n = 0; for (let i = h.length - 1; i >= 0 && h[i] !== 'mal'; i--) n++; return n; };
+
+// ¿Le toca hoy? Las falladas tocan siempre, salvo un tropiezo, que espera sus días
+export const tocaHoy = (t, hoy = hoyISO()) =>
+  !esNueva(t) && ((t.ultimo_resultado === 'mal' && !t.datos?.tropiezo) || (t.proxima || hoy) <= hoy);
 
 // Tarjetas que tocan hoy: primero las ya vistas que vencen (las más
 // atrasadas antes), después las nuevas. Dentro de cada grupo, algo de mezcla.
@@ -82,14 +112,31 @@ export function racha(fechas, hoy = hoyISO()) {
 }
 
 // Estado de una ficha según sus tarjetas: domino · repasar · fallo · nuevo
-export function estadoDe(tarjetas) {
-  const vistas = tarjetas.filter(t => !t.borrado_en && t.ultimo_resultado);
-  if (!vistas.length) return 'nuevo';
-  if (vistas.some(t => t.ultimo_resultado === 'mal')) return 'fallo';
-  if (vistas.length === tarjetas.filter(t => !t.borrado_en).length &&
-      vistas.every(t => t.ultimo_resultado === 'bien' && t.repeticiones >= 3)) return 'domino';
-  return 'repasar';
+// Cómo llevas un ejercicio: sin hacer · fallado · en camino · dominado
+// (un dominado con un tropiezo sigue dominado; el que baja tras dos fallos, en camino)
+export function estadoEjercicio(t, historial = []) {
+  if (!t.ultimo_resultado) return 'sin';
+  if (estadoTarjeta(t, historial) === 'consolidada') return 'dominado';
+  return t.ultimo_resultado === 'mal' && !t.datos?.bajada ? 'fallado' : 'camino';
 }
+// El dominio de una ficha (o de una apertura) sale del conjunto de sus ejercicios:
+//   Sin empezar · Fallo (fallas la mitad o más de lo hecho)
+//   La domino (75 % de lo hecho dominado y hecho al menos 2 de cada 3) · En proceso (lo demás)
+// Lo que no has hecho nunca cuenta como fallo. Si la ficha no tiene ejercicios, cuenta su tarjeta.
+export const DOMINIO_MIN = 0.75;
+export function dominio(tarjetas, historiales = new Map()) {
+  const vivas = tarjetas.filter(t => !t.borrado_en);
+  const ej = vivas.some(t => t.tipo !== 'concepto') ? vivas.filter(t => t.tipo !== 'concepto') : vivas;
+  const n = { total: ej.length, dominado: 0, camino: 0, fallado: 0, sin: 0, porRevisar: 0 };
+  for (const t of ej) { n[estadoEjercicio(t, historiales.get(t.id) || [])]++; if (t.datos?.tropiezo) n.porRevisar++; }
+  n.hechos = n.dominado + n.camino + n.fallado;
+  n.estado = !n.hechos ? 'nuevo'
+    : n.fallado >= n.hechos / 2 ? 'fallo'
+    : n.dominado / n.hechos >= DOMINIO_MIN && n.hechos >= Math.ceil(n.total * 2 / 3) ? 'domino'
+    : 'repasar';
+  return n;
+}
+export const estadoDe = (tarjetas, historiales) => dominio(tarjetas, historiales).estado;
 
 // En la base de datos el «regular» se guarda como 'dudoso'
 export const resultadoBD = r => (r === 'regular' ? 'dudoso' : r);
@@ -114,12 +161,12 @@ export const esNueva = t => !t.ultimo_resultado && !t.datos?.descubiertaEn && !t
 //   nueva · descubierta · aprendiendo · consolidada
 // Consolidada: 3 aciertos seguidos (un «regular» por pista cuenta) e intervalo de 21 días o más
 export const DIAS_CONSOLIDADA = 21;
+const DIAS_TROPIEZO = 3;
 export function estadoTarjeta(t, historial = []) {
   if (esNueva(t)) return 'nueva';
   if (!t.ultimo_resultado) return 'descubierta';
-  let seguidos = 0;
-  for (let i = historial.length - 1; i >= 0 && historial[i] !== 'mal'; i--) seguidos++;
-  return seguidos >= 3 && (t.intervalo_dias || 0) >= DIAS_CONSOLIDADA ? 'consolidada' : 'aprendiendo';
+  if (t.datos?.dominada) return 'consolidada';   // un tropiezo no se la quita
+  return aciertosSeguidos(historial) >= 3 && (t.intervalo_dias || 0) >= DIAS_CONSOLIDADA ? 'consolidada' : 'aprendiendo';
 }
 
 const barajar = (l, azar) => l.map(x => [azar(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
@@ -145,14 +192,24 @@ function intercalar(a, b, nuevas, grupo) {
   return r;
 }
 
-export function seleccionarTanda(tarjetas, n, { hoy = hoyISO(), azar = Math.random, grupo = t => t.tipo, recientes = new Set() } = {}) {
-  const vivas = tarjetas.filter(t => !t.borrado_en);
-  const kNuevas = Math.max(1, Math.round(n / 5));          // 10 → 2 · 5 → 1
-  const nKFall = Math.floor((n - kNuevas) / 2);            // 10 → 4 · 5 → 2
+// Una tanda de repaso. conFicha: reserva un hueco para una ficha (la tarjeta de leerla y
+// decir si te la sabes), que si no casi nunca sale entre tantas líneas y ejercicios.
+export function seleccionarTanda(tarjetas, n, { hoy = hoyISO(), azar = Math.random, grupo = t => t.tipo, recientes = new Set(), conFicha = false } = {}) {
+  let vivas = tarjetas.filter(t => !t.borrado_en);
+  const porFecha = (a, b) => String(a.proxima || hoy).localeCompare(String(b.proxima || hoy)) || azar() - 0.5;
+  // La ficha reservada: la fallada o la que toca antes; si no, una nueva; si no, la más próxima
+  let ficha = null;
+  if (conFicha) {
+    const fichas = vivas.filter(t => t.tipo === 'concepto' && !recientes.has(t.id));
+    ficha = fichas.filter(t => tocaHoy(t, hoy)).sort(porFecha)[0] || barajar(fichas.filter(esNueva), azar)[0]
+      || fichas.filter(t => !esNueva(t)).sort(porFecha)[0] || null;
+    if (ficha) { vivas = vivas.filter(t => t !== ficha); n -= 1; }
+  }
+  const kNuevas = ficha && esNueva(ficha) ? Math.max(0, Math.round((n + 1) / 5) - 1) : Math.max(1, Math.round((n + (ficha ? 1 : 0)) / 5));   // 10 → 2 · 5 → 1
+  const nKFall = Math.floor((n - kNuevas) / 2);
   const nuevasDisp = barajar(vivas.filter(esNueva), azar);
   const vistas = vivas.filter(t => !esNueva(t));
-  const porFecha = (a, b) => String(a.proxima || hoy).localeCompare(String(b.proxima || hoy)) || azar() - 0.5;
-  const falladas = barajar(vistas.filter(t => t.ultimo_resultado === 'mal'), azar).sort(porFecha);
+  const falladas = barajar(vistas.filter(t => t.ultimo_resultado === 'mal' && tocaHoy(t, hoy)), azar).sort(porFecha);
   const tocan = vistas.filter(t => t.ultimo_resultado !== 'mal' && (t.proxima || hoy) <= hoy);
   const consolidar = [...barajar(tocan.filter(t => !recientes.has(t.id)), azar).sort(porFecha), ...tocan.filter(t => recientes.has(t.id))];
   const nuevas = repartir(nuevasDisp, kNuevas, grupo);
@@ -165,7 +222,10 @@ export function seleccionarTanda(tarjetas, n, { hoy = hoyISO(), azar = Math.rand
     const adelantar = vistas.filter(t => !usadas.has(t)).sort((a, b) => (recientes.has(a.id) - recientes.has(b.id)) || porFecha(a, b));
     C = C.concat(repartir(adelantar, resto - F.length - C.length, grupo));
   }
-  return { sesion: intercalar(F, C, nuevas, grupo), nuevas: nuevas.length, faltanNuevas: kNuevas - nuevas.length };
+  const sesion = intercalar(F, C, nuevas, grupo);
+  if (ficha) sesion.splice(Math.max(1, Math.floor(sesion.length / 2)), 0, ficha);   // nunca la primera
+  const nNuevas = nuevas.length + (ficha && esNueva(ficha) ? 1 : 0);
+  return { sesion, nuevas: nNuevas, faltanNuevas: Math.max(0, kNuevas + (ficha && esNueva(ficha) ? 1 : 0) - nNuevas), conFicha: !!ficha };
 }
 
 export function seleccionarExplorar(tarjetas, n = 3, { azar = Math.random, grupo = t => t.tipo } = {}) {
