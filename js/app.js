@@ -3662,6 +3662,8 @@ function vPregunta(v, id, q = new URLSearchParams()) {
 //  REPERTORIO (fase 3): tus aperturas, construidas por ti, con guía
 // ---------------------------------------------------------------------
 const aperturas = () => D.lista('repertorio').sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0) || a.nombre.localeCompare(b.nombre, 'es'));
+// La apertura de la que cuelga (si existe y no está borrada)
+const padreDe = a => (a?.padre_id && a.padre_id !== a.id ? D.obtener('repertorio', a.padre_id) : null) || null;
 const leerPgn = p => { if (!p) return null; try { return dePgn(p); } catch (e) { return null; } };
 const COLOR_TXT = { white: 'Con blancas', black: 'Con negras' };
 const TIPO_LINEA = { principal: 'Línea principal', secundaria: 'Respuesta del rival', trampa: 'Trampa' };
@@ -3732,19 +3734,21 @@ function vRepertorio(v) {
   const todas = aperturas();
   const cob = RP.cobertura(todas, leerPgn, verSan);
   const bloque = color => {
-    const lista = todas.filter(a => a.color === color);
-    return `
-      <h3 class="sec">${color === 'white' ? '♔' : '♚'} ${COLOR_TXT[color]} <small>${lista.length} de ${RP.MAX_POR_COLOR}</small></h3>
-      ${lista.length ? `<div class="aperturas">${lista.map(a => {
+    const delColor = todas.filter(a => a.color === color);
+    const lista = RP.deArriba(delColor);
+    const fila = (a, hija) => {
         const r = RP.analizar(a, leerPgn, verSan);
-        return `<a class="fila-ap bando-${color}" href="#/apertura/${a.id}">
+        return `<a class="fila-ap bando-${color}${hija ? ' hija' : ''}" href="#/apertura/${a.id}">
           <span class="pieza-ap" aria-hidden="true">${color === 'white' ? '♔' : '♚'}</span>
           <span class="fila-txt"><b class="nombre-ap">${esc(a.nombre)}</b> <span class="rol ${a.rol}">${a.rol === 'principal' ? 'Principal' : 'Secundaria'}</span>
             <small>${r.tronco && r.tronco.jugadas.length ? esc(RP.jugadasTexto(r.tronco, verSan)) : 'Sin jugadas todavía'}</small>
             <span class="progreso-barra"><span style="width:${r.pct}%"></span></span>
             <small class="sig">${r.siguiente ? `Siguiente: ${esc(r.siguiente.titulo)}` : '✓ Completa'} · ${r.pct}%</small></span>
           ${ico('flecha', 'peq')}</a>`;
-      }).join('')}</div>` : ''}
+    };
+    return `
+      <h3 class="sec">${color === 'white' ? '♔' : '♚'} ${COLOR_TXT[color]} <small>${lista.length} de ${RP.MAX_POR_COLOR}</small></h3>
+      ${lista.length ? `<div class="aperturas">${lista.map(a => fila(a, false) + RP.hijasDe(delColor, a.id).map(h => fila(h, true)).join('')).join('')}</div>` : ''}
       <ul class="cobertura">${filaAvisos(cob[color])}</ul>
       <a class="btn anadir-ej" href="#/editar-apertura/nueva?color=${color}">${ico('mas')} ${color === 'white' ? 'Añadir apertura con blancas' : 'Añadir defensa con negras'}</a>`;
   };
@@ -3754,7 +3758,7 @@ function vRepertorio(v) {
       <div class="tarjeta dia vacia">
         <span class="etq">Tu repertorio, a tu manera</span>
         <h2>Empieza por tu apertura principal</h2>
-        <p>Elige tú las aperturas: hasta ${RP.MAX_POR_COLOR} por color, ${RP.MAX_ROL.principal} principales y ${RP.MAX_ROL.secundaria} secundarias. La app no te propone ninguna; te guía paso a paso para que cada una quede completa: jugadas, línea principal, respuestas del rival, planes, trampas…</p>
+        <p>Elige tú las aperturas: hasta ${RP.MAX_POR_COLOR} por color, ${RP.MAX_ROL.principal} principales y ${RP.MAX_ROL.secundaria} secundarias. Lo que juegas cuando el rival no entra en tu apertura (por ejemplo, contra la Siciliana si juegas la Española) cuelga de ella y no cuenta. La app no te propone ninguna; te guía paso a paso para que cada una quede completa: jugadas, línea principal, respuestas del rival, planes, trampas…</p>
       </div>`}
     ${bloque('white')}
     ${bloque('black')}
@@ -3771,6 +3775,8 @@ function vApertura(v, id) {
   const r = RP.analizar(a, leerPgn, verSan);
   const color = a.color;
   const sig = r.siguiente;
+  const padre = padreDe(a);
+  const hijas = padre ? [] : RP.hijasDe(aperturas(), a.id);
   const fichas = (a.conceptos || []).map(cid => D.obtener('conceptos', cid)).filter(Boolean);
   const estadoLinea = l => {
     if (!lineaEntrenable(a, l.ej, l)) return `<span class="res-punto corta" title="Aún corta para entrenar"></span>`;
@@ -3792,7 +3798,7 @@ function vApertura(v, id) {
   const seccion = (titulo, contenido, clave) => contenido ? `<h3 class="sec">${titulo} <a class="btn-ico peq" href="#/editar-apertura/${a.id}?campo=${clave}" aria-label="Editar">${ico('editar')}</a></h3><div class="md">${md(contenido)}</div>` : '';
   v.innerHTML = `
     <div class="cab-vista">
-      <a href="#/repertorio" class="btn-ico" aria-label="Volver">${ico('atras')}</a>
+      <a href="${padre ? '#/apertura/' + padre.id : '#/repertorio'}" class="btn-ico" aria-label="Volver">${ico('atras')}</a>
       <span class="hueco"></span>
       <a href="#/imprimir-repertorio?ap=${a.id}" class="btn-ico" aria-label="Imprimir">${ico('imprimir')}</a>
       <a href="#/editar-apertura/${a.id}" class="btn peq">${ico('editar', 'peq')} Editar</a>
@@ -3801,6 +3807,7 @@ function vApertura(v, id) {
       <div class="etqs"><span class="etq-bloque">${COLOR_TXT[color]}${a.eco ? ' · ' + esc(a.eco) : ''}</span>
         <span class="rol ${a.rol}">${a.rol === 'principal' ? 'Principal' : 'Secundaria'}</span>
         ${a.revisada ? `<span class="estado hecho">${ico('check', 'peq')} Revisada con el maestro</span>` : ''}</div>
+      ${padre ? `<a class="cuelga" href="#/apertura/${padre.id}">${ico('atras', 'peq')} Dentro de ${esc(padre.nombre)}</a>` : ''}
       <h1 class="ficha-tit">${esc(a.nombre)}</h1>
       ${r.tronco && r.tronco.jugadas.length ? `<p class="tronco">${esc(RP.jugadasTexto(r.tronco, verSan))}
         <a href="${esc(RP.urlExplorador(fenFinal(r.tronco), color))}" target="_blank" rel="noopener" class="chip">${ico('externo', 'peq')} Explorador</a></p>` : ''}
@@ -3811,6 +3818,11 @@ function vApertura(v, id) {
         <small>${entrenables.length} ${entrenables.length === 1 ? 'línea' : 'líneas'}${hoyToca ? ` · ${hoyToca} ${hoyToca === 1 ? 'toca' : 'tocan'} hoy` : ''} · primero las que peor llevas</small></span>${ico('flecha', 'peq')}</a>` : ''}
     ${dificiles ? `<a class="tarjeta practicar" href="#/repaso?dificiles=1&ap=${a.id}">${ico('rayo')}<span><b>Mis jugadas difíciles</b>
         <small>${dificiles} ${dificiles === 1 ? 'jugada que sueles fallar' : 'jugadas que sueles fallar'} en esta apertura</small></span>${ico('flecha', 'peq')}</a>` : ''}
+    ${padre ? '' : `<h3 class="sec">Si el rival no entra en ella <small>${hijas.length || ''}</small></h3>
+    ${hijas.length ? `<div class="lista">${hijas.map(h => `<a class="fila-c" href="#/apertura/${h.id}"><span class="fila-txt"><b>${esc(h.nombre)}</b>
+      <small>${esc(h.rol === 'principal' ? 'Principal' : 'Secundaria')} · ${esc(RP.jugadasTexto(leerPgn(h.tronco) || { jugadas: [] }, verSan) || 'sin jugadas todavía')} · ${(h.lineas || []).length} ${(h.lineas || []).length === 1 ? 'línea' : 'líneas'}</small></span>${ico('flecha', 'peq')}</a>`).join('')}</div>`
+      : '<p class="nada peq">Lo que juegas cuando el rival responde otra cosa (por ejemplo, contra la Siciliana). Cada una tiene sus propias líneas y planes, y no cuenta en tu tope de aperturas.</p>'}
+    <a class="btn anadir-ej" href="#/editar-apertura/nueva?color=${color}&padre=${a.id}">${ico('mas')} Añadir ${color === 'white' ? 'respuesta a otra defensa' : 'respuesta a otra apertura'}</a>`}
     <h3 class="sec">Línea principal</h3>
     ${r.principal ? `<div class="lista">${filaLinea(r.principal)}</div>`
       : `<a class="btn anadir-ej" href="#/editar-linea/${a.id}?l=nueva&tipo=principal">${ico('mas')} Crear la línea principal</a>`}
@@ -4981,9 +4993,12 @@ function vResumenPartidas(v) {
 function vEditarApertura(v, id, q) {
   editando = true;
   const nueva = id === 'nueva';
-  const a = nueva ? { nombre: '', color: q.get('color') === 'black' ? 'black' : 'white', rol: 'principal', lineas: [], conceptos: [], partidas_modelo: [] } : D.obtener('repertorio', id);
+  const a = nueva ? { nombre: '', color: q.get('color') === 'black' ? 'black' : 'white', rol: 'principal', padre_id: D.obtener('repertorio', q.get('padre'))?.id || null, lineas: [], conceptos: [], partidas_modelo: [] } : D.obtener('repertorio', id);
   if (!a) return ir('#/repertorio');
-  if (nueva && aperturas().filter(x => x.color === a.color && x.rol === 'principal').length >= RP.MAX_ROL.principal) a.rol = 'secundaria';
+  if (nueva && !a.padre_id && RP.deArriba(aperturas()).filter(x => x.color === a.color && x.rol === 'principal').length >= RP.MAX_ROL.principal) a.rol = 'secundaria';
+  // De qué apertura puede colgar: solo de una de primer nivel del mismo color (no hay nietas)
+  const tieneHijas = !nueva && RP.hijasDe(aperturas(), a.id).length > 0;
+  const posiblesPadres = RP.deArriba(aperturas()).filter(x => x.id !== a.id);
   const campo = nueva ? null : q.get('campo');
   const paso = campo && RP.PASOS.find(p => (p.campo || p.clave) === campo);
   const mostrar = k => !campo || campo === k;
@@ -4992,7 +5007,8 @@ function vEditarApertura(v, id, q) {
   const todas = conceptos().sort((x, y) => x.titulo.localeCompare(y.titulo, 'es'));
   const marcadas = new Set(a.conceptos || []);
   let partidas = (a.partidas_modelo || []).map(p => ({ ...p }));
-  const volver = nueva ? '#/repertorio' : '#/apertura/' + id;
+  const volver = nueva ? (a.padre_id ? '#/apertura/' + a.padre_id : '#/repertorio') : '#/apertura/' + id;
+  const opcionesPadre = color => posiblesPadres.filter(x => x.color === color).map(x => `<option value="${x.id}" ${a.padre_id === x.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('');
   v.innerHTML = `
     <div class="cab-vista">
       <a href="${volver}" class="btn-ico" aria-label="Cancelar" id="volver">${ico('atras')}</a>
@@ -5003,9 +5019,11 @@ function vEditarApertura(v, id, q) {
       ${!campo ? `
         <label>Nombre <small>como tú la llamas</small><input name="nombre" required maxlength="80" value="${esc(a.nombre)}" placeholder="${a.color === 'white' ? 'Italiana, Londres, Gambito de dama…' : 'Caro-Kann, Siciliana Najdorf, Nimzoindia…'}"></label>
         <div class="dos">
-          <label>Color<select name="color"><option value="white" ${a.color === 'white' ? 'selected' : ''}>Con blancas</option><option value="black" ${a.color === 'black' ? 'selected' : ''}>Con negras</option></select></label>
+          <label>Color<select name="color" ${tieneHijas || a.padre_id ? 'disabled' : ''}><option value="white" ${a.color === 'white' ? 'selected' : ''}>Con blancas</option><option value="black" ${a.color === 'black' ? 'selected' : ''}>Con negras</option></select></label>
           <label>Papel<select name="rol"><option value="principal" ${a.rol === 'principal' ? 'selected' : ''}>Principal</option><option value="secundaria" ${a.rol === 'secundaria' ? 'selected' : ''}>Secundaria</option></select></label>
         </div>
+        ${tieneHijas ? `<p class="nota">De esta apertura cuelgan otras: es de primer nivel y su color no se cambia.</p>`
+          : `<label>Dentro de <small>si es lo que juegas cuando el rival no entra en otra de tus aperturas</small><select name="padre_id"><option value="">Ninguna: es una apertura propia</option>${opcionesPadre(a.color)}</select></label>`}
         ${nueva ? `<p class="nota">Después de guardar, la app te irá pidiendo cada parte: primero las jugadas que la definen y luego la línea principal, las respuestas del rival, los planes, las trampas…</p>` : `<label>Código ECO <small>opcional, lo ves en el explorador de Lichess</small><input name="eco" maxlength="8" value="${esc(a.eco || '')}" placeholder="B12"></label>`}` : ''}
       ${nueva ? '' : `
         ${area('ideas', 'Objetivos de la apertura', 4, 'Qué busco con ella…')}
@@ -5048,13 +5066,23 @@ function vEditarApertura(v, id, q) {
     v.querySelectorAll('.rel-lista .check').forEach(l => { l.hidden = t && !norm(l.textContent).includes(t); });
   });
   if (campo) f.querySelector(`[name="${campo}"]`)?.focus();
+  // Si cuelga de otra apertura, el color es el suyo; si no cuelga, se elige color y se ven sus posibles padres
+  const selColor = f.elements.color, selPadre = f.elements.padre_id;
+  selPadre?.addEventListener('change', () => { selColor.disabled = !!selPadre.value || tieneHijas; });
+  selColor?.addEventListener('change', () => { if (selPadre) selPadre.innerHTML = `<option value="">Ninguna: es una apertura propia</option>${opcionesPadre(selColor.value)}`; });
   protegerSalida(v);
   f.addEventListener('submit', async e => {
     e.preventDefault();
     const val = k => (f.elements[k] ? f.elements[k].value.trim() : undefined);
     if (!campo) {
       a.nombre = val('nombre');
-      a.color = val('color'); a.rol = val('rol');
+      a.rol = val('rol');
+      if (f.elements.padre_id) {
+        const p = D.obtener('repertorio', val('padre_id'));
+        a.padre_id = p && p.id !== a.id && !padreDe(p) ? p.id : null;
+        if (a.padre_id) a.color = p.color;   // lo que cuelga juega con el color de su apertura
+      }
+      if (!a.padre_id && !tieneHijas) a.color = val('color');
       if (!nueva) a.eco = val('eco') || null;
       if (!a.nombre) return alert('Escribe el nombre de la apertura.');
     }
@@ -5062,7 +5090,7 @@ function vEditarApertura(v, id, q) {
     if (v.querySelector('#partidas')) a.partidas_modelo = partidas.map(p => ({ titulo: (p.titulo || '').trim(), url: (p.url || '').trim() })).filter(p => p.titulo || p.url);
     if (v.querySelector('.rel-lista')) a.conceptos = [...v.querySelectorAll('.rel-lista input:checked')].map(i => i.value);
     if (f.elements.revisada) a.revisada = f.elements.revisada.checked;
-    if (nueva) a.orden = aperturas().filter(x => x.color === a.color).length;
+    if (nueva) a.orden = a.padre_id ? RP.hijasDe(aperturas(), a.padre_id).length + 1 : aperturas().filter(x => x.color === a.color).length;
     await D.guardar('repertorio', a);
     editando = false;
     if (nueva) { aviso('Apertura creada. Primer paso: juega las jugadas que la definen.'); return ir(`#/editar-linea/${a.id}?tronco=1`); }
@@ -5070,7 +5098,9 @@ function vEditarApertura(v, id, q) {
     ir('#/apertura/' + a.id);
   });
   v.querySelector('#borrar-ap')?.addEventListener('click', async () => {
-    if (!confirm(`¿Borrar «${a.nombre}» con todas sus líneas?`)) return;
+    const hijas = RP.hijasDe(aperturas(), a.id);
+    if (!confirm(`¿Borrar «${a.nombre}» con todas sus líneas?${hijas.length ? `\n\nLas que cuelgan de ella (${hijas.map(h => h.nombre).join(', ')}) no se borran: pasan a ser aperturas propias.` : ''}`)) return;
+    for (const h of hijas) { h.padre_id = null; await D.guardar('repertorio', h); }
     await D.borrar('repertorio', a.id);
     editando = false;
     aviso('Apertura borrada');

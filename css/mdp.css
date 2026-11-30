@@ -876,6 +876,10 @@ textarea.soltar { outline: 2px dashed var(--acento); outline-offset: 2px; }
   :root[data-tema="auto"] .fila-ap.bando-black { border-left-color: #000; box-shadow: inset 1px 0 0 #6d6355, var(--sombra); }
   :root[data-tema="auto"] .bando-black .pieza-ap { background: #050404; border-color: #6d6355; }
 }
+/* Lo que cuelga de una apertura (Contra la Siciliana dentro de tu Española) · v5.13 */
+.fila-ap.hija { margin-left: 22px; padding-top: 10px; padding-bottom: 10px; }
+.fila-ap.hija .pieza-ap { width: 34px; height: 34px; font-size: 22px; }
+.cuelga { display: inline-flex; align-items: center; gap: 4px; font-size: 13.5px; color: var(--suave); margin-top: 6px; }
 .pieza-ap { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
   font-size: 30px; line-height: 1; align-self: flex-start; margin-top: 2px; }
 .bando-white .pieza-ap { background: #f6eedf; color: #2a241d; border: 1px solid #ddd0b8; }

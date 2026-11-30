@@ -8,6 +8,14 @@
 
 export const MAX_POR_COLOR = 5;                         // por color: 3 principales y 2 secundarias
 export const MAX_ROL = { principal: 3, secundaria: 2 };
+// Una apertura puede colgar de otra (padre_id): «Contra la Siciliana» cuelga de tu Española,
+// porque es lo que juegas con tu 1.e4 si el rival no entra en ella. Los topes de arriba
+// solo cuentan las aperturas de primer nivel; las que cuelgan de otra no cuentan.
+export function deArriba(lista) {
+  const ids = new Set(lista.map(a => a.id));
+  return lista.filter(a => !a.padre_id || a.padre_id === a.id || !ids.has(a.padre_id));
+}
+export const hijasDe = (lista, id) => lista.filter(a => a.padre_id === id && a.id !== id);
 // Profundidad recomendada (en jugadas). Es un aviso: si te pasas, se entrena hasta aquí.
 export const LIMITE_JUGADAS = { principal: 15, secundaria: 10 };
 export const limitePlies = a => (LIMITE_JUGADAS[a.rol] || LIMITE_JUGADAS.principal) * 2;
@@ -100,7 +108,8 @@ export function cobertura(aperturas, leer, ver = s => s) {
     }
     if (!contra.has('c4') && !contra.has('Nf3')) avisos.black.push({ tipo: 'medio', texto: `Más adelante, prepara algo contra 1.c4 y 1.${ver('Nf3')} (a menudo basta con un sistema que sirva para las dos).` });
   }
-  for (const [c, lista] of [['white', blancas], ['black', negras]]) {
+  for (const [c, todasColor] of [['white', blancas], ['black', negras]]) {
+    const lista = deArriba(todasColor);
     const n = rol => lista.filter(a => a.rol === rol).length;
     if (lista.length > MAX_POR_COLOR) avisos[c].push({ tipo: 'medio', texto: `Tienes ${lista.length} con ${c === 'white' ? 'blancas' : 'negras'}. Mejor pocas y bien trabajadas: hasta ${MAX_POR_COLOR}.` });
     else if (n('principal') > MAX_ROL.principal) avisos[c].push({ tipo: 'medio', texto: `Tienes ${n('principal')} principales: mejor ${MAX_ROL.principal} principales y el resto como secundarias.` });
@@ -122,7 +131,7 @@ const MIN_SECUNDARIA = 12;  // hasta la jugada 6–7
 export const PASOS = [
   {
     clave: 'tronco', titulo: 'Las jugadas que la definen',
-    ayuda: 'Juega en el tablero las jugadas que tienen que aparecer para que estés en tu apertura. Por ejemplo: 1.e4 c6 es la Caro-Kann; en la Italiana, 1.e4 e5, los dos caballos fuera y el alfil a c4. Desde aquí empezarán todas tus líneas.',
+    ayuda: 'Juega en el tablero las jugadas que tienen que aparecer para que estés en tu apertura. Por ejemplo: 1.e4 c6 es la Caro-Kann; en la Italiana, 1.e4 e5, los dos caballos fuera y el alfil a c4. Si es un sistema que juegas contra todo (el Londres), basta tu primera jugada. Desde aquí empezarán todas tus líneas.',
     ir: a => `#/editar-linea/${a.id}?tronco=1`,
   },
   {
@@ -183,7 +192,10 @@ export function analizar(a, leer, ver = s => s) {
   const trampas = lineas.filter(l => l.tipo === 'trampa');
   const r = {};
   const nT = sanes(tronco).length;
-  r.tronco = nT >= 2 ? ['hecho', jugadasTexto(tronco, ver)] : nT ? ['medio', 'Añade la respuesta del rival'] : ['falta', 'Sin jugadas'];
+  // Un sistema (Londres: 1.d4 y luego 2.Af4 conteste lo que conteste) se define con tu primera jugada:
+  // vale una sola jugada si sus líneas ya cubren al menos dos respuestas distintas del rival.
+  const respuestas = new Set(lineas.map(l => sanes(l.ej)[1]).filter(Boolean));
+  r.tronco = nT >= 2 || (nT === 1 && respuestas.size >= 2) ? ['hecho', jugadasTexto(tronco, ver)] : nT ? ['medio', 'Añade la respuesta del rival'] : ['falta', 'Sin jugadas'];
   r.ideas = [texto(a.ideas, 80), largo(a.ideas) ? (largo(a.ideas) < 80 ? 'Un poco corto: ¿qué buscas exactamente?' : 'Escritos') : 'Sin escribir'];
   if (!principal) r.principal = ['falta', 'Sin línea principal'];
   else {
