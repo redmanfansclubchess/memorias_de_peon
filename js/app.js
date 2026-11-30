@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '5.14.0 (Inicio, Entrenar y Mi progreso renovados; dominio de las fichas por porcentaje)';
+export const VERSION = '5.15.0 (Ciclo Woodpecker configurable: bloque por temas, un tema, aperturas por tandas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -2557,7 +2557,7 @@ const AYUDAS = {
   partida: ['Revisar una partida', 'Sigue el **siguiente paso** de arriba. Para marcar un momento clave, ve a la jugada con las flechas del tablero y pulsa **«Marcar tu jugada»**: siempre marca una jugada tuya (si lo último que ves es la del rival, marca la tuya de después), que es lo que luego practicas. En «Tu repertorio» ves si alguien se salió de lo preparado.'],
   momento: ['Un momento clave', 'Elige si fue error, buena jugada, duda o momento clave. Si fue un error, **juega en el tablero la jugada buena** y marca «Usar como ejercicio»: entrará en tu repaso. Enlázalo con su ficha o mándalo como pregunta al maestro.'],
   entrenar: ['Entrenar', 'El **repaso inteligente**, como Anki: tus fichas trabajadas, tus ejercicios, las líneas del repertorio y los errores de tus partidas. Además, Mi progreso, las Técnicas esenciales y los entrenamientos de Lichess.'],
-  woodpecker: ['Ciclo Woodpecker', 'Método de entrenamiento táctico: repites **el mismo bloque de ejercicios** varias veces y en cada vuelta intentas tardar menos. El reloj solo corre mientras resuelves. Es práctica: tus tarjetas siguen su calendario de repaso.'],
+  woodpecker: ['Ciclo Woodpecker', 'Método de entrenamiento táctico: repites **el mismo bloque de ejercicios** varias veces y en cada vuelta intentas tardar menos. Elige qué entrenar: **un bloque** (1, 2 o 3 ejercicios de cada tema), **un tema** entero, **una apertura** (al azar, las que más fallas, las que no has entrenado, por tandas o elegidas por ti) o **tus partidas**. «Por tandas» recorre la apertura por partes: cada ciclo nuevo coge las líneas siguientes. El reloj solo corre mientras resuelves. Es práctica: tus tarjetas siguen su calendario de repaso.'],
   progreso: ['Mi progreso', 'Tus cifras, el calendario (cuanto más oscuro, más ejercicios ese día; toca un día para ver el número) y tus fichas por estado. Cada ficha lleva una **barra con sus ejercicios**: verde, dominados; verde claro, en camino; rojo, fallados; beige, sin hacer. **La domino**: el 75 % de lo hecho, dominado, y hechos al menos 2 de cada 3. **Fallo**: fallas la mitad o más de lo hecho. Lo que no has hecho nunca cuenta como fallo.'],
   clases: ['Diario de clases', 'Con **+** apuntas la clase de hoy: lo que visteis y los deberes. Las fichas que crees ese día quedan unidas a ella. «Preguntas» guarda tus dudas para el maestro.'],
   preguntas: ['Preguntas para el maestro', 'Apunta las dudas cuando te surjan, con la posición si hace falta. Cuando te responda, escribe la respuesta y **conviértela en ficha**.'],
@@ -2902,20 +2902,34 @@ const wpDatos = () => ajustes().woodpecker || {};
 const wpCiclo = () => wpDatos().ciclo || null;
 const reloj = seg => { seg = Math.round(seg || 0); const h = Math.floor(seg / 3600), m = Math.floor(seg / 60) % 60, s = seg % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
 const pctWp = x => (x && x.total ? Math.round((x.bien + x.regular) / x.total * 100) : null);
-// Ejercicios en el tablero (ejemplos de tus fichas y momentos de partidas), agrupados por bloque
-function ejerciciosWoodpecker() {
-  const grupos = new Map();
+// Lo que se puede entrenar en un ciclo: los ejercicios de tus fichas (por bloque y tema),
+// los momentos de tus partidas y las líneas de tus aperturas
+function materialWoodpecker() {
+  const bloques = new Map(), temas = new Map(), momentos = [];
   for (const t of tarjetas()) {
-    if (t.tipo !== 'ejemplo' && t.tipo !== 'momento') continue;
-    if (t.tipo === 'momento' ? !momentoDeTarjeta(t) : !fichaDeTarjeta(t) || !D.obtener('ejemplos', t.ref_id)) continue;
-    const c = fichaDeTarjeta(t), b = c && bloqueRaiz(c.bloque_id);
-    const k = b ? b.id : t.tipo === 'momento' ? 'partidas' : 'bandeja';
-    const nombre = b ? b.nombre : t.tipo === 'momento' ? 'Mis partidas' : 'Bandeja';
-    if (!grupos.has(k)) grupos.set(k, { k, nombre, ids: [] });
-    grupos.get(k).ids.push(t.id);
+    if (t.tipo === 'momento') { if (momentoDeTarjeta(t)) momentos.push(t.id); continue; }
+    if (t.tipo !== 'ejemplo' || !D.obtener('ejemplos', t.ref_id)) continue;
+    const c = fichaDeTarjeta(t);
+    if (!c) continue;
+    if (!temas.has(c.id)) {
+      const b = bloqueRaiz(c.bloque_id), kb = b ? b.id : 'bandeja';
+      if (!bloques.has(kb)) bloques.set(kb, { k: kb, nombre: b ? b.nombre : 'Bandeja', temas: [] });
+      const tema = { k: c.id, nombre: c.titulo, bloque: kb, ids: [] };
+      temas.set(c.id, tema); bloques.get(kb).temas.push(tema);
+    }
+    temas.get(c.id).ids.push(t.id);
   }
-  return [...grupos.values()].sort((a, b) => b.ids.length - a.ids.length);
+  for (const b of bloques.values()) b.temas.sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'));
+  const aps = aperturas().map(a => {
+    const porLinea = new Map(tarjetasDeApertura(a).map(t => [t.ref_id, t]));
+    return { a, lineas: (a.lineas || []).filter(l => porLinea.has(l.id)).map(l => ({ l, t: porLinea.get(l.id) })) };
+  }).filter(x => x.lineas.length);
+  return { bloques: [...bloques.values()].sort((x, y) => y.temas.length - x.temas.length), temas, momentos, aps };
 }
+const barajado = l => { l = [...l]; for (let k = l.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [l[k], l[j]] = [l[j], l[k]]; } return l; };
+const wpUnidad = (c, n = c.ids.length) => (c.tipo === 'apertura' ? (n === 1 ? 'línea' : 'líneas') : (n === 1 ? 'ejercicio' : 'ejercicios'));
+// Líneas de una apertura ya recorridas en ciclos «por tandas»
+const wpRecorridas = a => new Set((wpDatos().recorridos || {})[a.id] || []);
 function tarjetaWoodpecker() {
   const c = wpCiclo();
   if (!c) return `<a class="tarjeta practicar wp" href="#/woodpecker">${ico('rayo')}<span><b>Ciclo Woodpecker</b><small>El mismo bloque de ejercicios, vuelta tras vuelta, cada vez más rápido. No cambia tu repaso.</small></span>${ico('flecha', 'peq')}</a>`;
@@ -2923,28 +2937,94 @@ function tarjetaWoodpecker() {
   return `<div class="tarjeta wp">
       <span class="etq">Ciclo Woodpecker · ${esc(c.nombre)}</span>
       <b>${cur ? `Vuelta ${cur.n}: ${cur.hechas.length} de ${c.ids.length}` : `Vuelta ${c.vueltas.length + 1} por empezar`}</b>
-      <small>${c.ids.length} ejercicios${ult ? ` · Vuelta ${ult.n}: ${reloj(ult.seg)}, ${pctWp(ult)} % de aciertos` : ''}${cur ? ` · llevas ${reloj(cur.seg)}` : ''}</small>
+      <small>${c.ids.length} ${wpUnidad(c)}${ult ? ` · Vuelta ${ult.n}: ${reloj(ult.seg)}, ${pctWp(ult)} % de aciertos` : ''}${cur ? ` · llevas ${reloj(cur.seg)}` : ''}</small>
       <div class="fila-btn"><a class="btn primario" href="#/repaso?wp=1">${cur ? 'Seguir la vuelta' : 'Empezar la vuelta'}</a><a class="btn" href="#/woodpecker">Ver el ciclo</a></div>
     </div>`;
 }
+const WP_CUALES = [
+  ['azar', 'Al azar', 'Las que toquen'],
+  ['fallo', 'Las que más fallo', 'Primero las de más fallos'],
+  ['nuevas', 'Sin entrenar', 'Las que aún no has hecho'],
+  ['tandas', 'Por tandas', 'Recorre la apertura por partes'],
+  ['elegir', 'Elegirlas yo', 'Marca las que quieras'],
+];
 function vWoodpecker(v) {
-  const c = wpCiclo(), grupos = ejerciciosWoodpecker();
-  const total = grupos.reduce((s, g) => s + g.ids.length, 0);
+  const c = wpCiclo(), M = materialWoodpecker();
+  const hay = M.temas.size || M.momentos.length || M.aps.length;
+  // Lo que vas eligiendo en el formulario (se repinta solo esa parte)
+  const f = { modo: M.temas.size ? 'bloque' : M.aps.length ? 'apertura' : 'partidas', bloque: '*', fuera: new Set(), porTema: 2,
+    tema: [...M.temas.keys()][0], ap: M.aps[0]?.a.id, cuantas: 5, cuales: 'azar', elegidas: new Set() };
+  const temasDeBloque = () => f.bloque === '*' ? [...M.temas.values()] : M.bloques.find(b => b.k === f.bloque)?.temas || [];
+  const apSel = () => M.aps.find(x => x.a.id === f.ap);
+  // El ciclo que saldría con lo elegido: { nombre, ids, tipo, recorrer }
+  function propuesta() {
+    if (f.modo === 'bloque') {
+      const temas = temasDeBloque().filter(t => !f.fuera.has(t.k));
+      const nom = f.bloque === '*' ? 'Todos los bloques' : M.bloques.find(b => b.k === f.bloque)?.nombre;
+      return { tipo: 'bloque', nombre: `${nom} · ${f.porTema} por tema`, ids: barajado(temas.flatMap(t => barajado(t.ids).slice(0, f.porTema))), temas: temas.length };
+    }
+    if (f.modo === 'tema') { const t = M.temas.get(f.tema); return t ? { tipo: 'tema', nombre: t.nombre, ids: barajado(t.ids) } : null; }
+    if (f.modo === 'partidas') return { tipo: 'partidas', nombre: 'Mis partidas', ids: barajado(M.momentos) };
+    const x = apSel(); if (!x) return null;
+    const n = f.cuantas || x.lineas.length, ls = x.lineas;
+    let elegidas;
+    if (f.cuales === 'elegir') elegidas = ls.filter(y => f.elegidas.has(y.l.id));
+    else if (f.cuales === 'fallo') elegidas = ls.filter(y => y.t.fallos).sort((p, q) => q.t.fallos - p.t.fallos || (q.t.fallos / (q.t.aciertos + q.t.fallos)) - (p.t.fallos / (p.t.aciertos + p.t.fallos))).slice(0, n);
+    else if (f.cuales === 'nuevas') elegidas = barajado(ls.filter(y => !y.t.ultimo_resultado)).slice(0, n);
+    else if (f.cuales === 'tandas') { const hechas = wpRecorridas(x.a); elegidas = ls.filter(y => !hechas.has(y.t.id)).slice(0, n); }
+    else elegidas = barajado(ls).slice(0, n);
+    const ordenFijo = f.cuales === 'tandas' || f.cuales === 'elegir';
+    const ids = (ordenFijo ? elegidas : barajado(elegidas)).map(y => y.t.id);
+    const tanda = f.cuales === 'tandas' && n < ls.length ? ` · tanda ${Math.floor(wpRecorridas(x.a).size / n) + 1} de ${Math.ceil(ls.length / n)}` : '';
+    const etq = { azar: 'al azar', fallo: 'las que más fallo', nuevas: 'sin entrenar', tandas: 'por tandas', elegir: 'elegidas' }[f.cuales];
+    return { tipo: 'apertura', nombre: `${x.a.nombre} · ${ids.length} ${etq}${tanda}`, ids, recorrer: f.cuales === 'tandas' ? x.a.id : null };
+  }
+  const seg = (nombre, val, ops) => `<div class="segmento" data-campo="${nombre}">${ops.map(([k, t]) => `<button type="button" data-v="${k}" class="${String(val) === String(k) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  function pintarForm() {
+    const caja = v.querySelector('#wp-config');
+    if (!caja) return;
+    let cuerpo = '';
+    if (f.modo === 'bloque') {
+      const temas = temasDeBloque();
+      cuerpo = `
+        <label>Bloque<select data-campo="bloque"><option value="*">Todos los bloques (${M.temas.size} temas)</option>${M.bloques.map(b => `<option value="${esc(b.k)}"${f.bloque === b.k ? ' selected' : ''}>${esc(b.nombre)} (${b.temas.length} ${b.temas.length === 1 ? 'tema' : 'temas'})</option>`).join('')}</select></label>
+        <div class="wp-etq">Temas <small>toca para quitar o poner</small></div>
+        <div class="wp-temas">${temas.map(t => `<button type="button" class="wp-tema${f.fuera.has(t.k) ? '' : ' on'}" data-tema="${esc(t.k)}">${esc(t.nombre)} <small>${t.ids.length}</small></button>`).join('')}</div>
+        <div class="wp-etq">Ejercicios por tema</div>${seg('porTema', f.porTema, [[1, '1 de cada'], [2, '2'], [3, '3']])}`;
+    } else if (f.modo === 'tema') {
+      cuerpo = `<label>Tema<select data-campo="tema">${M.bloques.map(b => `<optgroup label="${esc(b.nombre)}">${b.temas.map(t => `<option value="${esc(t.k)}"${f.tema === t.k ? ' selected' : ''}>${esc(t.nombre)} (${t.ids.length})</option>`).join('')}</optgroup>`).join('')}</select></label>
+        <p class="nota">Entran todos sus ejercicios.</p>`;
+    } else if (f.modo === 'partidas') {
+      cuerpo = `<p class="nota">Los momentos críticos de tus partidas: ${M.momentos.length}.</p>`;
+    } else {
+      const x = apSel(), total = x?.lineas.length || 0, hechas = x ? [...wpRecorridas(x.a)].filter(id => x.lineas.some(y => y.t.id === id)).length : 0;
+      cuerpo = `
+        <label>Apertura<select data-campo="ap">${M.aps.map(y => `<option value="${y.a.id}"${f.ap === y.a.id ? ' selected' : ''}>${esc(y.a.nombre)} (${y.lineas.length} líneas)</option>`).join('')}</select></label>
+        <div class="wp-etq">Cuáles</div>
+        <div class="wp-cuales">${WP_CUALES.map(([k, t, sub]) => `<button type="button" class="wp-cual${f.cuales === k ? ' on' : ''}" data-cual="${k}"><b>${t}</b><small>${sub}</small></button>`).join('')}</div>
+        ${f.cuales === 'elegir' ? `<div class="wp-lineas">${x.lineas.map(y => `<label class="wp-linea"><input type="checkbox" data-linea="${y.l.id}"${f.elegidas.has(y.l.id) ? ' checked' : ''}><span><b>${esc(y.l.nombre || tipoLinea(x.a, y.l))}</b><small>${esc(tipoLinea(x.a, y.l))}${y.t.fallos ? ` · ${y.t.fallos} ${y.t.fallos === 1 ? 'fallo' : 'fallos'}` : ''}${!y.t.ultimo_resultado ? ' · sin entrenar' : ''}</small></span></label>`).join('')}</div>`
+        : `<div class="wp-etq">Cuántas</div>${seg('cuantas', f.cuantas, [[5, '5'], [10, '10'], [15, '15'], [0, `Todas (${total})`]])}`}
+        ${f.cuales === 'tandas' ? `<div class="wp-recorrido"><span class="mp-barra"><i style="width:${total ? hechas / total * 100 : 0}%"></i></span><small>${hechas} de ${total} líneas recorridas${hechas && hechas >= total ? ' · ¡completa! El próximo ciclo vuelve a empezar' : ''}</small>${hechas ? '<button type="button" class="enlace" id="wp-reiniciar">Empezar de cero</button>' : ''}</div>` : ''}`;
+    }
+    const p = propuesta(), n = p?.ids.length || 0;
+    caja.innerHTML = `${cuerpo}
+      <div class="wp-resumen"><b>${n} ${p ? wpUnidad(p, n) : 'ejercicios'}</b><span>${p ? esc(p.nombre) : ''}${p?.temas ? ` · ${p.temas} temas` : ''}</span></div>
+      <p class="nota">Se eligen una vez y ya no cambian: cada vuelta son los mismos, en el mismo orden.</p>
+      <button class="btn primario"${n ? '' : ' disabled'}>${c ? 'Empezar un ciclo nuevo' : 'Preparar el ciclo'}</button>`;
+  }
+  const modos = [['bloque', 'Un bloque', M.temas.size], ['tema', 'Un tema', M.temas.size], ['apertura', 'Una apertura', M.aps.length], ['partidas', 'Mis partidas', M.momentos.length]].filter(m => m[2]);
   const formNuevo = `
     <form id="wp-nuevo" class="form tarjeta">
-      <label>Bloque de ejercicios
-        <select name="grupo">${total ? `<option value="*">Todos mis ejercicios (${total})</option>` : ''}${grupos.map(g => `<option value="${esc(g.k)}">${esc(g.nombre)} (${g.ids.length})</option>`).join('')}</select></label>
-      <label>Cuántos
-        <select name="max"><option value="0">Todos los del bloque</option><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option><option value="50">50</option></select></label>
-      <p class="nota">Se eligen al azar una vez y ya no cambian: cada vuelta son los mismos, en el mismo orden.</p>
-      <button class="btn primario"${total ? '' : ' disabled'}>${c ? 'Empezar un ciclo nuevo' : 'Preparar el ciclo'}</button>
+      <div class="wp-etq">¿Qué quieres entrenar?</div>
+      <div class="wp-modos">${modos.map(([k, t]) => `<button type="button" data-modo="${k}" class="${f.modo === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div id="wp-config"></div>
     </form>`;
   v.innerHTML = `
     <div class="cab-vista"><a href="#/inicio" class="btn-ico">${ico('atras')}</a><h1>Ciclo Woodpecker</h1></div>
     <p class="intro">Haces <b>el mismo bloque de ejercicios</b> varias veces. La primera vuelta, despacio; en cada vuelta siguiente intenta tardar menos sin fallar más. Los patrones se vuelven automáticos. Es práctica: <b>no cambia el calendario</b> de tus tarjetas.</p>
-    ${!total ? '<p class="nada">Aún no tienes ejercicios en el tablero. Márcalos en tus ejemplos («Usar como ejercicio de repaso») o en los momentos críticos de tus partidas.</p>' : ''}
+    ${!hay ? '<p class="nada">Aún no tienes ejercicios en el tablero. Márcalos en tus ejemplos («Usar como ejercicio de repaso»), en los momentos críticos de tus partidas o crea líneas en tus aperturas.</p>' : ''}
     ${c ? `
-      <h3 class="sec">${esc(c.nombre)} <small>${c.ids.length} ejercicios · desde el ${fechaLarga(c.creado)}</small></h3>
+      <h3 class="sec">${esc(c.nombre)} <small>${c.ids.length} ${wpUnidad(c)} · desde el ${fechaLarga(c.creado)}</small></h3>
       <div class="tarjeta tabla-prog"><table><thead><tr><th>Vuelta</th><th>Tiempo</th><th>Aciertos</th><th>A la primera</th><th>Terminada</th></tr></thead><tbody>
         ${c.vueltas.map((x, k) => { const ant = c.vueltas[k - 1]; const dif = ant ? Math.round((x.seg - ant.seg) / ant.seg * 100) : null;
           return `<tr><th>${x.n}</th><td>${reloj(x.seg)}${dif !== null ? ` <small class="${dif <= 0 ? 'ok' : 'ko'}">${dif > 0 ? '+' : ''}${dif} %</small>` : ''}</td><td>${pctWp(x)} %</td><td>${x.bien}</td><td>${fechaLarga(x.fin)}</td></tr>`; }).join('')}
@@ -2952,29 +3032,55 @@ function vWoodpecker(v) {
         ${!c.vueltas.length && !c.curso ? '<tr><td colspan="5">Aún no has hecho ninguna vuelta.</td></tr>' : ''}
       </tbody></table></div>
       <div class="fila-btn"><a class="btn primario" href="#/repaso?wp=1">${c.curso ? 'Seguir la vuelta ' + c.curso.n : 'Empezar la vuelta ' + (c.vueltas.length + 1)}</a>
-        <button class="btn" id="wp-cerrar">Terminar este ciclo</button></div>
+        <button class="btn" id="wp-cerrar">${c.vueltas.length ? 'Terminar este ciclo' : 'Descartar este ciclo'}</button></div>
       <p class="nota">El reloj solo corre mientras resuelves con la app abierta. Puedes dejar una vuelta a medias y seguir otro día.</p>
       <details class="tarjeta"><summary>Empezar otro ciclo</summary>${formNuevo}</details>`
-    : formNuevo}
-    ${(wpDatos().anteriores || []).length ? `<h3 class="sec">Ciclos anteriores</h3><div class="lista">${wpDatos().anteriores.slice().reverse().map(a => `<div class="fila-c"><span class="fila-txt"><b>${esc(a.nombre)}</b><small>${a.ids.length} ejercicios · ${a.vueltas.length} ${a.vueltas.length === 1 ? 'vuelta' : 'vueltas'}${a.vueltas.length ? ` · de ${reloj(a.vueltas[0].seg)} a ${reloj(a.vueltas.at(-1).seg)}` : ''}</small></span></div>`).join('')}</div>` : ''}`;
-  const archivar = () => { const d = wpDatos(); return d.ciclo ? [...(d.anteriores || []), { ...d.ciclo, curso: null }].slice(-10) : d.anteriores || []; };
-  v.querySelector('#wp-nuevo')?.addEventListener('submit', async e => {
+    : hay ? formNuevo : ''}
+    ${(wpDatos().anteriores || []).length ? `<h3 class="sec">Ciclos anteriores</h3><div class="lista">${wpDatos().anteriores.map((a, k) => ({ a, k })).reverse().map(({ a, k }) => `<div class="fila-c"><span class="fila-txt"><b>${esc(a.nombre)}</b><small>${a.ids.length} ${wpUnidad(a)} · ${a.vueltas.length} ${a.vueltas.length === 1 ? 'vuelta' : 'vueltas'}${a.vueltas.length ? ` · de ${reloj(a.vueltas[0].seg)} a ${reloj(a.vueltas.at(-1).seg)}` : ''}</small></span><button class="btn-ico" data-borrar-ciclo="${k}" title="Borrar este ciclo" aria-label="Borrar este ciclo">${ico('borrar')}</button></div>`).join('')}</div>` : ''}`;
+  pintarForm();
+  // Un ciclo sin ninguna vuelta hecha no se guarda en «Ciclos anteriores»
+  const archivar = () => { const d = wpDatos(), ac = d.ciclo; return ac && (ac.vueltas.length || ac.curso?.hechas.length) ? [...(d.anteriores || []), { ...ac, curso: null }].slice(-10) : d.anteriores || []; };
+  const form = v.querySelector('#wp-nuevo');
+  form?.addEventListener('click', e => {
+    const b = e.target.closest('button[type=button]');
+    if (!b) return;
+    if (b.dataset.modo) { f.modo = b.dataset.modo; form.querySelectorAll('.wp-modos button').forEach(x => x.classList.toggle('on', x === b)); }
+    else if (b.dataset.tema) f.fuera.has(b.dataset.tema) ? f.fuera.delete(b.dataset.tema) : f.fuera.add(b.dataset.tema);
+    else if (b.dataset.cual) f.cuales = b.dataset.cual;
+    else if (b.dataset.v !== undefined) f[b.parentElement.dataset.campo] = +b.dataset.v;
+    else if (b.id === 'wp-reiniciar') {
+      if (!confirm('¿Empezar de cero el recorrido de esta apertura?')) return;
+      const d = wpDatos(); guardarAjustes({ woodpecker: { ...d, recorridos: { ...(d.recorridos || {}), [f.ap]: [] } } }).then(pintarForm);
+      return;
+    } else return;
+    pintarForm();
+  });
+  form?.addEventListener('change', e => {
+    const el = e.target;
+    if (el.dataset.linea) { el.checked ? f.elegidas.add(el.dataset.linea) : f.elegidas.delete(el.dataset.linea); }
+    else if (el.dataset.campo) { f[el.dataset.campo] = el.value; if (el.dataset.campo === 'bloque') f.fuera.clear(); if (el.dataset.campo === 'ap') f.elegidas.clear(); }
+    pintarForm();
+  });
+  form?.addEventListener('submit', async e => {
     e.preventDefault();
-    const fd = new FormData(e.target), k = fd.get('grupo'), max = +fd.get('max');
-    const g = k === '*' ? { nombre: 'Todos mis ejercicios', ids: grupos.flatMap(x => x.ids) } : grupos.find(x => x.k === k);
-    if (!g) return;
-    if (c && !confirm('¿Terminar el ciclo actual y empezar otro? El actual queda en «Ciclos anteriores».')) return;
-    let ids = [...g.ids];
-    for (let k = ids.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [ids[k], ids[j]] = [ids[j], ids[k]]; }
-    if (max) ids = ids.slice(0, max);
-    await guardarAjustes({ woodpecker: { anteriores: archivar(), ciclo: { nombre: g.nombre, ids, creado: R.hoyISO(), vueltas: [], curso: null } } });
+    const p = propuesta();
+    if (!p || !p.ids.length) return;
+    if (c && (c.vueltas.length || c.curso) && !confirm('¿Terminar el ciclo actual y empezar otro? El actual queda en «Ciclos anteriores».')) return;
+    await guardarAjustes({ woodpecker: { ...wpDatos(), anteriores: archivar(), ciclo: { nombre: p.nombre, tipo: p.tipo, recorrer: p.recorrer || null, ids: p.ids, creado: R.hoyISO(), vueltas: [], curso: null } } });
     pintar(true);
   });
   v.querySelector('#wp-cerrar')?.addEventListener('click', async () => {
-    if (!confirm('¿Terminar este ciclo? Queda guardado en «Ciclos anteriores».')) return;
-    await guardarAjustes({ woodpecker: { anteriores: archivar(), ciclo: null } });
+    const vacio = !c.vueltas.length && !c.curso?.hechas.length;
+    if (!confirm(vacio ? '¿Descartar este ciclo? No has hecho ninguna vuelta, así que no se guarda.' : '¿Terminar este ciclo? Queda guardado en «Ciclos anteriores».')) return;
+    await guardarAjustes({ woodpecker: { ...wpDatos(), anteriores: archivar(), ciclo: null } });
     pintar(true);
   });
+  v.querySelectorAll('[data-borrar-ciclo]').forEach(b => b.addEventListener('click', async () => {
+    const d = wpDatos(), k = +b.dataset.borrarCiclo, a = d.anteriores[k];
+    if (!a || !confirm(`¿Borrar el ciclo «${a.nombre}»? No se puede deshacer.`)) return;
+    await guardarAjustes({ woodpecker: { ...d, anteriores: d.anteriores.filter((_, i) => i !== k) } });
+    pintar(true);
+  }));
 }
 // Una respuesta dentro de la vuelta (y el día cuenta en tu calendario de estudio)
 async function anotarWoodpecker(id, res, seg) {
@@ -2987,6 +3093,10 @@ async function anotarWoodpecker(id, res, seg) {
   if (c.ids.every(x => cur.hechas.includes(x) || !D.obtener('tarjetas', x))) {
     cerrada = { n: cur.n, fin: R.hoyISO(), seg: cur.seg, bien: cur.bien, regular: cur.regular, mal: cur.mal, total: cur.hechas.length };
     c.vueltas = [...c.vueltas, cerrada]; c.curso = null;
+    if (c.recorrer && cerrada.n === 1) {   // «por tandas»: estas líneas ya están recorridas
+      const prev = (d.recorridos || {})[c.recorrer] || [];
+      d.recorridos = { ...(d.recorridos || {}), [c.recorrer]: [...new Set([...prev, ...c.ids])] };
+    }
   } else c.curso = cur;
   const dias = { ...(ajustes().estudioExtra || {}) }, hoy = R.hoyISO();
   dias[hoy] = (dias[hoy] || 0) + 1;

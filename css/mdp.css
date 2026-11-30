@@ -1146,3 +1146,39 @@ main:has(.rep-tarjeta.con-columna) { padding-bottom: calc(var(--barra) + env(saf
   .mp-graf, .mp-sem { grid-column: auto; }
   .mp-k b { font-size: 30px; }
 }
+
+/* ---------- 5.15.0: configurar un ciclo Woodpecker ---------- */
+#wp-nuevo { display: flex; flex-direction: column; gap: 12px; }
+.wp-etq { font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--suave); margin-top: 4px; }
+.wp-etq small { text-transform: none; letter-spacing: 0; font-weight: 500; margin-left: 6px; }
+.wp-modos { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.wp-modos button, .wp-cual { border: 1px solid var(--linea); background: var(--papel); border-radius: 12px; padding: 11px 10px;
+  font: inherit; font-weight: 650; color: var(--texto); cursor: pointer; transition: border-color .15s, background .15s; }
+.wp-modos button.on, .wp-cual.on { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 10%, var(--papel));
+  color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+#wp-config { display: flex; flex-direction: column; gap: 10px; }
+.wp-temas { display: flex; flex-wrap: wrap; gap: 6px; }
+.wp-tema { border: 1px dashed var(--linea); background: none; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 14px;
+  color: var(--suave); cursor: pointer; text-decoration: line-through; }
+.wp-tema.on { border: 1px solid color-mix(in srgb, var(--bien) 55%, var(--linea)); background: color-mix(in srgb, var(--bien) 10%, var(--papel));
+  color: var(--texto); text-decoration: none; }
+.wp-tema small { color: var(--suave); margin-left: 3px; }
+.wp-cuales { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.wp-cual { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; }
+.wp-cual small { font-weight: 500; font-size: 12px; color: var(--suave); }
+.wp-lineas { display: flex; flex-direction: column; max-height: 340px; overflow: auto; border: 1px solid var(--linea); border-radius: 12px; }
+.wp-linea { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-top: 1px solid var(--linea); cursor: pointer; margin: 0; }
+.wp-linea:first-child { border-top: 0; }
+.wp-linea input { width: 18px; height: 18px; accent-color: var(--acento); flex: none; }
+.wp-linea span { display: flex; flex-direction: column; } .wp-linea b { font-weight: 600; } .wp-linea small { color: var(--suave); font-size: 12px; }
+.wp-recorrido { display: flex; flex-direction: column; gap: 4px; }
+.wp-recorrido .mp-barra { margin-top: 0; }
+.wp-recorrido small { color: var(--suave); font-size: 12.5px; }
+.wp-recorrido .enlace { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--acento); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
+.wp-resumen { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 12px 14px; border-radius: 12px;
+  background: color-mix(in srgb, var(--acento) 8%, var(--papel)); margin-top: 4px; }
+.wp-resumen b { font-family: var(--serif); font-size: 22px; } .wp-resumen span { color: var(--suave); }
+.lista .fila-c > .btn-ico { flex: none; color: var(--suave); }
+#wp-config .segmento { align-self: flex-start; }
+#wp-config .segmento button { padding: 8px 16px; font-size: 14px; }
+.form label.wp-linea { flex-direction: row; align-items: center; text-align: left; font-weight: 400; }
