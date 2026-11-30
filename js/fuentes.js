@@ -46,7 +46,7 @@ function pastilla(e) {
     const nombres = e.codigos.map(c => { const l = libroPorCodigo(c); return l ? apellido(l) : c; });
     return `<button type="button" class="fuente sintesis" data-fuente="sintesis" data-codigos="${esc(e.codigos.join(','))}">📚 Síntesis${nombres.length ? ' · ' + esc(nombres.join(', ')) : ' de varios libros'}</button>`;
   }
-  if (e.tipo === 'propia') return `<button type="button" class="fuente propia" data-fuente="propia">♟ Propia${e.motor ? ' · comprobada con Stockfish' : ''}</button>`;
+  if (e.tipo === 'propia') return `<button type="button" class="fuente propia" data-fuente="propia" title="${e.motor ? 'Revisada con Stockfish' : 'Línea propia'}">♟ ${e.motor ? 'rev. Stockfish' : 'Propia'}</button>`;
   return `<button type="button" class="fuente recreado" data-fuente="recreado">✎ Recreado</button>`;
 }
 

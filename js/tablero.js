@@ -135,8 +135,32 @@ const colorDe = fen => (fen.split(' ')[1] === 'b' ? 'black' : 'white');
 export const fenDe = (ej, ply) => (ply === 0 ? ej.fen0 : ej.jugadas[ply - 1].fen);
 const formasDe = (ej, ply) => (ply === 0 ? ej.formas0 : ej.jugadas[ply - 1].formas);
 
-function montar(el, config) {
+// Como en Lichess, el tablero cabe entero en la pantalla: en el móvil manda el ancho y en
+// el ordenador la altura. «ajuste.abajo()» dice cuánto ocupa lo que va justo debajo
+// (flechas, botones). Lo de arriba cuenta como mucho 240 px: en una lista de ejemplos,
+// cada tablero cabe cuando llegas a él.
+function encajarAlto(el, ajuste) {
+  let pend = 0;
+  const hacer = () => {
+    cancelAnimationFrame(pend);
+    pend = requestAnimationFrame(() => {
+      if (!el.isConnected || !el.parentElement) return;
+      const alto = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const barra = document.body.classList.contains('enfoque') ? 0 : (document.querySelector('.barra')?.offsetHeight || 0);
+      const arriba = Math.min(el.getBoundingClientRect().top + window.scrollY, 240);
+      const lado = Math.floor(Math.max(260, Math.min(el.parentElement.clientWidth, alto - arriba - ajuste.abajo() - barra - 12)));
+      if (el.style.width !== lado + 'px') { el.style.width = lado + 'px'; ajuste.alAjustar?.(lado); }
+    });
+  };
+  hacer();
+  window.addEventListener('resize', hacer);
+  window.visualViewport?.addEventListener('resize', hacer);
+  return () => { cancelAnimationFrame(pend); window.removeEventListener('resize', hacer); window.visualViewport?.removeEventListener('resize', hacer); };
+}
+
+function montar(el, config, ajuste = null) {
   el.innerHTML = '<div class="cg-caja"></div>';
+  const quitarAjuste = ajuste ? encajarAlto(el, ajuste) : () => {};
   const api = Chessground(el.firstChild, Object.assign({ coordinates: true, blockTouchScroll: true, animation: { duration: 180 } }, config));
   // Redibujar solo si el tamaño cambia de verdad (en píxeles enteros) y, como
   // mucho, una vez por fotograma. Sin esto, Safari puede entrar en un bucle:
@@ -150,7 +174,7 @@ function montar(el, config) {
     marco = requestAnimationFrame(() => api.redrawAll());
   });
   ro.observe(el);
-  return { api, cerrar: () => { cancelAnimationFrame(marco); ro.disconnect(); api.destroy(); } };
+  return { api, cerrar: () => { quitarAjuste(); cancelAnimationFrame(marco); ro.disconnect(); api.destroy(); } };
 }
 
 export function etiquetaJugada(ej, ply) {
@@ -288,9 +312,10 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     <div class="lista-jug"></div>
     ${botonLichess ? '<button type="button" class="btn-lichess" data-lichess>Analizar en Lichess ↗</button>' : ''}`;
   let ply = Math.max(0, Math.min(plyInicial, ej.jugadas.length));
+  const nav = contenedor.querySelector('.nav-jug');
   const { api, cerrar } = montar(contenedor.querySelector('.tablero'), {
     viewOnly: true, orientation: orientacion, fen: ej.fen0,
-  });
+  }, { abajo: () => nav.offsetHeight + 14, alAjustar: lado => { nav.style.width = lado + 'px'; } });
   function pintar() {
     const fen = fenDe(ej, ply);
     const j = ply ? ej.jugadas[ply - 1] : null;
@@ -710,7 +735,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     movable: { free: false, color: undefined, dests: new Map(), showDests: !efectos.casillas, events: { after: mover } },
     draggable: { enabled: true }, selectable: { enabled: true }, drawable: { enabled: true, eraseOnClick: true },
     events: { select: tocar, move: () => marcar(null) },
-  });
+  }, { abajo: () => (document.querySelector('.rep-accion')?.offsetHeight || 0) + 10 });
   // «Mostrar casillas posibles» (Ajustes): la app dibuja la casilla elegida y sus destinos
   // (punto en las vacías, anillo en las capturas), como Lichess, sin depender del tablero.
   function marcar(key) {

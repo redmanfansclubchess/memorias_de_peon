@@ -2166,8 +2166,8 @@ function abrirFuente(ds) {
       ${ls.length ? `<ul class="libro-lista">${ls.map(l => `<li>${l.id ? `<a href="#/libro/${l.id}">` : ''}<span class="cod-libro">${esc(l.codigo)}</span> ${esc(l.titulo)}${l.id ? '</a>' : ''}</li>`).join('')}</ul>` : ''}`;
     boton = `<a class="btn primario" href="#/libros">Ver la bibliografía</a>`;
   } else if (ds.fuente === 'propia') {
-    cuerpo = `<div class="t-cab"><b>Línea propia</b></div>
-      <p class="t-def">La preparaste tú a partir de tus partidas, comprobándola con Stockfish en Lichess. No sale de un libro.</p>`;
+    cuerpo = `<div class="t-cab"><b>Revisada con Stockfish</b></div>
+      <p class="t-def">La preparaste o la recreaste tú y la comprobaste con Stockfish en Lichess. No sale de un libro.</p>`;
   } else {
     cuerpo = `<div class="t-cab"><b>Recreado</b></div>
       <p class="t-def">Explicación redactada para tu repertorio a partir del análisis de la posición. No sale de un libro concreto.</p>`;
@@ -2252,8 +2252,15 @@ function vImprimir(v, _id, q) {
 // ---------------------------------------------------------------------
 //  BIBLIOTECA: las fichas de serie aparecen al activar su tema
 // ---------------------------------------------------------------------
+const idsHechos = new Map();
 async function idDeterminista(texto) {
-  // Mismo id en todos tus dispositivos, para que nunca se dupliquen.
+  // Mismo id en todos tus dispositivos, para que nunca se dupliquen. Se recuerda: es siempre el mismo.
+  if (idsHechos.has(texto)) return idsHechos.get(texto);
+  const id = await calcularId(texto);
+  idsHechos.set(texto, id);
+  return id;
+}
+async function calcularId(texto) {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(texto)));
   h[6] = (h[6] & 0x0f) | 0x50; h[8] = (h[8] & 0x3f) | 0x80;
   const x = [...h.slice(0, 16)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -2668,17 +2675,24 @@ function tambienEn(t) {
 }
 // Tema de una tarjeta, para que una tanda no se concentre en uno solo
 function temaDeTarjeta(t) {
-  if (t.tipo === 'linea') { const r = lineaDeTarjeta(t); return 'ap:' + (r ? r.a.id : '?'); }
+  if (t.tipo === 'linea') { const r = lineaDeTarjeta(t, true); return 'ap:' + (r ? r.a.id : '?'); }
   if (t.tipo === 'momento') { const m = D.obtener('momentos', t.ref_id); return m?.concepto_id ? 'c:' + m.concepto_id : 'p:' + (m?.partida_id || '?'); }
   return 'c:' + (fichaDeTarjeta(t)?.id || '?');
 }
 const diasRepasados = () => D.lista('registro_repaso').map(r => R.hoyISO(new Date(r.fecha)));
 
 // Crea (sin duplicar) las tarjetas de tus fichas y de tus ejemplos marcados como ejercicio
-let preparando = null;
+// Solo se recalcula si ha cambiado algo de lo que sale una tarjeta (antes se rehacía al
+// abrir Inicio, Progreso o una apertura, y eso frenaba la app).
+let preparando = null, huellaPreparada = '';
+const huellaTarjetas = () => ['conceptos', 'ejemplos', 'momentos', 'partidas', 'repertorio', 'tarjetas', 'bloques', 'ajustes']
+  .map(t => { const l = D.lista(t); return l.length + '@' + l.reduce((m, f) => (String(f.editado_en || '') > m ? String(f.editado_en || '') : m), ''); }).join('|');
 function prepararTarjetas() {
+  if (preparando) return preparando;
+  const h = huellaTarjetas();
+  if (h === huellaPreparada) return Promise.resolve();
   // .finally libera el bloqueo siempre, aunque no haya nada que preparar
-  if (!preparando) preparando = crearTarjetasQueFalten().finally(() => { preparando = null; });
+  preparando = crearTarjetasQueFalten().then(() => { huellaPreparada = huellaTarjetas(); }).finally(() => { preparando = null; });
   return preparando;
 }
 async function crearTarjetasQueFalten() {
@@ -2691,12 +2705,12 @@ async function crearTarjetasQueFalten() {
       const ejercicios = [];
       for (const e of D.lista('ejemplos')) {
         if (!e.es_ejercicio || !D.obtener('conceptos', e.concepto_id)) continue;
-        const ej = ejemploDeFila(e);
+        const ej = leerRO(e.pgn || `[FEN "${e.fen_inicial}"]`);
         if (ej && sirveDeEjercicio(ej) && ej.jugadas.length > (e.ply_pregunta || 0))
           ejercicios.push({ id: await idDeterminista(`${usuario.id}:ejemplo:${e.id}`), tipo: 'ejemplo', ref_id: e.id, huella: huellaEjercicio('ejemplo', e) });
       }
       for (const m of D.lista('momentos')) {
-        if (m.es_ejercicio && D.obtener('partidas', m.partida_id) && leerPgn(m.pgn)?.jugadas.length)
+        if (m.es_ejercicio && D.obtener('partidas', m.partida_id) && leerRO(m.pgn)?.jugadas.length)
           ejercicios.push({ id: await idDeterminista(`${usuario.id}:momento:${m.id}`), tipo: 'momento', ref_id: m.id, huella: huellaEjercicio('momento', m) });
       }
       // Un momento crítico que repite un ejercicio que ya tienes (misma posición y misma solución)
@@ -2726,7 +2740,7 @@ async function crearTarjetasQueFalten() {
       // quedaron marcadas como borradas; al volver aquí se recuperan con todo su progreso)
       for (const a of aperturas()) {
         for (const l of a.lineas || []) {
-          if (lineaEntrenable(a, leerPgn(l.pgn), l)) quiero.set(await idDeterminista(`${usuario.id}:linea:${l.id}`), { tipo: 'linea', ref_id: l.id });
+          if (lineaEntrenable(a, leerRO(l.pgn), l)) quiero.set(await idDeterminista(`${usuario.id}:linea:${l.id}`), { tipo: 'linea', ref_id: l.id });
         }
       }
       for (const [id, { refs = null, ...x }] of quiero) {
@@ -2754,7 +2768,7 @@ async function registrarRespuesta(t, res) {
     const estado = R.estadoDe(tarjetasDeFicha(c));
     if (c.estado !== estado) { c.estado = estado; await D.guardar('conceptos', c); }
   }
-  const ln = lineaDeTarjeta(t);
+  const ln = lineaDeTarjeta(t, true);
   if (ln) {   // el estado de la apertura sale de cómo llevas sus líneas
     const estado = R.estadoDe(tarjetasDeApertura(ln.a));
     if (ln.a.estado !== estado) { ln.a.estado = estado; await D.guardar('repertorio', ln.a); }
@@ -3665,6 +3679,15 @@ const aperturas = () => D.lista('repertorio').sort((a, b) => (a.orden ?? 0) - (b
 // La apertura de la que cuelga (si existe y no está borrada)
 const padreDe = a => (a?.padre_id && a.padre_id !== a.id ? D.obtener('repertorio', a.padre_id) : null) || null;
 const leerPgn = p => { if (!p) return null; try { return dePgn(p); } catch (e) { return null; } };
+// Lectura para consultar (listas, comparaciones con tu repertorio): el mismo PGN no se
+// vuelve a reproducir jugada a jugada en cada pantalla. Quien la use NO debe modificarla;
+// para editar o mostrar en un tablero, leerPgn (copia nueva).
+const pgnLeidos = new Map();
+const leerRO = p => {
+  if (!p) return null;
+  if (!pgnLeidos.has(p)) { if (pgnLeidos.size > 4000) pgnLeidos.clear(); pgnLeidos.set(p, leerPgn(p)); }
+  return pgnLeidos.get(p);
+};
 const COLOR_TXT = { white: 'Con blancas', black: 'Con negras' };
 const TIPO_LINEA = { principal: 'Línea principal', secundaria: 'Respuesta del rival', trampa: 'Trampa' };
 const TIPO_ELEGIR = { principal: 'Línea principal', secundaria: 'Alternativa mía o respuesta del rival', trampa: 'Trampa' };
@@ -3697,11 +3720,12 @@ const fenFinal = ej => (ej.jugadas.length ? ej.jugadas[ej.jugadas.length - 1].fe
 // Cada línea se entrena con el color de la apertura, salvo las trampas «para no caer», que juegas con el bando que castiga
 const colorLinea = (a, l) => l?.juega || a.color;
 const lineaEntrenable = (a, ej, l) => !!ej && ej.fen0 === FEN_INICIAL && RP.jugadasPropias(ej, colorLinea(a, l)) >= RP.MIN_PROPIAS;
-function lineaDeTarjeta(t) {
+// soloLeer: cuando solo hace falta saber de qué línea y apertura es (sin tablero)
+function lineaDeTarjeta(t, soloLeer = false) {
   if (!t || t.tipo !== 'linea') return null;
   for (const a of aperturas()) {
     const l = (a.lineas || []).find(x => x.id === t.ref_id);
-    if (l) { const ej = leerPgn(l.pgn); return ej ? { a, l, ej } : null; }
+    if (l) { const ej = soloLeer ? leerRO(l.pgn) : leerPgn(l.pgn); return ej ? { a, l, ej } : null; }
   }
   return null;
 }
@@ -3736,12 +3760,12 @@ const leerRamasAbiertas = () => { try { return JSON.parse(localStorage.getItem('
 function vRepertorio(v) {
   const todas = aperturas();
   const ramasAbiertas = leerRamasAbiertas();
-  const cob = RP.cobertura(todas, leerPgn, verSan);
+  const cob = RP.cobertura(todas, leerRO, verSan);
   const bloque = color => {
     const delColor = todas.filter(a => a.color === color);
     const lista = RP.deArriba(delColor);
     const fila = (a, hija) => {
-        const r = RP.analizar(a, leerPgn, verSan);
+        const r = RP.analizar(a, leerRO, verSan);
         return `<a class="fila-ap bando-${color}${hija ? ' hija' : ''}" href="#/apertura/${a.id}">
           <span class="pieza-ap" aria-hidden="true">${color === 'white' ? '♔' : '♚'}</span>
           <span class="fila-txt"><b class="nombre-ap">${esc(a.nombre)}</b> <span class="rol ${a.rol}">${a.rol === 'principal' ? 'Principal' : 'Secundaria'}</span>
@@ -3759,7 +3783,7 @@ function vRepertorio(v) {
         <div class="ramas bando-${color}${abierta ? ' abierta' : ''}" data-id="${a.id}">
           <button type="button" class="ramas-cab" aria-expanded="${abierta}">${ico('abajo', 'peq')}<span><b>${hs.length} ${hs.length === 1 ? 'rama' : 'ramas'}</b> · ${esc(hs.map(nombreCorto).join(', '))}</span></button>
           <div class="ramas-lista">${hs.map(h => {
-            const r = RP.analizar(h, leerPgn, verSan);
+            const r = RP.analizar(h, leerRO, verSan);
             return `<a class="rama" href="#/apertura/${h.id}"><span class="rama-txt"><b>${esc(h.nombre)}</b>
               <small>${h.rol === 'principal' ? 'Principal' : 'Secundaria'} · ${r.tronco && r.tronco.jugadas.length ? esc(RP.jugadasTexto(r.tronco, verSan)) : 'sin jugadas'}</small></span>
               <span class="rama-pct"><span class="progreso-barra"><span style="width:${r.pct}%"></span></span><small>${r.pct}%</small></span>${ico('flecha', 'peq')}</a>`;
@@ -3818,7 +3842,7 @@ function vApertura(v, id) {
       <small>${sep >= 0 ? `Se separa en ${esc(RP.etiquetaPly(l.ej, sep, verSan))} · ` : ''}hasta la jugada ${Math.ceil(n / 2) || 0}${faltan > 0 ? ` · para entrenarla, ${faltan} ${faltan === 1 ? 'jugada tuya más' : 'jugadas tuyas más'}` : ''}${l.nota ? ' · ' + esc(l.nota.slice(0, 60)) : ''}</small></span>
       ${ico('flecha', 'peq')}</a>`;
   };
-  const entrenables = (a.lineas || []).filter(l => lineaEntrenable(a, leerPgn(l.pgn), l));
+  const entrenables = (a.lineas || []).filter(l => lineaEntrenable(a, leerRO(l.pgn), l));
   const hoyToca = R.pendientes(tarjetasDeApertura(a)).length;
   const dificiles = jugadasDificiles(a).length;
   const seccion = (titulo, contenido, clave) => contenido ? `<h3 class="sec">${titulo} <a class="btn-ico peq" href="#/editar-apertura/${a.id}?campo=${clave}" aria-label="Editar">${ico('editar')}</a></h3><div class="md">${md(contenido)}</div>` : '';
@@ -3846,7 +3870,7 @@ function vApertura(v, id) {
         <small>${dificiles} ${dificiles === 1 ? 'jugada que sueles fallar' : 'jugadas que sueles fallar'} en esta apertura</small></span>${ico('flecha', 'peq')}</a>` : ''}
     ${padre ? '' : `<h3 class="sec">Ramas de la apertura <small>${hijas.length || ''}</small></h3>
     ${hijas.length ? `<div class="lista">${hijas.map(h => `<a class="fila-c" href="#/apertura/${h.id}"><span class="fila-txt"><b>${esc(h.nombre)}</b>
-      <small>${esc(h.rol === 'principal' ? 'Principal' : 'Secundaria')} · ${esc(RP.jugadasTexto(leerPgn(h.tronco) || { jugadas: [] }, verSan) || 'sin jugadas todavía')} · ${(h.lineas || []).length} ${(h.lineas || []).length === 1 ? 'línea' : 'líneas'}</small></span>${ico('flecha', 'peq')}</a>`).join('')}</div>`
+      <small>${esc(h.rol === 'principal' ? 'Principal' : 'Secundaria')} · ${esc(RP.jugadasTexto(leerRO(h.tronco) || { jugadas: [] }, verSan) || 'sin jugadas todavía')} · ${(h.lineas || []).length} ${(h.lineas || []).length === 1 ? 'línea' : 'líneas'}</small></span>${ico('flecha', 'peq')}</a>`).join('')}</div>`
       : '<p class="nada peq">Lo que juegas cuando el rival no entra en esta apertura (por ejemplo, contra la Siciliana): cada rama tiene sus propias líneas y planes, y no cuenta en tu tope de aperturas.</p>'}
     <a class="btn anadir-ej" href="#/editar-apertura/nueva?color=${color}&padre=${a.id}">${ico('mas')} Añadir rama</a>`}
     <h3 class="sec">Línea principal</h3>
@@ -3972,7 +3996,7 @@ function vImportarLineas(v, apId) {
     </form>
     <div id="imp-res"></div>`;
   const caja = v.querySelector('#imp-res');
-  const existentes = (a.lineas || []).map(l => (leerPgn(l.pgn)?.jugadas || []).map(j => j.san).join(' '));
+  const existentes = (a.lineas || []).map(l => (leerRO(l.pgn)?.jugadas || []).map(j => j.san).join(' '));
   const yaEsta = s => existentes.some(e => e === s || e.startsWith(s + ' '));
   v.querySelector('#f-imp').addEventListener('submit', async e => {
     e.preventDefault();
@@ -3990,7 +4014,7 @@ function vImportarLineas(v, apId) {
     // Un estudio repite a menudo el mismo comienzo en varios capítulos: fuera las líneas
     // repetidas y las que ya están dentro de otra más larga (el árbol las enseña igual)
     // Trampas del autor (jugadas marcadas con ? o ??, o comentarios que hablan de trampas)
-    const trampasYa = (a.lineas || []).filter(l => l.tipo === 'trampa').map(l => (leerPgn(l.pgn)?.jugadas || []).map(j => j.san).join(' '));
+    const trampasYa = (a.lineas || []).filter(l => l.tipo === 'trampa').map(l => (leerRO(l.pgn)?.jugadas || []).map(j => j.san).join(' '));
     const trampas = RP.buscarTrampas(ramas, a.color, trampasYa, verSan);
     const sanes = ramas.map(r => r.jugadas.map(j => j.san).join(' '));
     const vistas = new Set(), total = ramas.length;
@@ -4171,7 +4195,7 @@ const partidas = () => ordenarPartidas(D.lista('partidas').filter(p => !esModelo
 const modelos = () => ordenarPartidas(D.lista('partidas').filter(esModelo));
 const momentosDe = id => D.lista('momentos').filter(m => m.partida_id === id).sort((a, b) => a.ply - b.ply);
 const sanesDe = ej => (ej ? ej.jugadas.map(j => j.san) : []);
-const repDePartida = (p, ej) => PA.enRepertorio(sanesDe(ej), p.color, aperturas(), leerPgn, verSan, ej?.jugadas.map(j => j.fen));
+const repDePartida = (p, ej) => PA.enRepertorio(sanesDe(ej), p.color, aperturas(), leerRO, verSan, ej?.jugadas.map(j => j.fen));
 const CLASE_RES = { victoria: 'bien', tablas: 'regular', derrota: 'mal' };
 const TIPO_MOMENTO = { error: 'Error', acierto: 'Buena jugada', duda: 'Duda', clave: 'Momento clave' };
 const vsRival = p => `${p.color === 'white' ? '♔' : p.color === 'black' ? '♚' : ''} vs ${esc(p.rival || 'rival sin nombre')}${p.elo_rival ? ` <small>(${p.elo_rival})</small>` : ''}`;
@@ -4179,13 +4203,15 @@ const urlPartidaLichess = (p, ej) => (p.lichess_id ? `https://lichess.org/${p.li
 // Jugada que se marca en un momento: «ply» es la posición ANTES de esa jugada
 const fenAntes = (ej, ply) => (ply <= 0 ? ej.fen0 : ej.jugadas[ply - 1].fen);
 const etiquetaJ = (ej, i) => (ej.jugadas[i] ? etiquetaJugada(ej, i + 1) : '');   // i: índice de la jugada (desde 0)
-function revisionDe(p) {
-  const ej = leerPgn(p.pgn);
-  return { ej, rep: repDePartida(p, ej), ...PA.analizar(p, momentosDe(p.id), ej, repDePartida(p, ej)) };
+// soloLeer: para listas y filtros (no se toca la partida leída, así no se reproduce otra vez)
+function revisionDe(p, soloLeer = false) {
+  const ej = soloLeer ? leerRO(p.pgn) : leerPgn(p.pgn);
+  const rep = repDePartida(p, ej);
+  return { ej, rep, ...PA.analizar(p, momentosDe(p.id), ej, rep) };
 }
 
 function filaPartida(p) {
-  const r = revisionDe(p);
+  const r = revisionDe(p, true);
   const res = PA.miResultado(p);
   return `<a class="fila-c" href="#/partida/${p.id}"><span class="res-punto ${CLASE_RES[res] || ''}" title="${PA.TEXTO_RESULTADO[res] || ''}"></span>
     <span class="fila-txt"><b>${vsRival(p)}</b>
@@ -4207,13 +4233,13 @@ const haceCuanto = iso => { const m = Math.round((Date.now() - new Date(iso)) / 
 
 // Filtro rápido por cómo fue la apertura (sale solo de tu repertorio; no se guarda nada)
 const FILTROS_P = [['todas', 'Todas'], ['repertorio', 'De repertorio'], ['yo', 'Te saliste'], ['rival', 'Se salió el rival']];
-const categoriaP = p => { const e = revisionDe(p).rep?.estado; return e === 'completa' ? 'repertorio' : e === 'yo' || e === 'rival' ? e : 'otra'; };
+const categoriaP = p => { const e = revisionDe(p, true).rep?.estado; return e === 'completa' ? 'repertorio' : e === 'yo' || e === 'rival' ? e : 'otra'; };
 function vPartidas(v, _id, q = new URLSearchParams()) {
   const lasMias = partidas();
   const filtro = FILTROS_P.some(f => f[0] === q.get('f')) ? q.get('f') : 'todas';
   const cuenta = Object.fromEntries(FILTROS_P.map(([k]) => [k, k === 'todas' ? lasMias.length : lasMias.filter(p => categoriaP(p) === k).length]));
   const todas = filtro === 'todas' ? lasMias : lasMias.filter(p => categoriaP(p) === filtro);
-  const pend = todas.filter(p => revisionDe(p).siguiente), hechas = todas.filter(p => !pend.includes(p));
+  const pend = todas.filter(p => revisionDe(p, true).siguiente), hechas = todas.filter(p => !pend.includes(p));
   const enCurso = pend.filter(empezada), sinEmpezar = pend.filter(p => !empezada(p));
   const u = ajustes().lichess, cfg = syncL();
   const filtros = [cfg.ritmos.map(k => RITMOS_L.find(r => r[0] === k)?.[1]).filter(Boolean).join(', '), cfg.puntuadas ? 'solo puntuadas' : 'puntuadas y amistosas', cfg.aperturas ? 'solo tu repertorio' : 'cualquier apertura'].join(' · ');
@@ -4298,7 +4324,7 @@ async function pedirPartidasL({ u, ritmos, desde = 0, until = null, max = 200, p
 // ¿Cómo encaja una partida con tu repertorio? (para la lista de elegir y para filtrar)
 function encajeL(fila, sanes) {
   if (!fila.color || !sanes.length) return { sigue: false, txt: 'Fuera de tu repertorio', cls: 'fuera' };
-  if (!PA.sigueMisAperturas(sanes, fila.color, aperturas(), leerPgn)) return { sigue: false, txt: 'Fuera de tu repertorio', cls: 'fuera' };
+  if (!PA.sigueMisAperturas(sanes, fila.color, aperturas(), leerRO)) return { sigue: false, txt: 'Fuera de tu repertorio', cls: 'fuera' };
   const ej = leerPgn(fila.pgn), rep = ej ? repDePartida(fila, ej) : null;
   const j = rep && ej.jugadas[rep.ply] ? etiquetaJ(ej, rep.ply) : '';
   if (rep?.estado === 'rival') return { sigue: true, txt: rep.ply < 6 ? `Respuesta sin preparar: ${j}` : `El rival se salió: ${j}`, cls: 'rival' };
@@ -4320,7 +4346,7 @@ async function traerDeLichess_({ desde = null, ritmos = null, progreso = () => {
       r.revisadas++;
       hasta = Math.max(hasta, g.createdAt || 0);
       const fila = PA.filaDeLichess(g, u), sanes = (g.moves || '').split(' ').filter(Boolean);
-      if (!fila || !fila.color || !sanes.length || (cfg.aperturas && !PA.sigueMisAperturas(sanes, fila.color, aperturas(), leerPgn))) { r.otras++; continue; }
+      if (!fila || !fila.color || !sanes.length || (cfg.aperturas && !PA.sigueMisAperturas(sanes, fila.color, aperturas(), leerRO))) { r.otras++; continue; }
       const y = await guardarPartida(fila, { revivir: false });
       y.nueva ? r.nuevas++ : r.yaEstaban++;
     }
@@ -4983,7 +5009,7 @@ function seccionDesvios(ps) {
 }
 function vResumenPartidas(v) {
   const ps = partidas();
-  const nombreAp = p => { const r = repDePartida(p, leerPgn(p.pgn)); return r.apertura ? `${r.apertura.color === 'white' ? '♔' : '♚'} ${r.apertura.nombre}` : (p.apertura || '').split(':')[0]; };
+  const nombreAp = p => { const r = repDePartida(p, leerRO(p.pgn)); return r.apertura ? `${r.apertura.color === 'white' ? '♔' : '♚'} ${r.apertura.nombre}` : (p.apertura || '').split(':')[0]; };
   const s = PA.resumen(ps, D.lista('momentos').filter(m => { const pa = D.obtener('partidas', m.partida_id); return pa && !esModelo(pa); }), nombreAp);
   const marcador = x => `<span class="marcador"><b class="ok">${x.v}</b> <b class="reg">${x.t}</b> <b class="ko">${x.d}</b></span>`;
   const ejercicios = D.lista('momentos').filter(m => m.es_ejercicio && !esModelo(D.obtener('partidas', m.partida_id))).length;
