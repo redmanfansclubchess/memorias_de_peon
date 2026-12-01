@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '5.15.1 (La barra de dominio, también en cada ficha)';
+export const VERSION = '5.16.1 (Arreglo: la sincronización ya no falla por campos vacíos obligatorios)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -692,6 +692,7 @@ function vConcepto(v, id) {
             <button class="btn-ico peq" data-dup="${e.id}" aria-label="Duplicar ejemplo" title="Duplicar (para otra respuesta del rival)">${ico('copiar')}</button>
             <a href="#/ejemplo/${e.id}" class="btn-ico peq" aria-label="Editar ejemplo">${ico('editar')}</a></div>
           <div class="visor" data-ej="${e.id}"></div>
+          ${enlacePartidaEj(e.id)}
         </div>`).join('')}
       <a class="btn anadir-ej" href="#/ejemplo/nuevo?concepto=${id}">${ico('mas')} Añadir ejemplo en el tablero</a>
     </div>
@@ -3118,7 +3119,9 @@ async function vRepaso(v, _id, q) {
   const inversa = q.get('inversa') === '1';
   // Ciclo Woodpecker: la vuelta en curso del bloque, con reloj. Práctica: no cambia el calendario
   const wp = q.get('wp') === '1';
-  const practica = inversa || q.get('practica') === '1' || wp;
+  // «Hacer el ejercicio» desde el momento crítico de una partida modelo: solo ese ejemplo, como práctica
+  const soloEjemplo = q.get('ejemplo');
+  const practica = inversa || q.get('practica') === '1' || wp || !!soloEjemplo;
   const n = explorar ? 3 : q.get('n') === '5' ? R.SESION_RAPIDA : R.SESION_NORMAL;
   // «Entrenar esta apertura»: todas sus líneas, primero las que peor llevas
   const apertura = q.get('ap') ? D.obtener('repertorio', q.get('ap')) : null;
@@ -3128,7 +3131,8 @@ async function vRepaso(v, _id, q) {
   const ficha = q.get('ficha') ? D.obtener('conceptos', q.get('ficha')) : null;
   // «Estudiar esta partida»: sus momentos críticos, en el orden de la partida
   const partidaEst = q.get('partida') ? D.obtener('partidas', q.get('partida')) : null;
-  const salida = modoLinea && modoLinea !== 'auto' && q.get('desde') === 'linea' ? (() => { const r = lineaDeTarjeta(D.obtener('tarjetas', modoLinea) || {}); return r ? `#/linea/${r.a.id}?l=${r.l.id}` : '#/inicio'; })()
+  const volver = /^#\/[\w\-\/?=&.%]*$/.test(q.get('volver') || '') ? q.get('volver') : null;   // de dónde vienes (p. ej., una partida modelo)
+  const salida = volver ? volver : modoLinea && modoLinea !== 'auto' && q.get('desde') === 'linea' ? (() => { const r = lineaDeTarjeta(D.obtener('tarjetas', modoLinea) || {}); return r ? `#/linea/${r.a.id}?l=${r.l.id}` : '#/inicio'; })()
     : wp ? '#/woodpecker' : partidaEst ? '#/partida/' + partidaEst.id : apertura ? '#/apertura/' + apertura.id : ficha ? '#/concepto/' + ficha.id : '#/inicio';
   v.innerHTML = '<p class="nada">Preparando tu repaso…</p>';
   await prepararTarjetas();
@@ -3136,7 +3140,10 @@ async function vRepaso(v, _id, q) {
   let sesion, avisoNuevas = '';
   const comoSe = new Map();   // tarjeta compartida → cómo se muestra aquí (en «Estudiar», como momento de la partida)
   const valida = t => t.dificil || (t.tipo === 'momento' ? momentoDeTarjeta(t) : fichaDeTarjeta(t) || lineaDeTarjeta(t));
-  if (wp) {
+  if (soloEjemplo) {
+    const t = tarjetas().find(x => x.tipo === 'ejemplo' && x.ref_id === soloEjemplo && !x.borrado_en);
+    sesion = t && valida(t) ? [t] : [];
+  } else if (wp) {
     const c = wpCiclo();
     if (!c) { editando = false; return ir('#/woodpecker'); }
     const hechas = new Set(c.curso?.hechas || []);
@@ -3469,7 +3476,7 @@ async function vRepaso(v, _id, q) {
     pintarEntreno({
       ej, color, inicio: 0, ver: jugarAntes ? 0 : preg, pregunta, css,
       extras: [['Idea', c.principio]],
-      pie: `Ficha: <a href="#/concepto/${c.id}">${esc(c.titulo)}</a>${fila.titulo ? ' · ' + esc(fila.titulo) : ''}${tambienEn(t)}${masEnLichess(c)}`,
+      pie: `Ficha: <a href="#/concepto/${c.id}">${esc(c.titulo)}</a>${fila.titulo ? ' · ' + esc(fila.titulo) : ''}${tambienEn(t)}${masEnLichess(c)}${enlacePartidaEj(fila.id)}`,
     });
   }
 
@@ -4430,6 +4437,25 @@ function vImprimirRepertorio(v, _id, q) {
 // ---------------------------------------------------------------------
 // Tus partidas y las partidas modelo comparten tabla: «clase» las separa ('mia' por defecto)
 const esModelo = p => p?.clase === 'modelo';
+// Partidas modelo ⇄ ejercicios: el comentario del momento crítico lleva [%critico <id del ejemplo>].
+// Desde la partida, «Hacer el ejercicio»; desde el ejercicio, «Ver la partida entera».
+function partidaDeEjemplo(idEj) {
+  const marca = `[%critico ${idEj}]`;
+  for (const p of D.lista('partidas')) {
+    if (!esModelo(p) || !String(p.pgn || '').includes(marca)) continue;
+    const ej = leerRO(p.pgn), k = ej ? ej.jugadas.findIndex(j => (j.comentario || '').includes(marca)) : -1;
+    return { p, ply: k + 1 };   // la posición del momento crítico (0: la inicial)
+  }
+  return null;
+}
+const enlacePartidaEj = idEj => { const r = partidaDeEjemplo(idEj);
+  return r ? `<a class="chip enlace-partida" href="#/partida/${r.p.id}?ply=${r.ply}">${ico('partidas', 'peq')} Ver la partida entera</a>` : ''; };
+function botonEjercicioCritico(idEj, volver) {
+  const e = D.obtener('ejemplos', idEj);
+  if (!e) return '';
+  const ficha = D.obtener('conceptos', e.concepto_id);
+  return `<a class="btn primario peq" href="#/repaso?ejemplo=${idEj}&volver=${encodeURIComponent(volver)}">${ico('entrenar', 'peq')} Hacer el ejercicio${ficha ? ' · ' + esc(ficha.titulo) : ''}</a>`;
+}
 const ordenarPartidas = l => l.sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')) || String(b.editado_en).localeCompare(String(a.editado_en)));
 const partidas = () => ordenarPartidas(D.lista('partidas').filter(p => !esModelo(p)));
 const modelos = () => ordenarPartidas(D.lista('partidas').filter(esModelo));
@@ -4789,8 +4815,10 @@ function vModelo(v, p, q) {
     ${fichas.length ? `<h3 class="sec">Conceptos que enseña</h3><div class="lista">${fichas.map(c => { const n = tarjetasDeFicha(c).length;
       return `<a class="fila-c" href="#/concepto/${c.id}"><span class="fila-txt"><b>${esc(c.titulo)}</b><small>${n ? `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'} en tu cuaderno` : 'Ficha'}</small></span>${ico('flecha', 'peq')}</a>`; }).join('')}</div>` : ''}`;
   const marcar = v.querySelector('#marcar');
-  const vis = crearVisor(v.querySelector('#visor-partida'), ej, {
+  let vis = null;
+  vis = crearVisor(v.querySelector('#visor-partida'), ej, {
     orientacion: p.color || 'white', ply: Math.min(+(q?.get('ply')) || 1, ej.jugadas.length), pgnLichess: p.pgn, botonLichess: false,
+    critico: idEj => botonEjercicioCritico(idEj, `#/partida/${p.id}?ply=${vis?.ply() ?? (+(q?.get('ply')) || 1)}`),
     alMover: n => { marcar.disabled = n === 0; marcar.querySelector('span').textContent = n ? `Marcar momento: ${etiquetaJ(ej, n - 1)}` : 'Elige una jugada'; },
   });
   limpiezas.push(vis.cerrar);

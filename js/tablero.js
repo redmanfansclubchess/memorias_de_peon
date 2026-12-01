@@ -193,6 +193,10 @@ export function etiquetaJugada(ej, ply) {
 }
 
 //  marcas (opcional): { pregunta: índice de la jugada pregunta, previas: atenuar las de antes }
+// Momento crítico de una partida: [%critico <id del ejemplo>] en el comentario de la jugada
+// que deja la posición; la siguiente jugada (la respuesta) lleva el «?»
+const RE_CRITICO = /\[%critico\s+([^\]\s]+)\]/;
+export const criticosDe = texto => [...String(texto || '').matchAll(/\[%critico\s+([^\]\s]+)\]/g)].map(m => m[1]);   // puede haber varios
 function listaJugadas(ej, actual, marcas = null) {
   if (!ej.jugadas.length) return '';
   const p = ej.fen0.split(' ');
@@ -200,8 +204,9 @@ function listaJugadas(ej, actual, marcas = null) {
   ej.jugadas.forEach((j, i) => {
     if (turno === 'w') html += `<span class="jnum">${num}.</span>`;
     else if (i === 0) html += `<span class="jnum">${num}…</span><span class="jhueco"></span>`;
-    const preg = marcas && marcas.pregunta === i, previa = marcas?.previas && i < marcas.pregunta;
-    html += `<button class="jug${actual === i + 1 ? ' on' : ''}${preg ? ' preg' : ''}${previa ? ' previa' : ''}" data-ply="${i + 1}"${preg ? ' title="La pregunta del ejercicio"' : ''}>${preg ? '<i>?</i>' : ''}${verSan(j.san)}</button>`;
+    const preg = (marcas && marcas.pregunta === i) || (!marcas && i > 0 && RE_CRITICO.test(ej.jugadas[i - 1].comentario || '')) || (!marcas && i === 0 && RE_CRITICO.test(ej.comentario0 || ''));
+    const previa = marcas?.previas && i < marcas.pregunta;
+    html += `<button class="jug${actual === i + 1 ? ' on' : ''}${preg ? ' preg' : ''}${previa ? ' previa' : ''}" data-ply="${i + 1}"${preg ? ` title="${marcas ? 'La pregunta del ejercicio' : 'Momento crítico'}"` : ''}>${preg ? '<i>?</i>' : ''}${verSan(j.san)}</button>`;
     if (turno === 'b') num++;
     turno = turno === 'w' ? 'b' : 'w';
   });
@@ -307,7 +312,7 @@ export function lineasAPgn(lineas, cabeceras = {}) {
 // ---------------------------------------------------------------------
 // El botón de Lichess va al final, lejos de las flechas (con el dedo se pulsaba sin querer).
 // Con botonLichess: false, la vista lo pone en su fila de acciones y llama a abrirLichess().
-export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInicial = 0, alMover = () => {}, pgnLichess = null, idLichess = null, botonLichess = true, alColumna = null } = {}) {
+export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInicial = 0, alMover = () => {}, pgnLichess = null, idLichess = null, botonLichess = true, alColumna = null, critico = null } = {}) {
   // En pantalla estrecha: tablero, flechas, comentario y jugadas, uno debajo de otro.
   // En pantalla ancha (CSS + encajarAlto): el tablero a la izquierda y «.v-lado» a la derecha,
   // con las jugadas arriba (se desplazan dentro), el comentario y las flechas abajo.
@@ -344,8 +349,10 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     contenedor.querySelector('.ply-txt').textContent = ply ? etiquetaJugada(ej, ply) : (ej.jugadas.length ? 'Posición inicial' : '');
     const com = ply ? j.comentario : ej.comentario0;
     const cc = contenedor.querySelector('.comentario-jug');
-    cc.innerHTML = conFuentes(com);
-    cc.hidden = !com;
+    const ids = criticosDe(com), texto = conFuentes(com);
+    cc.innerHTML = (ids.length ? `<div class="momento-critico"><b><i>?</i> Momento crítico</b>${critico ? ids.map(critico).join('') : ''}</div>` : '') + texto;
+    cc.classList.toggle('con-critico', ids.length > 0);
+    cc.hidden = !texto && !ids.length;
     const lj = contenedor.querySelector('.lista-jug');
     lj.innerHTML = listaJugadas(ej, ply);
     contenedor.querySelector('.nav-jug').hidden = !ej.jugadas.length;

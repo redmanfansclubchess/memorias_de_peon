@@ -122,6 +122,35 @@ function programarSubida() {
 }
 
 const limpiar = f => Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith('_')));
+// Columnas «not null» con valor por defecto en la base de datos (las de mdp_instalacion_completa.sql).
+// Un null en ellas (de una copia o de un archivo de ejemplos) haría fallar la subida:
+// se cambia por su valor por defecto. HOY: lo pone la base de datos (se quita la clave).
+const HOY = Symbol('hoy');
+const POR_DEFECTO = {
+  ajustes: { datos: {} },
+  bloques: { color: 'violeta', orden: 0, activo: true },
+  clases: { fecha: HOY },
+  conceptos: { etiquetas: [], estado: 'nuevo', origen: 'propio', orden: 0, publico: false },
+  ejemplos: { fen_inicial: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', orientacion: 'white', es_ejercicio: false, orden: 0, ply_pregunta: 0, desde_inicio: false },
+  notas_rapidas: { procesada: false },
+  tecnicas: { estado: 'nuevo', orden: 0 },
+  tarjetas: { ply: 0, facilidad: 2.5, intervalo_dias: 0, repeticiones: 0, proxima: HOY, aciertos: 0, fallos: 0, datos: {} },
+  registro_repaso: { fecha: HOY },
+  preguntas_maestro: { respondida: false },
+  repertorio: { partidas_modelo: [], rol: 'principal', lineas: [], conceptos: [], revisada: false, estado: 'nuevo', orden: 0 },
+  partidas: { origen: 'lichess', clase: 'mia', analizada: false, apertura_vista: false },
+  momentos: { tipo: 'clave', es_ejercicio: false },
+};
+function sinNulos(t, f) {
+  const def = POR_DEFECTO[t];
+  if (!def) return f;
+  for (const [k, v] of Object.entries(def)) {
+    if (k in f && f[k] != null) continue;
+    if (!(k in f)) continue;                 // si no viene, la base de datos ya pone su valor
+    if (v === HOY) delete f[k]; else f[k] = typeof v === 'object' ? structuredClone(v) : v;
+  }
+  return f;
+}
 const firmaColumnas = f => Object.keys(f).sort().join(',');
 function tramosIguales(filas) {
   const tramos = [];
@@ -150,7 +179,7 @@ export async function sincronizar() {
         // (y choca con las columnas «not null»): se sube en tramos de filas con las mismas columnas,
         // sin cambiar el orden (los bloques padre siguen yendo antes que sus hijos)
         let falta = false;
-        for (const tramo of tramosIguales(lote.map(limpiar))) {
+        for (const tramo of tramosIguales(lote.map(f => sinNulos(t, limpiar(f))))) {
           const { error } = await sb.from(t).upsert(tramo, { onConflict: clave(t) });
           if (error && OPCIONALES.has(t) && faltaTabla(error.message)) { estadoSync.faltan.add(t); falta = true; break; }
           if (error) throw new Error(`${t}: ${error.message}`);
@@ -303,6 +332,7 @@ export async function restaurarCopia(copia) {
       if (!fila[clave(t)] && t !== 'ajustes') continue;
       fila.user_id = usuarioId;
       if (t === 'ajustes') fila.user_id = usuarioId;
+      sinNulos(t, fila);                 // sin null en columnas obligatorias
       fila.editado_en = ahora;           // la copia manda sobre lo que haya ahora
       fila._pendiente = 1;
       mem[t].set(fila[clave(t)], fila);
