@@ -1193,5 +1193,6 @@ main:has(.rep-tarjeta.con-columna) { padding-bottom: calc(var(--barra) + env(saf
 .momento-critico b { font-family: var(--serif); font-size: 18px; color: var(--acento); display: flex; align-items: center; gap: 8px; }
 .momento-critico b i { font-style: normal; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%;
   background: var(--acento); color: var(--papel); font-size: 15px; }
-.momento-critico .btn { margin-left: auto; }
+.momento-critico b { flex: 1 1 100%; }
+.momento-critico .btn { flex: 1 1 auto; justify-content: center; text-align: center; white-space: normal; line-height: 1.25; }
 .enlace-partida { margin-top: 10px; }

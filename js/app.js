@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '5.16.1 (Arreglo: la sincronización ya no falla por campos vacíos obligatorios)';
+export const VERSION = '5.16.2 (Partida modelo en pantalla ancha: la lista baja a la jugada y el cartel se adapta)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------

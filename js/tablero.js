@@ -340,7 +340,13 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     if (contenedor.classList.contains('con-columna') !== lateral || !alColumna?.hecho) { contenedor.classList.toggle('con-columna', lateral); if (alColumna) { alColumna(lateral); alColumna.hecho = true; } }
     nav.style.width = lateral ? '' : lado + 'px';
     ladoCol.style.height = lateral ? lado + 'px' : '';
+    requestAnimationFrame(centrarLista);   // con la columna ya montada, la jugada actual a la vista
   } });
+  // Que la jugada actual se vea en la lista, sin mover la página
+  function centrarLista() {
+    const lj = contenedor.querySelector('.lista-jug'), on = lj?.querySelector('.jug.on');
+    if (on && lj.scrollHeight > lj.clientHeight) lj.scrollTop = Math.max(0, on.offsetTop - lj.offsetTop - lj.clientHeight / 2);
+  }
   function pintar() {
     const fen = fenDe(ej, ply);
     const j = ply ? ej.jugadas[ply - 1] : null;
@@ -356,8 +362,7 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     const lj = contenedor.querySelector('.lista-jug');
     lj.innerHTML = listaJugadas(ej, ply);
     contenedor.querySelector('.nav-jug').hidden = !ej.jugadas.length;
-    const on = lj.querySelector('.jug.on');   // que la jugada actual se vea en la lista, sin mover la página
-    if (on && lj.scrollHeight > lj.clientHeight) lj.scrollTop = Math.max(0, on.offsetTop - lj.offsetTop - lj.clientHeight / 2);
+    centrarLista();
     alMover(ply);
   }
   contenedor.addEventListener('click', e => {
