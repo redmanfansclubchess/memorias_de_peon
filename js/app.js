@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '5.15.0 (Ciclo Woodpecker configurable: bloque por temas, un tema, aperturas por tandas)';
+export const VERSION = '5.15.1 (La barra de dominio, también en cada ficha)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -626,7 +626,7 @@ const urlPractica = k => /^https?:/.test(k) ? k : `https://lichess.org/training/
 const ESTADO_FICHA = { nuevo: 'Sin empezar', repasar: 'En proceso', fallo: 'Fallo', domino: 'La domino' };
 function miEstadoFicha(c) {
   const tf = tarjetasDeFicha(c), ids = new Set(tf.map(t => t.id));
-  const estado = R.estadoDe(tf, historialPorTarjeta());
+  const dom = R.dominio(tf, historialPorTarjeta()), estado = dom.estado;
   if (c.estado !== estado) { c.estado = estado; D.guardar('conceptos', c); }   // al día con tus repasos
   const regs = D.lista('registro_repaso').filter(r => ids.has(r.tarjeta_id)).sort((x, y) => String(x.fecha).localeCompare(String(y.fecha)));
   const ejercicios = tf.filter(t => t.tipo !== 'concepto').length;
@@ -639,8 +639,9 @@ function miEstadoFicha(c) {
        ultimo ? `último: ${ultimo}` : ''].filter(Boolean).join(' · ');
   return `<div class="mi-estado"><span>Mi estado</span><span class="estado-ficha ${estado}">${ESTADO_FICHA[estado]}</span>
       <p class="mi-numeros">${numeros}</p>
+      ${dom.total ? `<div class="mi-dominio">${barraDominio(dom)}<small>${dom.dominado} de ${dom.total} dominados · ${dom.hechos} hechos${dom.fallado ? ` · ${dom.fallado} por repasar` : ''}${dom.porRevisar ? ` · ${dom.porRevisar} por comprobar` : ''}</small></div>` : ''}
       ${tf.length ? `<a class="btn primario peq" href="#/repaso?ficha=${c.id}">${ico('entrenar', 'peq')} Practicar esta ficha ahora</a>` : ''}
-      <p class="nota">${estado === 'domino' ? 'La dominas: todo acertado, y cada ejercicio al menos 3 veces.' : 'Se pone sola según tus repasos. «Lo domino» llega cuando aciertas todo, y cada ejercicio al menos 3 veces.'}</p></div>`;
+      <p class="nota">Se pone sola según tus repasos. «La domino» llega cuando dominas el 75 % de los ejercicios que has hecho y has hecho al menos 2 de cada 3; «Fallo», si fallas la mitad o más. Lo que no has hecho nunca cuenta como fallo.</p></div>`;
 }
 
 function vConcepto(v, id) {
