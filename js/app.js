@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '5.16.2 (Partida modelo en pantalla ancha: la lista baja a la jugada y el cartel se adapta)';
+export const VERSION = '5.17.0 (Clases: tu maestro, ejemplos de clase en sus fichas y enlaces clase ⇄ ficha)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -171,7 +171,7 @@ const conceptosDeBloque = id => {
 // Mi apertura, Mi defensa (primero lo que haces tú, después «¡cuidado!», lo que te pueden
 // hacer), Recreada y Moderna. Lo que no lleva etiqueta va al final. Dentro de cada grupo,
 // en el orden en que los metiste. («Apertura ·» y «Defensa ·» son las de una copia compartida.)
-const GRUPOS_EJ = [[/^cl[aá]sica\b/, 0], [/^patr[oó]n cl[aá]sico/, 1], [/^(mi )?apertura\b/, 2], [/^(mi )?defensa\b/, 3], [/^recread/, 4], [/^moderna\b/, 5]];
+const GRUPOS_EJ = [[/^cl[aá]sica\b/, 0], [/^patr[oó]n cl[aá]sico/, 1], [/^(mi )?apertura\b/, 2], [/^(mi )?defensa\b/, 3], [/^clase\b/, 3.8], [/^recread/, 4], [/^moderna\b/, 5]];
 function grupoEjemplo(e) {
   const t = String(e.titulo || '').trim().toLowerCase();
   const g = GRUPOS_EJ.find(([re]) => re.test(t));
@@ -652,6 +652,7 @@ function vConcepto(v, id) {
   const ejemplos = ejemplosDe(id);
   const rel = relacionados(id);
   const clase = c.clase_id && D.obtener('clases', c.clase_id);
+  const clasesEj = [...new Map(ejemplos.map(claseDeEjemplo).filter(k => k && k.id !== clase?.id).map(k => [k.id, k])).values()];
   const mapa = terminos();
   const termino = terminoDeFicha(c, mapa);
   const itBiblio = BIBLIOTECA.find(x => norm(x.titulo) === norm(c.titulo) || (x.alias || []).some(a => norm(a) === norm(c.titulo)));
@@ -678,7 +679,7 @@ function vConcepto(v, id) {
       ${c.principio ? `<blockquote class="principio">${esc(c.principio)}</blockquote>` : ''}
       ${c.explicacion ? `<div class="md">${enlazar(md(c.explicacion), mapa, norm(c.titulo))}</div>` : ''}
       ${(c.etiquetas || []).length ? `<div class="chips">${c.etiquetas.map(t => `<a class="chip" href="#/conceptos?q=${encodeURIComponent(t)}">#${esc(t)}</a>`).join('')}</div>` : ''}
-      ${clase ? `<a class="de-clase" href="#/clase/${clase.id}">${ico('clases', 'peq')} Visto en la clase del ${fechaLarga(clase.fecha)}</a>` : ''}
+      ${[clase, ...clasesEj].filter(Boolean).map(k => `<a class="de-clase" href="#/clase/${k.id}">${ico('clases', 'peq')} Visto en la clase del ${fechaLarga(k.fecha)}</a>`).join('')}
     </article>
     ${conceptoElegible(c) ? miEstadoFicha(c) : ''}
     ${!c.original && itBiblio ? `<div class="aviso-biblio">${ico('libro', 'peq')} <span>La biblioteca tiene teoría de <b>${esc(itBiblio.titulo)}</b>.${c.principio || c.explicacion ? ' Solo se rellenará lo que esté vacío.' : ''}</span>
@@ -692,7 +693,7 @@ function vConcepto(v, id) {
             <button class="btn-ico peq" data-dup="${e.id}" aria-label="Duplicar ejemplo" title="Duplicar (para otra respuesta del rival)">${ico('copiar')}</button>
             <a href="#/ejemplo/${e.id}" class="btn-ico peq" aria-label="Editar ejemplo">${ico('editar')}</a></div>
           <div class="visor" data-ej="${e.id}"></div>
-          ${enlacePartidaEj(e.id)}
+          ${claseDeEjemplo(e) || partidaDeEjemplo(e.id) ? `<div class="ej-enlaces">${claseDeEjemplo(e) ? etiquetaClase(claseDeEjemplo(e)) : ''}${enlacePartidaEj(e.id)}</div>` : ''}
         </div>`).join('')}
       <a class="btn anadir-ej" href="#/ejemplo/nuevo?concepto=${id}">${ico('mas')} Añadir ejemplo en el tablero</a>
     </div>
@@ -1694,16 +1695,40 @@ function vNotas(v) {
 // ---------------------------------------------------------------------
 //  DIARIO DE CLASES
 // ---------------------------------------------------------------------
+// El curso y el maestro (datos de fuentes oficiales; el Elo, con la fecha en que se miró)
+const CURSO = {
+  nombre: 'Curso Online Iniciación 2', temporada: '2026-2027',
+  maestro: 'Alejandro Castellanos Gómez', titulo: 'FM', club: 'Coimbra Jumilla', fide: '22284141',
+  elo: { clasico: 2294, rapidas: 2277, blitz: 2202, fecha: 'diciembre de 2026' }, maximo: { elo: 2324, año: 2018 },
+  logros: ['Campeón de España por tramos', 'Campeón regional absoluto y por tramos'],
+};
+function tarjetaMaestro() {
+  const c = CURSO;
+  return `<div class="tarjeta maestro">
+    <span class="etq">${esc(c.nombre)} · ${esc(c.temporada)}</span>
+    <h2><abbr title="Maestro FIDE">${c.titulo}</abbr> ${esc(c.maestro)}</h2>
+    <p class="m-club">${esc(c.club)}</p>
+    <div class="m-elo">
+      <span><b>${c.elo.clasico}</b><small>clásico</small></span><span><b>${c.elo.rapidas}</b><small>rápidas</small></span>
+      <span><b>${c.elo.blitz}</b><small>blitz</small></span><span class="m-max"><b>${c.maximo.elo}</b><small>máximo (${c.maximo.año})</small></span>
+    </div>
+    <p class="nota">Elo FIDE de ${c.elo.fecha}. El de hoy, en su ficha oficial.</p>
+    <ul class="m-logros">${c.logros.map(l => `<li>${ico('bandera', 'peq')} ${esc(l)}</li>`).join('')}</ul>
+    <div class="fila-btn"><a class="btn peq" href="https://ratings.fide.com/profile/${c.fide}" target="_blank" rel="noopener">Ficha FIDE</a>
+      <a class="btn peq" href="https://www.365chess.com/players/Alejandro_Castellanos_Gomez" target="_blank" rel="noopener">Sus partidas</a></div>
+  </div>`;
+}
 function vClases(v) {
   const clases = D.lista('clases').sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
   v.innerHTML = `
     <div class="cab-vista"><h1>Diario de clases</h1>
       <a class="btn peq" href="#/preguntas">${ico('guia', 'peq')} Preguntas${preguntas().filter(p => !p.respondida).length ? ' · ' + preguntas().filter(p => !p.respondida).length : ''}</a></div>
+    ${tarjetaMaestro()}
     ${clases.length ? `<div class="lista">${clases.map(k => {
-      const n = conceptos().filter(c => c.clase_id === k.id).length;
+      const n = conceptos().filter(c => c.clase_id === k.id).length, ne = ejemplosDeClase(k.id).length;
       return `<a class="fila-c" href="#/clase/${k.id}">
         <span class="fecha-cal"><b>${new Date(k.fecha + 'T12:00:00').getDate()}</b><small>${new Date(k.fecha + 'T12:00:00').toLocaleDateString('es-ES', { month: 'short' })}</small></span>
-        <span class="fila-txt"><b>${esc(k.titulo || 'Clase del ' + fechaLarga(k.fecha))}</b><small>${n} ${n === 1 ? 'ficha' : 'fichas'}${k.deberes ? ' · con deberes' : ''}</small></span>
+        <span class="fila-txt"><b>${esc(k.titulo || 'Clase del ' + fechaLarga(k.fecha))}</b><small>${[n ? `${n} ${n === 1 ? 'ficha' : 'fichas'}` : '', ne ? `${ne} ${ne === 1 ? 'ejemplo' : 'ejemplos'}` : '', k.deberes ? 'con deberes' : ''].filter(Boolean).join(' · ') || 'Sin fichas aún'}</small></span>
         ${ico('flecha', 'peq')}</a>`;
     }).join('')}</div>` : `<div class="tarjeta vacia"><h2>Tu primera clase</h2><p>Apunta la fecha, lo que visteis y los deberes. Las fichas que crees ese día quedarán unidas a la clase.</p></div>`}
     <button class="btn flotante" id="nueva-clase" aria-label="Nueva clase">${ico('mas')}</button>`;
@@ -1718,7 +1743,9 @@ function vClases(v) {
 function vClase(v, id, q) {
   const k = D.obtener('clases', id);
   if (!k) return ir('#/clases');
-  const fichas = conceptos().filter(c => c.clase_id === id).sort(ordenar);
+  const ejsClase = ejemplosDeClase(id).sort(ordenar);
+  // Fichas de la clase: las creadas en ella y las que tienen ejemplos de ella
+  const fichas = [...new Set([...conceptos().filter(c => c.clase_id === id), ...ejsClase.map(e => D.obtener('conceptos', e.concepto_id)).filter(Boolean)])].sort(ordenar);
   const notas = D.lista('notas_rapidas').filter(n => n.clase_id === id);
   const editar = q.get('editar') === '1';
   editando = editar;
@@ -1727,8 +1754,8 @@ function vClase(v, id, q) {
       ${editar ? '' : `<a href="#/clase/${id}?editar=1" class="btn peq">${ico('editar', 'peq')} Editar</a>`}</div>
     ${editar ? `
       <form id="f-clase" class="form">
-        <div class="dos"><label>Fecha<input type="date" name="fecha" required value="${esc(k.fecha)}"></label>
-          <label>Título <small>opcional</small><input name="titulo" value="${esc(k.titulo || '')}" placeholder="Estructuras de peones"></label></div>
+        <div class="dos dos-estrecho"><label>Fecha<input type="date" name="fecha" required value="${esc(k.fecha)}"></label>
+          <label>Título (opcional)<input name="titulo" value="${esc(k.titulo || '')}" placeholder="Estructuras de peones"></label></div>
         <label>Lo que vimos<textarea name="resumen" rows="6" placeholder="Ideas principales de la clase">${esc(k.resumen || '')}</textarea></label>
         <label>Deberes<textarea name="deberes" rows="3" placeholder="Ejercicios o partidas para la próxima clase">${esc(k.deberes || '')}</textarea></label>
         <div class="botones"><button class="btn primario">Guardar</button><button type="button" class="btn peligro" id="borrar-clase">${ico('borrar', 'peq')}</button></div>
@@ -1736,6 +1763,10 @@ function vClase(v, id, q) {
       <p class="intro">${fechaLarga(k.fecha)}</p>
       ${k.resumen ? `<div class="tarjeta"><span class="etq">Lo que vimos</span><div class="md">${md(k.resumen)}</div></div>` : ''}
       ${k.deberes ? `<div class="tarjeta deberes"><span class="etq">Deberes</span><div class="md">${md(k.deberes)}</div></div>` : ''}
+      ${ejsClase.length ? `<h3 class="sec">Ejemplos de esta clase <small>${ejsClase.length}</small></h3>
+      <div class="lista">${ejsClase.map(e => { const c = D.obtener('conceptos', e.concepto_id);
+        return `<div class="fila-c ej-clase"><a class="fila-txt" href="#/concepto/${e.concepto_id}"><b>${esc(e.titulo.replace(/^clase\s*·\s*[^:]*:\s*/i, ''))}</b><small>Ficha: ${esc(c?.titulo || '—')}</small></a>
+          ${e.es_ejercicio ? `<a class="btn peq" href="#/repaso?ejemplo=${e.id}&volver=${encodeURIComponent('#/clase/' + id)}">${ico('entrenar', 'peq')} Practicar</a>` : ''}</div>`; }).join('')}</div>` : ''}
       <h3 class="sec">Fichas de esta clase <small>${fichas.length || ''}</small></h3>
       ${fichas.length ? `<div class="lista">${fichas.map(filaConcepto).join('')}</div>` : ''}
       <a class="btn anadir-ej" href="#/editar/nuevo?clase=${id}">${ico('mas')} Nueva ficha de esta clase</a>
@@ -1752,9 +1783,10 @@ function vClase(v, id, q) {
     ir('#/clase/' + id);
   });
   v.querySelector('#borrar-clase')?.addEventListener('click', async () => {
-    if (!confirm('¿Borrar esta clase? Sus fichas y notas no se borran, solo dejan de estar unidas a ella.')) return;
-    for (const c of fichas) { c.clase_id = null; await D.guardar('conceptos', c); }
+    if (!confirm('¿Borrar esta clase? Sus fichas, ejemplos y notas no se borran, solo dejan de estar unidas a ella.')) return;
+    for (const c of fichas.filter(c => c.clase_id === id)) { c.clase_id = null; await D.guardar('conceptos', c); }
     for (const n of notas) { n.clase_id = null; await D.guardar('notas_rapidas', n); }
+    for (const e of ejsClase) { e.pgn = e.pgn.replace(/\s*\[%clase\s+[^\]]*\]/g, ''); await D.guardar('ejemplos', e); }
     await D.borrar('clases', id);
     editando = false;
     ir('#/clases');
@@ -3121,7 +3153,7 @@ async function vRepaso(v, _id, q) {
   const wp = q.get('wp') === '1';
   // «Hacer el ejercicio» desde el momento crítico de una partida modelo: solo ese ejemplo, como práctica
   const soloEjemplo = q.get('ejemplo');
-  const practica = inversa || q.get('practica') === '1' || wp || !!soloEjemplo;
+  const practica = inversa || q.get('practica') === '1' || wp;
   const n = explorar ? 3 : q.get('n') === '5' ? R.SESION_RAPIDA : R.SESION_NORMAL;
   // «Entrenar esta apertura»: todas sus líneas, primero las que peor llevas
   const apertura = q.get('ap') ? D.obtener('repertorio', q.get('ap')) : null;
@@ -3476,7 +3508,7 @@ async function vRepaso(v, _id, q) {
     pintarEntreno({
       ej, color, inicio: 0, ver: jugarAntes ? 0 : preg, pregunta, css,
       extras: [['Idea', c.principio]],
-      pie: `Ficha: <a href="#/concepto/${c.id}">${esc(c.titulo)}</a>${fila.titulo ? ' · ' + esc(fila.titulo) : ''}${tambienEn(t)}${masEnLichess(c)}${enlacePartidaEj(fila.id)}`,
+      pie: `Ficha: <a href="#/concepto/${c.id}">${esc(c.titulo)}</a>${fila.titulo ? ' · ' + esc(fila.titulo) : ''}${tambienEn(t)}${masEnLichess(c)}${claseDeEjemplo(fila) ? etiquetaClase(claseDeEjemplo(fila)) : ''}${enlacePartidaEj(fila.id)}`,
     });
   }
 
@@ -4439,6 +4471,13 @@ function vImprimirRepertorio(v, _id, q) {
 const esModelo = p => p?.clase === 'modelo';
 // Partidas modelo ⇄ ejercicios: el comentario del momento crítico lleva [%critico <id del ejemplo>].
 // Desde la partida, «Hacer el ejercicio»; desde el ejercicio, «Ver la partida entera».
+// Ejemplos de clase: llevan [%clase <id de la clase>] en su PGN (no hace falta otra columna).
+// El ejemplo vive en su ficha de siempre (Clavada, Peón aislado…); la marca solo dice de qué clase sale.
+const RE_CLASE = /\[%clase\s+([^\]\s]+)\]/;
+const claseDeEjemplo = e => { const id = (RE_CLASE.exec(e?.pgn || '') || [])[1]; return id ? D.obtener('clases', id) : null; };
+const ejemplosDeClase = id => D.lista('ejemplos').filter(e => !e.borrado_en && (e.pgn || '').includes(`[%clase ${id}]`));
+const fechaCorta = f => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+const etiquetaClase = k => `<a class="chip de-clase" href="#/clase/${k.id}">${ico('clases', 'peq')} Visto en clase · ${fechaCorta(k.fecha)}</a>`;
 function partidaDeEjemplo(idEj) {
   const marca = `[%critico ${idEj}]`;
   for (const p of D.lista('partidas')) {
@@ -4454,7 +4493,7 @@ function botonEjercicioCritico(idEj, volver) {
   const e = D.obtener('ejemplos', idEj);
   if (!e) return '';
   const ficha = D.obtener('conceptos', e.concepto_id);
-  return `<a class="btn primario peq" href="#/repaso?ejemplo=${idEj}&volver=${encodeURIComponent(volver)}">${ico('entrenar', 'peq')} Hacer el ejercicio${ficha ? ' · ' + esc(ficha.titulo) : ''}</a>`;
+  return `<a class="btn primario peq" href="#/repaso?ejemplo=${idEj}&practica=1&volver=${encodeURIComponent(volver)}">${ico('entrenar', 'peq')} Hacer el ejercicio${ficha ? ' · ' + esc(ficha.titulo) : ''}</a>`;
 }
 const ordenarPartidas = l => l.sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')) || String(b.editado_en).localeCompare(String(a.editado_en)));
 const partidas = () => ordenarPartidas(D.lista('partidas').filter(p => !esModelo(p)));

@@ -1196,3 +1196,25 @@ main:has(.rep-tarjeta.con-columna) { padding-bottom: calc(var(--barra) + env(saf
 .momento-critico b { flex: 1 1 100%; }
 .momento-critico .btn { flex: 1 1 auto; justify-content: center; text-align: center; white-space: normal; line-height: 1.25; }
 .enlace-partida { margin-top: 10px; }
+
+/* ---------- 5.17.0: clases ---------- */
+.dos-estrecho > label { min-width: 0; }
+.dos input[type=date] { min-width: 0; width: 100%; text-align: left; }
+@media (max-width: 600px) { .dos-estrecho { grid-template-columns: 1fr; } }
+.maestro { border-top: 4px solid var(--acento); }
+.maestro h2 { font-family: var(--serif); font-size: 24px; margin: 4px 0 0; }
+.maestro h2 abbr { text-decoration: none; color: var(--acento); }
+.m-club { margin: 2px 0 10px; color: var(--suave); }
+.m-elo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.m-elo span { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 10px; background: color-mix(in srgb, var(--fondo) 60%, var(--papel)); }
+.m-elo b { font-family: var(--serif); font-size: 24px; } .m-elo small { color: var(--suave); font-size: 12px; text-align: center; }
+.m-elo .m-max b { color: var(--acento); }
+.m-logros { list-style: none; padding: 0; margin: 6px 0 10px; display: flex; flex-direction: column; gap: 4px; }
+.m-logros li { display: flex; align-items: center; gap: 8px; }
+.m-logros .ico { color: var(--acento); }
+.ej-enlaces { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .ej-enlaces .enlace-partida { margin-top: 0; }
+.ej-clase { display: flex; align-items: center; gap: 10px; } .ej-clase .fila-txt { flex: 1; color: inherit; text-decoration: none; display: flex; flex-direction: column; }
+@media (max-width: 460px) { .m-elo { grid-template-columns: repeat(2, 1fr); } }
+/* Safari en iPad y iPhone: el campo de fecha no se encoge ni se alinea solo */
+.dos input[type=date] { display: block; -webkit-appearance: none; appearance: none; box-sizing: border-box; max-width: 100%; }
+.dos input[type=date]::-webkit-date-and-time-value { text-align: left; }
