@@ -759,7 +759,7 @@ export function efecto(tipo) {
 }
 const sonidoDe = san => efecto(/x/.test(san || '') ? 'capturar' : 'mover');
 
-export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, pedirPromocion, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {} } = {}) {
+export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pedirPromocion, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {} } = {}) {
   contenedor.innerHTML = `<div class="tablero"></div>`;
   const turnoEn = ply => colorDe(fenDe(ej, ply));
   const ultima = Math.min(fin, ej.jugadas.length);   // hasta dónde se entrena
@@ -836,7 +836,11 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     // Lo que dibujaste en la jugada del rival se queda en el tablero mientras piensas
     const delRival = ply > inicio && turnoEn(ply - 1) !== color ? (ej.jugadas[ply - 1].formas || []) : [];
     if (aprender) { ponerPosicion([...delRival, flechaBuena()]); alTurno({ ply, comentario: ej.jugadas[ply].comentario || '' }); }
-    else ponerPosicion(delRival);
+    else {
+      ponerPosicion(delRival);
+      // Al repetir para practicar: tu comentario de cada jugada se ve sin pedir pista
+      if (verIdeas) alTurno({ ply, comentario: (ej.jugadas[ply].comentario || '').trim() || (ply === inicio ? (ply ? ej.jugadas[ply - 1].comentario : ej.comentario0) || '' : '').trim() });
+    }
   }
   async function mover(orig, dest) {
     if (terminado || ply >= ultima || ply < ver) return;

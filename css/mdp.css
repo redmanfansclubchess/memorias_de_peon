@@ -1274,3 +1274,44 @@ main:has(.rep-tarjeta.con-columna) { padding-bottom: calc(var(--barra) + env(saf
 .m-campos label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--suave); min-width: 0; }
 .m-campos input, .m-campos select { width: 100%; min-width: 0; box-sizing: border-box; font-size: 16px; padding: 6px 8px; }
 @media (max-width: 460px) { .m-campos { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- 5.19.0 ---------- */
+/* progreso del repaso: «3 de 10» y la barra fina */
+.rep-cab .rep-barra { height: 5px; }
+.rep-cab .rep-cuenta { font-size: 13.5px; color: var(--suave); white-space: nowrap; }
+.rep-cab #wp-reloj { white-space: nowrap; }
+/* «Analizar en Lichess» y «Revisar este ejercicio», discretos y juntos */
+.rep-enlaces { display: flex; gap: 8px; margin-top: 18px; }
+.rep-enlaces .btn-lichess { margin: 0; width: auto; flex: 1 1 auto; white-space: nowrap; }
+.rep-enlaces #rep-revisar { flex: 0 0 auto; color: var(--suave); font-size: 13px; padding-inline: 12px; }
+.rep-tarjeta.con-columna .rep-enlaces { order: 5; }
+/* con el tablero a un lado, «Siguiente» se queda fijo abajo aunque el comentario sea largo */
+.rep-tarjeta.con-columna .rep-accion:has(> #rep-sig:not([hidden])) { position: sticky; z-index: 5;
+  bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 8px); padding: 8px 0;
+  background: color-mix(in srgb, var(--papel) 94%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+/* errores que marcó Lichess */
+.err-lichess .fila-btn { flex-wrap: wrap; }
+.err-lichess textarea { width: 100%; margin: 8px 0; font-family: var(--mono, monospace); font-size: 12.5px; }
+.err-fila .fila-txt small { color: var(--suave); }
+.tipo-m.err-blunder { background: color-mix(in srgb, var(--mal) 18%, transparent); color: var(--mal); }
+.tipo-m.err-mistake { background: color-mix(in srgb, #d9822b 18%, transparent); color: #b8661a; }
+.tipo-m.err-inaccuracy { background: color-mix(in srgb, #c9a227 16%, transparent); color: #8f7414; }
+/* ejercicios para revisar */
+.rv-fila { flex-wrap: wrap; }
+.rv-fila .fila-txt { flex: 1 1 200px; min-width: 0; }
+.rv-acc { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+.err-fila { flex-wrap: wrap; }
+.err-fila .fila-txt { flex: 1 1 140px; min-width: 0; }
+.err-fila > .btn { margin-left: auto; }
+
+/* ---------- 5.20.0: repetir ×3 / ×5 / ×10 ---------- */
+.rep-repetir, .repetir-n { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.rep-repetir > span, .repetir-n > span { flex: 1 1 auto; font-size: 13.5px; color: var(--suave); }
+.rep-repetir small, .repetir-n small { font-size: 12px; opacity: .85; }
+.rep-repetir .btn, .repetir-n .btn { min-width: 48px; justify-content: center; }
+.rep-accion .rep-repetir { margin: 0 0 8px; }
+.repetir-n > span { flex-basis: 100%; }
+@media (min-width: 700px) { .repetir-n > span { flex-basis: auto; flex-grow: 0; margin-right: 4px; } }
+.rep-repetir { flex-wrap: nowrap; }
+.rep-repetir > span { min-width: 0; line-height: 1.25; }
+.rep-repetir .btn { flex: none; min-width: 46px; padding-inline: 10px; }
