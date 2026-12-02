@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '5.17.0 (Clases: tu maestro, ejemplos de clase en sus fichas y enlaces clase ⇄ ficha)';
+export const VERSION = '5.18.1 (Clases: partidas vistas en clase, varias clases por ejemplo, resúmenes con viñetas y subtítulos; tarjeta del maestro compacta)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -72,15 +72,22 @@ const col = c => COLORES[c] || COLORES.violeta;
 //  Utilidades
 // ---------------------------------------------------------------------
 const inl = s => F.pastillasEn(s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>'));
-function md(texto) {
+// md(texto, { notas }) — las notas de clase admiten además viñetas con «*», líneas que acaban en «:»
+// como subtítulos (en negrita) y enlaces web (https://…). Las líneas en blanco no cortan una lista.
+const enlacesWeb = s => s.replace(/(https?:\/\/[^\s<]+[^\s<.,;:)])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+function md(texto, { notas = false } = {}) {
   let html = '', lista = false;
+  const vineta = notas ? /^\s*[-•*]\s+/ : /^\s*[-•]\s+/;
+  const linea = t => notas ? enlacesWeb(inl(t)) : inl(t);
   for (const l of esc(texto || '').split('\n')) {
-    if (/^\s*[-•]\s+/.test(l)) {
+    if (!l.trim()) continue;
+    const esTit = notas && /:\s*$/.test(l) && l.trim().length <= 90;
+    if (vineta.test(l) && !esTit) {
       if (!lista) { html += '<ul>'; lista = true; }
-      html += `<li>${inl(l.replace(/^\s*[-•]\s+/, ''))}</li>`;
+      html += `<li>${linea(l.replace(vineta, ''))}</li>`;
     } else {
       if (lista) { html += '</ul>'; lista = false; }
-      if (l.trim()) html += `<p>${inl(l)}</p>`;
+      html += esTit ? `<p class="md-tit">${linea(l.replace(vineta, '').trim())}</p>` : `<p>${linea(l)}</p>`;
     }
   }
   return html + (lista ? '</ul>' : '');
@@ -652,7 +659,7 @@ function vConcepto(v, id) {
   const ejemplos = ejemplosDe(id);
   const rel = relacionados(id);
   const clase = c.clase_id && D.obtener('clases', c.clase_id);
-  const clasesEj = [...new Map(ejemplos.map(claseDeEjemplo).filter(k => k && k.id !== clase?.id).map(k => [k.id, k])).values()];
+  const clasesEj = [...new Map(ejemplos.flatMap(clasesDe).filter(k => k.id !== clase?.id).map(k => [k.id, k])).values()];
   const mapa = terminos();
   const termino = terminoDeFicha(c, mapa);
   const itBiblio = BIBLIOTECA.find(x => norm(x.titulo) === norm(c.titulo) || (x.alias || []).some(a => norm(a) === norm(c.titulo)));
@@ -693,7 +700,7 @@ function vConcepto(v, id) {
             <button class="btn-ico peq" data-dup="${e.id}" aria-label="Duplicar ejemplo" title="Duplicar (para otra respuesta del rival)">${ico('copiar')}</button>
             <a href="#/ejemplo/${e.id}" class="btn-ico peq" aria-label="Editar ejemplo">${ico('editar')}</a></div>
           <div class="visor" data-ej="${e.id}"></div>
-          ${claseDeEjemplo(e) || partidaDeEjemplo(e.id) ? `<div class="ej-enlaces">${claseDeEjemplo(e) ? etiquetaClase(claseDeEjemplo(e)) : ''}${enlacePartidaEj(e.id)}</div>` : ''}
+          ${clasesDe(e).length || partidaDeEjemplo(e.id) ? `<div class="ej-enlaces">${etiquetasClase(e)}${enlacePartidaEj(e.id)}</div>` : ''}
         </div>`).join('')}
       <a class="btn anadir-ej" href="#/ejemplo/nuevo?concepto=${id}">${ico('mas')} Añadir ejemplo en el tablero</a>
     </div>
@@ -1065,6 +1072,10 @@ function vEjemplo(v, id, q) {
   if (borrador) { sessionStorage.removeItem('mdp-borrador-ejemplo'); fila.orientacion = sessionStorage.getItem('mdp-borrador-color') || 'white'; }
   const ej = borrador ? dePgn(borrador) : nuevo ? ejemploVacio() : dePgn(fila.pgn || `[FEN "${fila.fen_inicial}"]`);
   let cambios = !!borrador, orientacion = fila.orientacion || 'white';
+  // Clases en las que se vio: la marca [%clase …] va en el PGN, pero aquí se elige con casillas
+  const clasesIni = nuevo ? [q.get('clase')].filter(Boolean) : idsClase(fila.pgn);
+  const sinMarca = t => String(t || '').replace(/\s*\[%clase\s+[^\]]*\]/g, '').trim();
+  ej.comentario0 = sinMarca(ej.comentario0); ej.jugadas.forEach(j => { j.comentario = sinMarca(j.comentario); });
   let pregunta = fila.ply_pregunta || 0;   // jugada que es la pregunta del ejercicio (índice desde 0)
   // Si hay jugadas antes de la pregunta: jugarlas desde el principio (de serie) o verlas pasar
   let desdeInicio = nuevo ? true : fila.desde_inicio !== false;
@@ -1083,6 +1094,7 @@ function vEjemplo(v, id, q) {
         <button type="button" class="btn peq" id="pg-cargar">Cargar en el tablero</button></details>
       <label class="form solo"><span>Título del ejemplo <small>opcional</small></span>
         <input id="ej-titulo" maxlength="120" placeholder="Bloqueo del peón aislado con el caballo" value="${esc(fila.titulo || '')}"></label>
+      ${selectorClases(clasesIni)}
       <label class="check"><input type="checkbox" id="ej-ejercicio" ${fila.es_ejercicio ? 'checked' : ''}><span>Usar como ejercicio de repaso <small>— como un puzzle: tú juegas y la app contesta</small></span></label>
       <div class="ej-panel" id="ej-panel"${fila.es_ejercicio ? '' : ' hidden'}>
         <div class="ej-preg" id="ej-preg-txt"></div>
@@ -1175,6 +1187,7 @@ function vEjemplo(v, id, q) {
   ponerEnfoque(eleccion ? eleccion === '1' : window.innerWidth < 700, false);
   limpiezas.push(() => document.body.classList.remove('enfoque'));
   v.querySelector('#ej-titulo').addEventListener('input', () => { cambios = true; });
+  v.querySelectorAll('[name=sel-clase]').forEach(i => i.addEventListener('change', () => { cambios = true; }));
   v.querySelector('#ej-ejercicio').addEventListener('change', e => { cambios = true; v.querySelector('#ej-panel').hidden = !e.target.checked; ed.repintar(); });
   protegerSalida(v, () => cambios);
   v.querySelector('#guardar').addEventListener('click', async () => {
@@ -1189,7 +1202,7 @@ function vEjemplo(v, id, q) {
       enunciado: v.querySelector('#ej-enunciado').value.trim() || null,
       desde_inicio: desdeInicio,
       fen_inicial: ej.fen0,
-      pgn: aPgn(ej),
+      pgn: conMarcasClase(aPgn(ej), clasesElegidas(v)),
       orientacion,
     });
     if (nuevo) fila.orden = ejemplosDe(concepto.id).length;
@@ -1704,18 +1717,21 @@ const CURSO = {
 };
 function tarjetaMaestro() {
   const c = CURSO;
+  // Compacta: nombre, club y Elo a la vista; logros y enlaces, al desplegar
   return `<div class="tarjeta maestro">
     <span class="etq">${esc(c.nombre)} · ${esc(c.temporada)}</span>
     <h2><abbr title="Maestro FIDE">${c.titulo}</abbr> ${esc(c.maestro)}</h2>
     <p class="m-club">${esc(c.club)}</p>
     <div class="m-elo">
       <span><b>${c.elo.clasico}</b><small>clásico</small></span><span><b>${c.elo.rapidas}</b><small>rápidas</small></span>
-      <span><b>${c.elo.blitz}</b><small>blitz</small></span><span class="m-max"><b>${c.maximo.elo}</b><small>máximo (${c.maximo.año})</small></span>
+      <span><b>${c.elo.blitz}</b><small>blitz</small></span><span class="m-max"><b>${c.maximo.elo}</b><small>máx. ${c.maximo.año}</small></span>
     </div>
-    <p class="nota">Elo FIDE de ${c.elo.fecha}. El de hoy, en su ficha oficial.</p>
-    <ul class="m-logros">${c.logros.map(l => `<li>${ico('bandera', 'peq')} ${esc(l)}</li>`).join('')}</ul>
-    <div class="fila-btn"><a class="btn peq" href="https://ratings.fide.com/profile/${c.fide}" target="_blank" rel="noopener">Ficha FIDE</a>
-      <a class="btn peq" href="https://www.365chess.com/players/Alejandro_Castellanos_Gomez" target="_blank" rel="noopener">Sus partidas</a></div>
+    <details class="m-mas"><summary>Logros y enlaces</summary>
+      <p class="nota">Elo FIDE de ${c.elo.fecha}. El de hoy, en su ficha oficial.</p>
+      <ul class="m-logros">${c.logros.map(l => `<li>${ico('bandera', 'peq')} ${esc(l)}</li>`).join('')}</ul>
+      <div class="fila-btn"><a class="btn peq" href="https://ratings.fide.com/profile/${c.fide}" target="_blank" rel="noopener">Ficha FIDE</a>
+        <a class="btn peq" href="https://www.365chess.com/players/Alejandro_Castellanos_Gomez" target="_blank" rel="noopener">Sus partidas</a></div>
+    </details>
   </div>`;
 }
 function vClases(v) {
@@ -1725,24 +1741,26 @@ function vClases(v) {
       <a class="btn peq" href="#/preguntas">${ico('guia', 'peq')} Preguntas${preguntas().filter(p => !p.respondida).length ? ' · ' + preguntas().filter(p => !p.respondida).length : ''}</a></div>
     ${tarjetaMaestro()}
     ${clases.length ? `<div class="lista">${clases.map(k => {
-      const n = conceptos().filter(c => c.clase_id === k.id).length, ne = ejemplosDeClase(k.id).length;
+      const n = conceptos().filter(c => c.clase_id === k.id).length, ne = ejemplosDeClase(k.id).length, np = partidasDeClase(k.id).length;
       return `<a class="fila-c" href="#/clase/${k.id}">
         <span class="fecha-cal"><b>${new Date(k.fecha + 'T12:00:00').getDate()}</b><small>${new Date(k.fecha + 'T12:00:00').toLocaleDateString('es-ES', { month: 'short' })}</small></span>
-        <span class="fila-txt"><b>${esc(k.titulo || 'Clase del ' + fechaLarga(k.fecha))}</b><small>${[n ? `${n} ${n === 1 ? 'ficha' : 'fichas'}` : '', ne ? `${ne} ${ne === 1 ? 'ejemplo' : 'ejemplos'}` : '', k.deberes ? 'con deberes' : ''].filter(Boolean).join(' · ') || 'Sin fichas aún'}</small></span>
+        <span class="fila-txt"><b>${esc(k.titulo || 'Clase del ' + fechaLarga(k.fecha))}</b><small>${[n ? `${n} ${n === 1 ? 'ficha' : 'fichas'}` : '', ne ? `${ne} ${ne === 1 ? 'ejemplo' : 'ejemplos'}` : '', np ? `${np} ${np === 1 ? 'partida' : 'partidas'}` : '', k.deberes ? 'con deberes' : ''].filter(Boolean).join(' · ') || 'Sin fichas aún'}</small></span>
         ${ico('flecha', 'peq')}</a>`;
     }).join('')}</div>` : `<div class="tarjeta vacia"><h2>Tu primera clase</h2><p>Apunta la fecha, lo que visteis y los deberes. Las fichas que crees ese día quedarán unidas a la clase.</p></div>`}
     <button class="btn flotante" id="nueva-clase" aria-label="Nueva clase">${ico('mas')}</button>`;
   v.querySelector('#nueva-clase').addEventListener('click', async () => {
     const hoy = claseDeHoy();
-    if (hoy) return ir('#/clase/' + hoy.id);
-    const k = await D.guardar('clases', { fecha: hoyISO(), titulo: null });
-    ir('#/clase/' + k.id + '?editar=1');
+    // La clase nueva no se guarda hasta pulsar «Guardar»: así no quedan clases vacías
+    ir(hoy ? '#/clase/' + hoy.id : '#/clase/nueva?editar=1');
   });
 }
 
 function vClase(v, id, q) {
-  const k = D.obtener('clases', id);
+  const nueva = id === 'nueva';
+  const k = nueva ? { fecha: hoyISO(), titulo: null, resumen: null, deberes: null } : D.obtener('clases', id);
   if (!k) return ir('#/clases');
+  if (nueva && q.get('editar') !== '1') return ir('#/clases');
+  const partidasK = nueva ? [] : partidasDeClase(id);
   const ejsClase = ejemplosDeClase(id).sort(ordenar);
   // Fichas de la clase: las creadas en ella y las que tienen ejemplos de ella
   const fichas = [...new Set([...conceptos().filter(c => c.clase_id === id), ...ejsClase.map(e => D.obtener('conceptos', e.concepto_id)).filter(Boolean)])].sort(ordenar);
@@ -1750,7 +1768,7 @@ function vClase(v, id, q) {
   const editar = q.get('editar') === '1';
   editando = editar;
   v.innerHTML = `
-    <div class="cab-vista"><a href="#/clases" class="btn-ico">${ico('atras')}</a><h1>${esc(k.titulo || 'Clase')}</h1>
+    <div class="cab-vista"><a href="#/clases" class="btn-ico">${ico('atras')}</a><h1>${nueva ? 'Nueva clase' : esc(k.titulo || 'Clase')}</h1>
       ${editar ? '' : `<a href="#/clase/${id}?editar=1" class="btn peq">${ico('editar', 'peq')} Editar</a>`}</div>
     ${editar ? `
       <form id="f-clase" class="form">
@@ -1758,11 +1776,19 @@ function vClase(v, id, q) {
           <label>Título (opcional)<input name="titulo" value="${esc(k.titulo || '')}" placeholder="Estructuras de peones"></label></div>
         <label>Lo que vimos<textarea name="resumen" rows="6" placeholder="Ideas principales de la clase">${esc(k.resumen || '')}</textarea></label>
         <label>Deberes<textarea name="deberes" rows="3" placeholder="Ejercicios o partidas para la próxima clase">${esc(k.deberes || '')}</textarea></label>
-        <div class="botones"><button class="btn primario">Guardar</button><button type="button" class="btn peligro" id="borrar-clase">${ico('borrar', 'peq')}</button></div>
+        <div class="botones"><button class="btn primario">Guardar</button>${nueva ? `<a class="btn" href="#/clases">Cancelar</a>` : `<button type="button" class="btn peligro" id="borrar-clase">${ico('borrar', 'peq')}</button>`}</div>
       </form>` : `
       <p class="intro">${fechaLarga(k.fecha)}</p>
-      ${k.resumen ? `<div class="tarjeta"><span class="etq">Lo que vimos</span><div class="md">${md(k.resumen)}</div></div>` : ''}
-      ${k.deberes ? `<div class="tarjeta deberes"><span class="etq">Deberes</span><div class="md">${md(k.deberes)}</div></div>` : ''}
+      ${k.resumen ? `<div class="tarjeta"><span class="etq">Lo que vimos</span><div class="md">${md(k.resumen, { notas: true })}</div></div>` : ''}
+      ${k.deberes ? `<div class="tarjeta deberes"><span class="etq">Deberes</span><div class="md">${md(k.deberes, { notas: true })}</div></div>` : ''}
+      ${partidasK.length ? `<h3 class="sec">${partidasK.length === 1 ? 'Partida de esta clase' : 'Partidas de esta clase'} <small>${partidasK.length > 1 ? partidasK.length : ''}</small></h3>
+      ${partidasK.map(p => { const n = momentosDe(p.id).filter(m => m.es_ejercicio).length;
+        return `<div class="tarjeta partida-clase">${ico('libro')}<div class="pc-txt">
+          <b class="pc-jug">${jugadoresHtml(p)}</b>
+          <small>${esc(subtituloModelo(p))}</small>
+          ${p.leccion ? `<p class="pc-leccion">${esc(p.leccion)}</p>` : ''}
+          <div class="fila-btn"><a class="btn primario peq" href="#/partida/${p.id}">${ico('partidas', 'peq')} Abrir la partida</a>
+            ${n ? `<a class="btn peq" href="#/repaso?partida=${p.id}">${ico('entrenar', 'peq')} Estudiarla</a>` : ''}</div></div></div>`; }).join('')}` : ''}
       ${ejsClase.length ? `<h3 class="sec">Ejemplos de esta clase <small>${ejsClase.length}</small></h3>
       <div class="lista">${ejsClase.map(e => { const c = D.obtener('conceptos', e.concepto_id);
         return `<div class="fila-c ej-clase"><a class="fila-txt" href="#/concepto/${e.concepto_id}"><b>${esc(e.titulo.replace(/^clase\s*·\s*[^:]*:\s*/i, ''))}</b><small>Ficha: ${esc(c?.titulo || '—')}</small></a>
@@ -1777,16 +1803,17 @@ function vClase(v, id, q) {
     e.preventDefault();
     const f = e.target;
     Object.assign(k, { fecha: f.fecha.value, titulo: f.titulo.value.trim() || null, resumen: f.resumen.value.trim() || null, deberes: f.deberes.value.trim() || null });
-    await D.guardar('clases', k);
+    const fila = await D.guardar('clases', k);
     editando = false;
     aviso('Clase guardada');
-    ir('#/clase/' + id);
+    ir('#/clase/' + fila.id);
   });
   v.querySelector('#borrar-clase')?.addEventListener('click', async () => {
-    if (!confirm('¿Borrar esta clase? Sus fichas, ejemplos y notas no se borran, solo dejan de estar unidas a ella.')) return;
+    if (!confirm('¿Borrar esta clase? Sus fichas, ejemplos, partidas y notas no se borran, solo dejan de estar unidas a ella.')) return;
     for (const c of fichas.filter(c => c.clase_id === id)) { c.clase_id = null; await D.guardar('conceptos', c); }
     for (const n of notas) { n.clase_id = null; await D.guardar('notas_rapidas', n); }
-    for (const e of ejsClase) { e.pgn = e.pgn.replace(/\s*\[%clase\s+[^\]]*\]/g, ''); await D.guardar('ejemplos', e); }
+    for (const e of ejsClase) { e.pgn = conMarcasClase(e.pgn, idsClase(e.pgn).filter(x => x !== id)); await D.guardar('ejemplos', e); }
+    for (const p of partidasK) { p.pgn = conMarcasClase(p.pgn, idsClase(p.pgn).filter(x => x !== id)); await D.guardar('partidas', p); }
     await D.borrar('clases', id);
     editando = false;
     ir('#/clases');
@@ -3508,7 +3535,7 @@ async function vRepaso(v, _id, q) {
     pintarEntreno({
       ej, color, inicio: 0, ver: jugarAntes ? 0 : preg, pregunta, css,
       extras: [['Idea', c.principio]],
-      pie: `Ficha: <a href="#/concepto/${c.id}">${esc(c.titulo)}</a>${fila.titulo ? ' · ' + esc(fila.titulo) : ''}${tambienEn(t)}${masEnLichess(c)}${claseDeEjemplo(fila) ? etiquetaClase(claseDeEjemplo(fila)) : ''}${enlacePartidaEj(fila.id)}`,
+      pie: `Ficha: <a href="#/concepto/${c.id}">${esc(c.titulo)}</a>${fila.titulo ? ' · ' + esc(fila.titulo) : ''}${tambienEn(t)}${masEnLichess(c)}${etiquetasClase(fila)}${enlacePartidaEj(fila.id)}`,
     });
   }
 
@@ -4473,11 +4500,41 @@ const esModelo = p => p?.clase === 'modelo';
 // Desde la partida, «Hacer el ejercicio»; desde el ejercicio, «Ver la partida entera».
 // Ejemplos de clase: llevan [%clase <id de la clase>] en su PGN (no hace falta otra columna).
 // El ejemplo vive en su ficha de siempre (Clavada, Peón aislado…); la marca solo dice de qué clase sale.
-const RE_CLASE = /\[%clase\s+([^\]\s]+)\]/;
-const claseDeEjemplo = e => { const id = (RE_CLASE.exec(e?.pgn || '') || [])[1]; return id ? D.obtener('clases', id) : null; };
+// Las partidas modelo vistas en clase llevan la misma marca, en el comentario inicial. Puede haber varias.
+const RE_CLASES = /\[%clase\s+([^\]\s]+)\]/g;
+const idsClase = pgn => [...new Set([...String(pgn || '').matchAll(RE_CLASES)].map(m => m[1]))];
+const clasesDe = x => idsClase(x?.pgn).map(id => D.obtener('clases', id)).filter(Boolean).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
 const ejemplosDeClase = id => D.lista('ejemplos').filter(e => !e.borrado_en && (e.pgn || '').includes(`[%clase ${id}]`));
+const partidasDeClase = id => modelos().filter(p => !p.borrado_en && (p.pgn || '').includes(`[%clase ${id}]`));
+const sinMarcaClase = t => String(t || '').replace(/\s*\[%clase\s+[^\]]*\]/g, '').replace(/\{\s*\}/g, '').replace(/^[ \t]+/gm, '').trim();
+// Pone las marcas en el comentario inicial de un PGN (tras la cabecera, antes de la primera jugada)
+function conMarcasClase(pgn, ids) {
+  const limpio = sinMarcaClase(pgn);
+  if (!ids.length) return limpio;
+  const m = /^((?:\s*\[[A-Za-z0-9_]+\s+"[^"]*"\]\s*)*)/.exec(limpio);
+  const cab = m[1].trim(), cuerpo = limpio.slice(m[1].length).trim();
+  const marca = ids.map(id => `[%clase ${id}]`).join(' ');
+  const cuerpoN = cuerpo.startsWith('{') ? cuerpo.replace(/^\{\s*/, `{ ${marca} `) : `{ ${marca} } ${cuerpo}`;
+  return (cab ? cab + '\n\n' : '') + cuerpoN;
+}
 const fechaCorta = f => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-const etiquetaClase = k => `<a class="chip de-clase" href="#/clase/${k.id}">${ico('clases', 'peq')} Visto en clase · ${fechaCorta(k.fecha)}</a>`;
+const etiquetaClase = (k, verbo = 'Visto') => `<a class="chip de-clase" href="#/clase/${k.id}">${ico('clases', 'peq')} ${verbo} en clase · ${fechaCorta(k.fecha)}</a>`;
+const etiquetasClase = (x, verbo) => clasesDe(x).map(k => etiquetaClase(k, verbo)).join('');
+// Elegir las clases de un ejemplo o una partida (casillas, para poder marcar más de una)
+function selectorClases(ids) {
+  const clases = D.lista('clases').sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  if (!clases.length) return '';
+  const elegidas = clases.filter(k => ids.includes(k.id));
+  return `<details class="sel-clases"${elegidas.length ? ' open' : ''}><summary>Visto en clase <small>${elegidas.length ? elegidas.map(k => esc(k.titulo || fechaCorta(k.fecha))).join(' · ') : 'ninguna'}</small></summary>
+    <div class="sel-clases-lista">${clases.map(k => `<label class="check"><input type="checkbox" name="sel-clase" value="${k.id}"${ids.includes(k.id) ? ' checked' : ''}><span>${esc(k.titulo || 'Clase')} <small>${fechaCorta(k.fecha)}</small></span></label>`).join('')}</div></details>`;
+}
+const clasesElegidas = v => [...v.querySelectorAll('[name=sel-clase]:checked')].map(i => i.value);
+// Jugadores de una partida: nombre y, si el PGN trae WhiteFideId / BlackFideId, enlace a su ficha FIDE
+function jugadoresHtml(p) {
+  const c = cabecerasPgn(p.pgn);
+  const uno = (n, id) => !n ? '?' : /^\d+$/.test(id || '') ? `<a href="https://ratings.fide.com/profile/${id}" target="_blank" rel="noopener">${esc(n)}</a>` : esc(n);
+  return c.White || c.Black ? `${uno(c.White, c.WhiteFideId)} – ${uno(c.Black, c.BlackFideId)}` : esc(p.rival || 'Partida modelo');
+}
 function partidaDeEjemplo(idEj) {
   const marca = `[%critico ${idEj}]`;
   for (const p of D.lista('partidas')) {
@@ -4762,7 +4819,7 @@ function vModelos(v) {
     ${ls.length ? `<div class="lista">${ls.map(p => {
       const n = momentosDe(p.id).length;
       return `<a class="fila-c" href="#/partida/${p.id}">${ico('libro', 'peq')}<span class="fila-txt"><b>${esc(tituloModelo(p))}</b>
-        <small>${esc(subtituloModelo(p))}</small><small class="sig">${n ? `${n} ${n === 1 ? 'momento crítico' : 'momentos críticos'}` : 'Sin momentos críticos todavía'}${p.fuente ? ' · ' + esc(p.fuente) : ''}</small></span>${ico('flecha', 'peq')}</a>`;
+        <small>${esc(subtituloModelo(p))}</small><small class="sig">${clasesDe(p).map(k => 'Vista en clase · ' + fechaCorta(k.fecha)).concat(n ? [`${n} ${n === 1 ? 'momento crítico' : 'momentos críticos'}`] : clasesDe(p).length ? [] : ['Sin momentos críticos todavía']).join(' · ')}${p.fuente ? ' · ' + esc(p.fuente) : ''}</small></span>${ico('flecha', 'peq')}</a>`;
     }).join('')}</div>`
       : `<div class="tarjeta dia vacia"><span class="etq">Aprender de los maestros</span><h2>Partidas que son lecciones</h2>
         <p>Pega el PGN de una partida de un gran jugador (de un libro, de Lichess, de una base de datos), indica de dónde sale y marca sus momentos críticos. Luego la estudias: la partida avanza y se para en cada momento para preguntarte qué jugarías.</p></div>`}
@@ -4778,7 +4835,8 @@ function vEditarModelo(v, id) {
     <div class="cab-vista"><a href="${nueva ? '#/modelos' : '#/partida/' + p.id}" class="btn-ico">${ico('atras')}</a><h1>${nueva ? 'Nueva partida modelo' : 'Editar partida modelo'}</h1></div>
     <form id="f-modelo" class="form">
       <label>PGN de la partida <small>con su cabecera (White, Black, Event, Date…) si la tiene</small>
-        <textarea name="pgn" rows="8" required placeholder='[White "Capablanca"]&#10;[Black "Marshall"]&#10;[Event "Nueva York"]&#10;[Date "1918.10.23"]&#10;&#10;1. e4 e5 2. Nf3 Nc6 …'>${esc(p.pgn)}</textarea></label>
+        <textarea name="pgn" rows="8" required placeholder='[White "Capablanca"]&#10;[Black "Marshall"]&#10;[Event "Nueva York"]&#10;[Date "1918.10.23"]&#10;&#10;1. e4 e5 2. Nf3 Nc6 …'>${esc(sinMarcaClase(p.pgn))}</textarea></label>
+      ${selectorClases(idsClase(p.pgn))}
       <label>Fuente <small>libro (con su código: «C21, cap. 7»), publicación, base de datos o enlace</small>
         <input name="fuente" value="${esc(p.fuente || '')}" placeholder="C21, cap. 7 · Informant 59 · https://…"></label>
       <label>Estudiarla desde el lado de<select name="color"><option value="white"${p.color !== 'black' ? ' selected' : ''}>Blancas</option><option value="black"${p.color === 'black' ? ' selected' : ''}>Negras</option></select></label>
@@ -4790,11 +4848,11 @@ function vEditarModelo(v, id) {
   const f = v.querySelector('#f-modelo');
   f.addEventListener('submit', async e => {
     e.preventDefault();
-    const texto = f.pgn.value.trim();
+    const texto = conMarcasClase(f.pgn.value.trim(), clasesElegidas(v));
     const [una] = PA.separarPgn(texto);
     const ej = una && leerPgn(texto);
     if (!ej || !ej.jugadas.length) return alert('No se puede leer ese PGN. Comprueba que las jugadas son legales.');
-    if (!nueva && p.pgn !== texto && momentosDe(p.id).length && !confirm('Has cambiado las jugadas. Los momentos críticos guardan su número de jugada: revísalos después. ¿Guardar?')) return;
+    if (!nueva && sinMarcaClase(p.pgn) !== sinMarcaClase(texto) && momentosDe(p.id).length && !confirm('Has cambiado las jugadas. Los momentos críticos guardan su número de jugada: revísalos después. ¿Guardar?')) return;
     const c = una.cab, fecha = String(c.Date || '').replace(/\./g, '-');
     Object.assign(p, {
       clase: 'modelo', origen: p.origen || 'otro', pgn: texto, color: f.color.value,
@@ -4831,10 +4889,11 @@ function vModelo(v, p, q) {
     </div>
     <article class="ficha ap-cab">
       <div class="etqs"><span class="etq-bloque">${ico('libro', 'peq')} Partida modelo · la estudias con ${p.color === 'black' ? 'negras' : 'blancas'}</span></div>
-      <h1 class="ficha-tit">${esc(tituloModelo(p))}</h1>
+      <h1 class="ficha-tit">${jugadoresHtml(p)}</h1>
       <p class="nota">${esc(subtituloModelo(p))}</p>
+      ${clasesDe(p).length ? `<div class="ej-enlaces">${etiquetasClase(p, 'Vista')}</div>` : ''}
       ${fuenteHtml(p.fuente)}
-      ${p.notas ? `<div class="md">${md(p.notas)}</div>` : ''}
+      ${p.notas ? `<div class="md">${md(p.notas, { notas: true })}</div>` : ''}
       ${p.leccion ? `<blockquote class="principio">${esc(p.leccion)}</blockquote>` : ''}
     </article>
     ${conEjercicio ? `<a class="tarjeta practicar" href="#/repaso?partida=${p.id}">${ico('entrenar')}<span><b>Estudiar esta partida</b><small>Se para en sus ${conEjercicio} ${conEjercicio === 1 ? 'momento crítico' : 'momentos críticos'} y te pregunta qué jugarías</small></span>${ico('flecha', 'peq')}</a>` : ''}

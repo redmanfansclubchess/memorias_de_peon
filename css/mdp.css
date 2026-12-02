@@ -1218,3 +1218,36 @@ main:has(.rep-tarjeta.con-columna) { padding-bottom: calc(var(--barra) + env(saf
 /* Safari en iPad y iPhone: el campo de fecha no se encoge ni se alinea solo */
 .dos input[type=date] { display: block; -webkit-appearance: none; appearance: none; box-sizing: border-box; max-width: 100%; }
 .dos input[type=date]::-webkit-date-and-time-value { text-align: left; }
+
+/* ---------- 5.18.0: partidas de clase y notas de clase ---------- */
+.md .md-tit { font-weight: 700; margin: 14px 0 6px; } .md .md-tit:first-child { margin-top: 0; }
+.md a { color: var(--acento); overflow-wrap: anywhere; }
+.partida-clase { display: flex; gap: 12px; align-items: flex-start; border-left: 4px solid var(--acento); }
+.partida-clase > .ico { color: var(--acento); flex: none; margin-top: 3px; }
+.pc-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pc-jug { font-family: var(--serif); font-size: 20px; line-height: 1.25; }
+.pc-jug a, .ficha-tit a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--acento) 45%, transparent); text-underline-offset: 3px; }
+.pc-txt small { color: var(--suave); }
+.pc-leccion { margin: 6px 0 0; font-style: italic; }
+.pc-txt .fila-btn { margin-top: 10px; }
+.sel-clases { margin: 6px 0 12px; border: 1px solid var(--linea); border-radius: 10px; padding: 8px 12px; background: var(--papel); }
+.sel-clases summary { cursor: pointer; font-weight: 600; }
+.sel-clases summary small { font-weight: 400; color: var(--suave); margin-left: 6px; }
+.sel-clases-lista { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; max-height: 240px; overflow: auto; }
+.sel-clases-lista small { color: var(--suave); }
+/* Títulos largos en el móvil: que no se partan ni se escondan bajo la cabecera */
+@media (max-width: 600px) {
+  .cab-vista h1 { font-size: 22px; line-height: 1.15; min-width: 0; }
+  .cab-vista { flex-wrap: wrap; }
+}
+/* 5.18.1: tarjeta del maestro compacta, para ver las clases sin bajar */
+.maestro { padding-top: 12px; padding-bottom: 12px; }
+.maestro h2 { font-size: 21px; line-height: 1.2; }
+.maestro .m-club { margin: 0 0 8px; font-size: 14px; }
+.m-elo { grid-template-columns: repeat(4, 1fr) !important; gap: 6px; }
+.m-elo span { padding: 5px 2px; }
+.m-elo b { font-size: 18px; } .m-elo small { font-size: 11px; }
+.m-mas { margin-top: 8px; }
+.m-mas summary { cursor: pointer; font-size: 14px; color: var(--suave); }
+.m-mas .m-logros { margin-top: 8px; }
+@media (max-width: 600px) { .maestro h2 { font-size: 19px; } }
