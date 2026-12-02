@@ -175,7 +175,18 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; margin: 0; }
 .tablero cg-board { background-color: var(--t-claro);
   background-image: conic-gradient(var(--t-oscuro) 90deg, transparent 90deg 180deg, var(--t-oscuro) 180deg 270deg, transparent 270deg);
   background-size: 25% 25%; }
-.tablero coords coord { font-weight: 700; color: rgba(40,28,18,.6); }
+/* Coordenadas como en Lichess: dentro de las casillas del borde, en porcentajes (no en píxeles fijos),
+   para que cada letra y cada número caigan en su casilla a cualquier tamaño y con el tablero girado.
+   Letras: abajo a la derecha de cada casilla. Números: arriba a la izquierda. Color: el de la casilla contraria. */
+.cg-wrap coords { opacity: 1; font-family: var(--sans); font-weight: 700; line-height: 1; font-size: clamp(9px, 2.8vw, 13px); }
+.cg-wrap coords.files { left: 0; bottom: 0; top: auto; width: 100%; height: auto; align-items: flex-end; }
+.cg-wrap coords.ranks { left: 0; top: 0; width: 12.5%; height: 100%; }
+.cg-wrap coords coord { flex: 1 1 0; min-width: 0; min-height: 0; transform: none; }
+.cg-wrap coords.files coord { text-align: right; padding: 0 .35em .3em 0; }
+.cg-wrap coords.ranks coord { text-align: left; padding: .3em 0 0 .35em; transform: none; }
+/* Blancas abajo: a1 es oscura, así que las coordenadas impares van sobre casilla oscura. Negras abajo: al revés. */
+.cg-wrap coords coord { color: var(--t-oscuro); }
+.cg-wrap coords:not(.black) coord:nth-child(odd), .cg-wrap coords.black coord:nth-child(even) { color: var(--t-claro); }
 .nav-jug { display: flex; align-items: center; gap: 4px; margin: 8px auto 0; max-width: 100%; }
 .nav-jug button { border: 1px solid var(--linea); background: var(--papel); border-radius: 10px; width: 42px; height: 38px; font-size: 15px; cursor: pointer; }
 .nav-jug button:disabled { opacity: .35; }

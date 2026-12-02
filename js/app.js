@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '5.18.3 (Clases: partidas vistas en clase, varias clases por ejemplo, resúmenes con viñetas y subtítulos; tarjeta del maestro compacta y con «Actualizar Elo»; títulos GM, IM, FM… junto a los jugadores)';
+export const VERSION = '5.18.4 (Clases: partidas vistas en clase, varias clases por ejemplo, resúmenes con viñetas y subtítulos; tarjeta del maestro compacta y con «Actualizar Elo»; títulos GM, IM, FM… junto a los jugadores; coordenadas del tablero en su casilla)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
