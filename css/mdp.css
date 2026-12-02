@@ -1251,3 +1251,15 @@ main:has(.rep-tarjeta.con-columna) { padding-bottom: calc(var(--barra) + env(saf
 .m-mas summary { cursor: pointer; font-size: 14px; color: var(--suave); }
 .m-mas .m-logros { margin-top: 8px; }
 @media (max-width: 600px) { .maestro h2 { font-size: 19px; } }
+/* 5.18.2: títulos de ajedrez junto al nombre, como en Lichess */
+.tit-ajedrez { text-decoration: none; font-family: var(--sans, inherit); font-weight: 700; font-size: .72em; letter-spacing: .02em;
+  color: #b6762b; vertical-align: .08em; cursor: help; }
+/* 5.18.3: actualizar el Elo del maestro, discreto */
+.m-revisar { color: var(--acento); font-size: 13px; }
+.m-actualizar { display: block; margin: 8px 0 0; padding: 4px 0; background: none; border: 0; font: inherit; font-size: 13px;
+  color: var(--suave); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.m-form { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--linea); }
+.m-campos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 10px; }
+.m-campos label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--suave); min-width: 0; }
+.m-campos input, .m-campos select { width: 100%; min-width: 0; box-sizing: border-box; font-size: 16px; padding: 6px 8px; }
+@media (max-width: 460px) { .m-campos { grid-template-columns: repeat(2, 1fr); } }
