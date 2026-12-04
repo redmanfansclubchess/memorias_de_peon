@@ -1315,3 +1315,126 @@ main:has(.rep-tarjeta.con-columna) { padding-bottom: calc(var(--barra) + env(saf
 .rep-repetir { flex-wrap: nowrap; }
 .rep-repetir > span { min-width: 0; line-height: 1.25; }
 .rep-repetir .btn { flex: none; min-width: 46px; padding-inline: 10px; }
+
+/* =====================================================================
+   5.21.0 · Análisis de Lichess, estudio, Mi progreso en pestañas
+   ===================================================================== */
+/* Gravedad de un error (de menos a más): imprecisión amarilla, error naranja, error grave rojo.
+   Siempre va con su signo (?! ? ??) o su nombre: el color nunca va solo. */
+:root { --ev-i: #e8c547; --ev-m: #dc7a1e; --ev-b: #a3261f; --ev-i-txt: #7a6000; }
+@media (prefers-color-scheme: dark) { :root[data-tema="auto"] { --ev-i: #f2d35c; --ev-m: #ea8a3a; --ev-b: #d9463c; --ev-i-txt: #f2d35c; } }
+:root[data-tema="oscuro"] { --ev-i: #f2d35c; --ev-m: #ea8a3a; --ev-b: #d9463c; --ev-i-txt: #f2d35c; }
+
+/* En la lista de jugadas, como en Lichess */
+.lista-jug .jug.ev-i { background: color-mix(in srgb, var(--ev-i) 30%, transparent); }
+.lista-jug .jug.ev-m { background: color-mix(in srgb, var(--ev-m) 28%, transparent); }
+.lista-jug .jug.ev-b { background: color-mix(in srgb, var(--ev-b) 26%, transparent); }
+.lista-jug .jug sup { font-size: .72em; font-weight: 800; margin-left: 1px; vertical-align: .35em; line-height: 0; }
+.lista-jug .jug.ev-i sup { color: var(--ev-i-txt); } .lista-jug .jug.ev-m sup { color: var(--ev-m); } .lista-jug .jug.ev-b sup { color: var(--ev-b); }
+.lista-jug .jug.on sup { color: inherit; }
+.lista-jug .jug.on.ev-b { box-shadow: inset 0 -3px 0 var(--ev-b); } .lista-jug .jug.on.ev-m { box-shadow: inset 0 -3px 0 var(--ev-m); } .lista-jug .jug.on.ev-i { box-shadow: inset 0 -3px 0 var(--ev-i); }
+.ev-ley { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--suave); white-space: nowrap; margin-right: 8px; }
+.ev-ley::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--ev-i); }
+.ev-ley.ev-m::before { background: var(--ev-m); } .ev-ley.ev-b::before { background: var(--ev-b); }
+
+/* La sección del análisis en la partida */
+.err-lichess .sec small { font-weight: 500; }
+.err-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 8px; margin: 4px 0 6px; }
+.err-cifras > div { text-align: center; padding: 10px 4px 8px; border-radius: 10px; background: var(--fondo, transparent); border: 1px solid var(--linea); border-top: 3px solid var(--linea); }
+.err-cifras > .ev-b { border-top-color: var(--ev-b); } .err-cifras > .ev-m { border-top-color: var(--ev-m); } .err-cifras > .ev-i { border-top-color: var(--ev-i); }
+.err-cifras b { display: block; font-family: var(--serif); font-size: 26px; line-height: 1.1; }
+.err-cifras span { font-size: 11.5px; color: var(--suave); }
+.err-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; margin: 10px 0 4px; }
+.err-card { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: start; padding: 10px; border-radius: 12px; border: 1px solid var(--linea); border-left: 4px solid var(--ev-i); background: var(--papel); }
+.err-card.ev-m { border-left-color: var(--ev-m); } .err-card.ev-b { border-left-color: var(--ev-b); }
+.err-dg { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 4px; overflow: hidden; display: block; }
+.err-dg .diagrama .dg-casillas { border-width: 0; }
+.err-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.err-tipo { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ev-i-txt); }
+.ev-m .err-tipo { color: var(--ev-m); } .ev-b .err-tipo { color: var(--ev-b); }
+.err-txt > b { font-size: 17px; }
+.err-txt small { color: var(--suave); font-size: 13px; line-height: 1.35; }
+.err-txt small b { color: var(--texto); }
+.err-acc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.err-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.err-pie .btn-lichess { width: auto; margin: 0; padding: 6px 12px; font-size: 13px; }
+.err-pegar { margin-top: 10px; border-top: 1px dashed var(--linea); padding-top: 8px; }
+.err-pegar summary { cursor: pointer; font-size: 13px; color: var(--suave); }
+.err-pegar textarea { width: 100%; margin: 6px 0 8px; font-family: var(--mono, ui-monospace, monospace); font-size: 12.5px; }
+.err-msg { margin: 4px 0 8px; }
+@media (max-width: 400px) { .err-card { grid-template-columns: 96px 1fr; gap: 10px; } }
+
+/* Línea de apertura: al llegar al tope recomendado */
+.rep-tope { border: 1px solid var(--linea); border-radius: 12px; padding: 12px 14px; background: color-mix(in srgb, var(--acento) 6%, var(--papel)); }
+.rep-tope .fila-btn { margin-top: 8px; }
+
+/* Mi progreso: pestañas */
+.pestanas-prog { display: flex; width: 100%; margin: 2px 0 14px; }
+.pestanas-prog a { flex: 1; text-align: center; padding: 8px 6px; font-size: 14px; }
+.prog-cuerpo > .intro.peq { font-size: 14px; color: var(--suave); margin: 0 0 10px; }
+.est-cifras { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 560px) { .est-cifras { grid-template-columns: repeat(4, 1fr); } }
+.est-reparto, .est-medias { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 2px 0 10px; }
+.est-medias { grid-template-columns: repeat(2, 1fr); }
+.est-reparto > div, .est-medias > div { text-align: center; padding: 8px 4px; border-radius: 10px; background: color-mix(in srgb, var(--linea) 45%, transparent); }
+.est-reparto b, .est-medias b { display: block; font-size: 18px; font-weight: 700; }
+.est-reparto span, .est-medias span { font-size: 11.5px; color: var(--suave); }
+.est-fila { gap: 10px; }
+.est-clase { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--acento); }
+.est-clase.linea { background: var(--ok); } .est-clase.momento { background: var(--ev-m); } .est-clase.ficha { background: var(--suave); }
+.est-fila small b.ko { color: var(--mal); }
+
+/* Gráficas de barras (estudio por día, errores por partida) */
+.graf-barras { padding: 14px 14px 10px; }
+.gb-barras { display: flex; align-items: flex-end; gap: 3px; height: 120px; border-bottom: 1px solid var(--linea); }
+.gb-barra { flex: 1 1 0; min-width: 0; height: 100%; border: 0; padding: 0; background: none; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; border-radius: 4px 4px 0 0; }
+.gb-barra:hover, .gb-barra.marcado { background: color-mix(in srgb, var(--linea) 55%, transparent); }
+.gb-barra i { display: block; width: 100%; background: var(--acento); border-radius: 4px 4px 0 0; }
+.gb-barra.hoy i { background: var(--ok); }
+.gb-barra.pila i.ev-m { background: var(--ev-m); border-radius: 0; }
+.gb-barra.pila i.ev-b { background: var(--ev-b); border-radius: 0; }
+.gb-barra.pila i:last-child { border-radius: 4px 4px 0 0; }
+.gb-barra.pila i.ev-b + i, .gb-barra.pila i + i.ev-b { margin-top: 0; }
+.gb-barra.pila i:not(:first-child) { box-shadow: 0 2px 0 var(--papel); }
+.gb-eje { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--suave); margin-top: 4px; }
+.graf-info, .cal-info { font-size: 13px; color: var(--texto); margin: 8px 0 0; min-height: 1.3em; }
+.graf-ley { margin: 6px 0 0; }
+.calendario .cal-celdas i.marcado { outline: 2px solid var(--texto); outline-offset: -1px; }
+.calendario .cal-celdas i[data-info] { cursor: pointer; }
+
+/* Tu punto débil */
+.punto-debil { border-left: 4px solid var(--ev-m); margin: 0 0 14px; }
+.punto-debil .pd-etq { font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--ev-m); }
+.punto-debil > b { display: block; font-family: var(--serif); font-size: 22px; margin: 2px 0; }
+.punto-debil p { margin: 0 0 10px; color: var(--suave); font-size: 14px; }
+
+/* Elo de Lichess: una línea, una escala */
+.graf-elo .elo-ritmos { margin-bottom: 10px; }
+.gl-cab { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.gl-cab b { font-family: var(--serif); font-size: 30px; line-height: 1; }
+.gl-cab span { font-size: 13px; color: var(--suave); } .gl-cab span.ok { color: var(--bien); } .gl-cab span.ko { color: var(--mal); }
+.gl-plano { position: relative; height: 150px; margin-left: 38px; border-left: 1px solid var(--linea); border-bottom: 1px solid var(--linea); touch-action: pan-y; cursor: crosshair; }
+.gl-plano svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gl-trazo { fill: none; stroke: var(--acento); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.gl-rejilla { stroke: var(--linea); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+.gl-y { position: absolute; left: -38px; width: 32px; text-align: right; font-size: 11px; color: var(--suave); transform: translateY(-50%); }
+.gl-hi { top: 0; } .gl-lo { top: 100%; }
+.gl-punto, .gl-sel { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--acento); border: 2px solid var(--papel); transform: translate(-50%, -50%); pointer-events: none; }
+.gl-sel { width: 11px; height: 11px; background: var(--texto); }
+.gl-cruz { position: absolute; top: 0; bottom: 0; width: 1px; background: color-mix(in srgb, var(--texto) 35%, transparent); pointer-events: none; }
+.graf-linea .gb-eje { margin-left: 38px; }
+
+/* Fin de una práctica suelta: «Repetir seguido ×3 ×5 ×10» */
+.rep-final .fin-rep { justify-content: center; margin: 2px 0; }
+.rep-final .fin-rep > span { flex: 0 0 auto; }
+.graf-errores .gb-barra { flex: 0 1 30px; }
+.graf-errores .gb-barras { gap: 6px; }
+.gl-plano { margin-top: 12px; }
+.err-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.rep-tope b { display: block; font-size: 16px; margin-bottom: 4px; }
+.rep-tope p { margin: 0; font-size: 14.5px; color: var(--suave); line-height: 1.45; }
+.rep-res-txt { font-weight: 700; } .rep-res-txt.bien { color: var(--bien); } .rep-res-txt.regular { color: var(--regular); } .rep-res-txt.mal { color: var(--mal); }
+.rep-tope-acc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.rep-tarjeta.con-columna .rep-accion:has(> #rep-tope-acc) { position: sticky; z-index: 5;
+  bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 8px); padding: 8px 0;
+  background: color-mix(in srgb, var(--papel) 94%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }

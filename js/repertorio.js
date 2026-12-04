@@ -17,7 +17,9 @@ export function deArriba(lista) {
 }
 export const hijasDe = (lista, id) => lista.filter(a => a.padre_id === id && a.id !== id);
 // Profundidad recomendada (en jugadas). Es un aviso: si te pasas, se entrena hasta aquí.
-export const LIMITE_JUGADAS = { principal: 15, secundaria: 10 };
+// Lo recomendado para entrenar: 10 jugadas en una apertura principal y 8 en una secundaria.
+// Una línea puede ser más larga: al llegar al tope, la app pregunta si terminar o seguir.
+export const LIMITE_JUGADAS = { principal: 10, secundaria: 8 };
 export const limitePlies = a => (LIMITE_JUGADAS[a.rol] || LIMITE_JUGADAS.principal) * 2;
 // Una línea entra en el repaso cuando llega al menos a tu 5.ª jugada
 export const MIN_PROPIAS = 5;
@@ -230,7 +232,7 @@ export function analizar(a, leer, ver = s => s) {
   }
   const lim = LIMITE_JUGADAS[a.rol] || LIMITE_JUGADAS.principal;
   for (const l of lineas) {
-    if (l.ej && l.ej.jugadas.length > lim * 2) avisosLineas.push({ id: l.id, texto: `«${l.nombre || 'Sin nombre'}» llega a la jugada ${Math.ceil(l.ej.jugadas.length / 2)}: en una apertura ${a.rol}, mejor hasta la ${lim}. Se entrena hasta ahí.` });
+    if (l.ej && l.ej.jugadas.length > lim * 2) avisosLineas.push({ id: l.id, texto: `«${l.nombre || 'Sin nombre'}» llega a la jugada ${Math.ceil(l.ej.jugadas.length / 2)}: en una apertura ${a.rol}, lo recomendado es hasta la ${lim}. Al entrenarla, la app te preguntará si terminas ahí o sigues.` });
   }
   return { pasos, pct: Math.round(puntos / pasos.length * 100), siguiente, principal, secundarias, trampas, tronco, avisosLineas };
 }
