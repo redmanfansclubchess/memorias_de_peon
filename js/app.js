@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '5.21.0 (Análisis de Lichess en tus partidas: colores, errores con su posición, practicar o convertir; Mi progreso en pestañas: Progreso, Estudio y Partidas con tu Elo; «Asimilada»; aperturas a 10 y 8 jugadas; Repetir ×3, ×5, ×10 para practicar, sin contar y con tus comentarios a la vista; Errores de Lichess convertidos en ejercicios; ejercicios para revisar; progreso en el Woodpecker; Clases: partidas vistas en clase, varias clases por ejemplo, resúmenes con viñetas y subtítulos; tarjeta del maestro compacta y con «Actualizar Elo»; títulos GM, IM, FM… junto a los jugadores; coordenadas del tablero en su casilla)';
+export const VERSION = '6.0.0 (Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -387,6 +387,7 @@ async function iniciarSesion(u) {
   aplicarAjustes();
   marco();
   pintar();
+  moverAnalisis().catch(e => console.error(e));
   if (!navigator.onLine) return;
   try {
     if (!D.lista('bloques').length) {
@@ -394,6 +395,7 @@ async function iniciarSesion(u) {
     }
   } catch (e) { console.error(e); }
   await D.sincronizar();
+  await moverAnalisis().catch(e => console.error(e));   // por si el análisis llegó de otro dispositivo con la 5.21
   const n = await sembrarBiblioteca();
   if (n) { aviso(`${n} fichas sugeridas de la biblioteca en tus temas activos`); pintar(true); }
   traerAlAbrir().catch(() => {});
@@ -5033,13 +5035,140 @@ const haceCuanto = iso => { const m = Math.round((Date.now() - new Date(iso)) / 
 // Filtro rápido por cómo fue la apertura (sale solo de tu repertorio; no se guarda nada)
 const FILTROS_P = [['todas', 'Todas'], ['repertorio', 'De repertorio'], ['yo', 'Te saliste'], ['rival', 'Se salió el rival']];
 const categoriaP = p => { const e = revisionDe(p, true).rep?.estado; return e === 'completa' ? 'repertorio' : e === 'yo' || e === 'rival' ? e : 'otra'; };
+// ---------------------------------------------------------------------
+//  BUSCADOR DE PARTIDAS (las tuyas y las modelo): filtros que se combinan, un resumen
+//  de lo que queda y la lista de 30 en 30. Los filtros van en la dirección (#/partidas?c=black&r=derrota…),
+//  así al volver atrás siguen puestos.
+//  Cada filtro: { k, t (nombre), ops: [[valor, texto, n]], texto?: placeholder, sugerencias?: [] , pasa(p, valor) }
+// ---------------------------------------------------------------------
+const POR_PAGINA = 30;
+// Qué filtro tenías abierto y cuántas filas veías: si la vista se repinta (al sincronizar), sigue igual
+const vistaBP = {};
+const puntosDe = p => ({ victoria: 1, tablas: 0.5, derrota: 0 })[PA.miResultado(p)];
+const graves = p => { const a = analisisDe(p.id); return a ? a.e.filter(x => x.t === 'b' && esMia(p, x.ply)).length : null; };
+const erroresMios = p => { const a = analisisDe(p.id); return a ? a.e.filter(x => x.t !== 'i' && esMia(p, x.ply)).length : null; };
+const fuerzaRival = p => (p.elo_rival && p.elo_propio ? (p.elo_rival - p.elo_propio > 100 ? 'fuerte' : p.elo_propio - p.elo_rival > 100 ? 'debil' : 'igual') : null);
+const sinAcentos = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const cuantasTxt = n => `${n} ${n === 1 ? 'partida' : 'partidas'}`;
+
+function buscadorMias(lista) {
+  const reps = lista.map(p => [p, revisionDe(p, true).rep]);
+  const repDe = new Map(reps);
+  // Aperturas y líneas de tu repertorio que salen en tus partidas
+  const aps = new Map(), lns = new Map();
+  for (const [, r] of reps) if (r?.apertura) { aps.set(r.apertura.id, r.apertura); if (r.linea && r.estado === 'completa') lns.set(r.linea.id, [r.apertura, r.linea]); }
+  const hoy = R.hoyISO();
+  const desde = { '1m': R.sumarDias(hoy, -31), '3m': R.sumarDias(hoy, -92), ano: hoy.slice(0, 4) + '-01-01' };
+  return {
+    titulo: 'partidas', lista,
+    filtros: [
+      { k: 'c', t: 'Color', ops: [['white', 'Blancas'], ['black', 'Negras']], pasa: (p, x) => p.color === x },
+      { k: 'r', t: 'Resultado', ops: [['victoria', 'Victorias'], ['tablas', 'Tablas'], ['derrota', 'Derrotas']], pasa: (p, x) => PA.miResultado(p) === x },
+      { k: 'ri', t: 'Ritmo', ops: [['blitz', 'Blitz'], ['rápida', 'Rápidas'], ['clásica', 'Clásicas']], pasa: (p, x) => p.ritmo === x },
+      { k: 'ap', t: 'Apertura', ops: [
+          ...[...aps.values()].sort((a, b) => a.nombre.localeCompare(b.nombre)).flatMap(a => [['a:' + a.id, `${a.color === 'black' ? '♚' : '♔'} ${a.nombre}`],
+            ...[...lns.values()].filter(([x]) => x.id === a.id).map(([, l]) => ['l:' + l.id, `· ${l.nombre || 'línea'}`, 'sub'])]),
+          ['rep:yo', 'Te saliste de tu repertorio'], ['rep:rival', 'Se salió el rival'], ['rep:otra', 'Fuera de tu repertorio']],
+        pasa: (p, x) => { const r = repDe.get(p), [k, id] = x.split(':');
+          return k === 'a' ? r?.apertura?.id === id : k === 'l' ? r?.estado === 'completa' && r.linea?.id === id : categoriaP(p) === id; } },
+      { k: 'rv', t: 'Rival', texto: 'Nombre del rival', sugerencias: [...new Set(lista.map(p => p.rival).filter(Boolean))].sort(),
+        ops: [['fuerte', 'Más fuerte que tú'], ['igual', 'De tu nivel (±100)'], ['debil', 'Más débil que tú']], pasa: (p, x) => fuerzaRival(p) === x,
+        pasaTexto: (p, t) => sinAcentos(p.rival).includes(sinAcentos(t)) },
+      { k: 'fe', t: 'Fecha', ops: [['1m', 'Último mes'], ['3m', 'Últimos 3 meses'], ['ano', 'Este año']], pasa: (p, x) => (p.fecha || '') >= desde[x] },
+      { k: 'an', t: 'Análisis', ops: [['con', 'Con análisis de Lichess'], ['graves', 'Con errores graves'], ['sin', 'Sin revisar']],
+        pasa: (p, x) => (x === 'con' ? !!analisisDe(p.id) : x === 'graves' ? graves(p) > 0 : !empezada(p) && !!revisionDe(p, true).siguiente) },
+    ],
+    ordenes: [['fecha', 'Más recientes', (a, b) => String(b.fecha || '').localeCompare(String(a.fecha || ''))],
+      ['elo', 'Rival más fuerte', (a, b) => (b.elo_rival || 0) - (a.elo_rival || 0)],
+      ['errores', 'Más errores', (a, b) => (graves(b) ?? -1) - (graves(a) ?? -1) || (erroresMios(b) ?? -1) - (erroresMios(a) ?? -1)]],
+    resumen: l => {
+      const pts = l.map(puntosDe).filter(x => x !== undefined), an = l.map(graves).filter(x => x !== null);
+      return [cuantasTxt(l.length), pts.length ? `${Math.round(pts.reduce((a, b) => a + b, 0) / pts.length * 100)} % de los puntos` : '',
+        an.length ? `${String(Math.round(an.reduce((a, b) => a + b, 0) / an.length * 10) / 10).replace('.', ',')} errores graves de media (${an.length} analizadas)` : ''].filter(Boolean).join(' · ');
+    },
+    fila: filaPartida,
+    // Sin filtros, como siempre: en revisión, sin empezar y revisadas
+    grupos: l => { const pend = l.filter(p => revisionDe(p, true).siguiente);
+      return [['En revisión', pend.filter(empezada), ''], ['Sin empezar', pend.filter(p => !empezada(p)), 'Traídas, pero aún sin revisar. Revisa solo las que te enseñen algo: no hace falta hacerlas todas.'], ['Revisadas', l.filter(p => !pend.includes(p)), '']]; },
+  };
+}
+
+function montarBuscador(caja, B, q, ruta) {
+  const est = {};
+  for (const f of B.filtros) { if (q.get(f.k)) est[f.k] = q.get(f.k); if (f.texto && q.get(f.k + 't')) est[f.k + 't'] = q.get(f.k + 't'); }
+  if (q.get('f') && ['yo', 'rival', 'repertorio', 'otra'].includes(q.get('f'))) est.ap = 'rep:' + q.get('f');   // enlaces de antes
+  if (q.get('o')) est.o = q.get('o');
+  const previo = vistaBP[ruta] || {};
+  let abierto = previo.abierto || null, limite = previo.limite || POR_PAGINA;
+  const recordar = () => { vistaBP[ruta] = { abierto, limite }; };
+  caja.innerHTML = `<div class="bp-chips" role="toolbar" aria-label="Filtros"></div><div class="bp-panel" hidden></div><p class="bp-resumen" aria-live="polite"></p><div class="bp-lista"></div>`;
+  const chips = caja.querySelector('.bp-chips'), panel = caja.querySelector('.bp-panel'), resumen = caja.querySelector('.bp-resumen'), lista = caja.querySelector('.bp-lista');
+  const opsDe = f => (typeof f.ops === 'function' ? f.ops(est) : f.ops);
+  const visible = f => !f.visible || f.visible(est);
+  // Un filtro oculto (p. ej. «Lleva» sin jugador) no filtra
+  const vivos = () => B.filtros.filter(visible);
+  const activos = () => vivos().filter(f => est[f.k] || est[f.k + 't']);
+  const etiqueta = f => [est[f.k + 't'] ? `«${est[f.k + 't']}»` : '', est[f.k] ? (opsDe(f).find(o => o[0] === est[f.k])?.[1] || '').replace(/^· /, '') : ''].filter(Boolean).join(', ');
+  const pasaTodo = (p, salvo) => vivos().every(f => f.k === salvo || ((!est[f.k] || f.pasa(p, est[f.k], est)) && (!est[f.k + 't'] || f.pasaTexto(p, est[f.k + 't']))));
+  const guardarURL = () => { recordar(); const u = new URLSearchParams(Object.entries(est).filter(([, v]) => v)); history.replaceState(null, '', ruta + (u.toString() ? '?' + u : '')); };
+  const pintarChips = () => {
+    const orden = B.ordenes.find(o => o[0] === est.o) || B.ordenes[0], x = chips.scrollLeft;   // la fila no salta al repintar
+    chips.innerHTML = vivos().map(f => { const on = est[f.k] || est[f.k + 't'];
+        return `<button type="button" class="bp-chip${on ? ' on' : ''}${abierto === f.k ? ' abierto' : ''}" data-chip="${f.k}" aria-expanded="${abierto === f.k}">${f.t}${on ? `: <b>${esc(etiqueta(f))}</b>` : ''}</button>`; }).join('')
+      + `<button type="button" class="bp-chip orden${abierto === 'o' ? ' abierto' : ''}" data-chip="o">${ico('flecha', 'peq')} ${orden[1]}</button>`
+      + (activos().length ? '<button type="button" class="bp-limpiar" data-limpiar>Quitar filtros</button>' : '');
+    chips.scrollLeft = x;
+  };
+  const pintarPanel = () => {
+    if (!abierto) { panel.hidden = true; panel.innerHTML = ''; return; }
+    panel.hidden = false;
+    if (abierto === 'o') { panel.innerHTML = `<div class="bp-ops">${B.ordenes.map(([k, t]) => `<button type="button" class="bp-op${(est.o || B.ordenes[0][0]) === k ? ' on' : ''}" data-o="${k}">${t}</button>`).join('')}</div>`; return; }
+    const f = B.filtros.find(x => x.k === abierto);
+    panel.innerHTML = `${f.texto ? `<label class="bp-texto">${ico('buscar', 'peq')}<input type="search" list="bp-sug-${f.k}" placeholder="${esc(f.texto)}" value="${esc(est[f.k + 't'] || '')}" autocomplete="off"></label>
+        <datalist id="bp-sug-${f.k}">${(f.sugerencias || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist>` : ''}
+      <div class="bp-ops-caja"></div>`;
+    pintarOps(f);
+    panel.querySelector('input')?.addEventListener('input', e => {
+      est[f.k + 't'] = e.target.value.trim(); limite = POR_PAGINA;
+      // si el texto cambia el sentido de otros filtros (el resultado, desde el jugador), se limpian los que ya no valen
+      for (const g of B.filtros) if (est[g.k] && (!visible(g) || !opsDe(g).some(o => o[0] === est[g.k]))) delete est[g.k];
+      pintarChips(); pintarOps(f); pintarLista(); guardarURL();
+    });
+  };
+  // Las opciones del filtro abierto, con cuántas quedarían con cada una (y el resto de filtros puestos)
+  const pintarOps = f => {
+    const c = panel.querySelector('.bp-ops-caja'); if (!c) return;
+    const base = B.lista.filter(p => pasaTodo(p, f.k)), ops = opsDe(f);
+    c.innerHTML = ops.length ? `<div class="bp-ops">${ops.map(([v, t, sub]) => { const n = base.filter(p => f.pasa(p, v, est) && (!est[f.k + 't'] || f.pasaTexto(p, est[f.k + 't']))).length;
+      return `<button type="button" class="bp-op${est[f.k] === v ? ' on' : ''}${sub ? ' sub' : ''}${n ? '' : ' vacia'}" data-v="${esc(v)}">${esc(t)} <small>${n}</small></button>`; }).join('')}</div>` : '';
+  };
+  const pintarLista = () => {
+    let l = B.lista.filter(p => pasaTodo(p));
+    const orden = B.ordenes.find(o => o[0] === est.o) || B.ordenes[0];
+    l = [...l].sort(orden[2]);
+    resumen.textContent = B.resumen(l);
+    const pagina = (arr, clave) => `<div class="lista">${arr.slice(0, limite).map(B.fila).join('')}</div>${arr.length > limite ? `<button type="button" class="btn peq bp-mas" data-mas="${clave}">Ver ${Math.min(POR_PAGINA, arr.length - limite)} más <small>(quedan ${arr.length - limite})</small></button>` : ''}`;
+    if (!l.length) { lista.innerHTML = `<p class="nada peq">Ninguna ${B.titulo === 'partidas' ? 'partida' : 'partida modelo'} con estos filtros.</p>`; return; }
+    if (!activos().length && !est.o && B.grupos) {
+      lista.innerHTML = B.grupos(l).filter(([, g]) => g.length).map(([t, g, nota]) => `<h3 class="sec">${t} <small>${g.length}</small></h3>${nota ? `<p class="nota">${nota}</p>` : ''}${pagina(g, t)}`).join('');
+    } else lista.innerHTML = pagina(l, 'todo');
+  };
+  caja.addEventListener('click', e => {
+    const c = e.target.closest('[data-chip]');
+    if (c) { abierto = abierto === c.dataset.chip ? null : c.dataset.chip; pintarChips(); pintarPanel(); panel.querySelector('input')?.focus(); return; }
+    if (e.target.closest('[data-limpiar]')) { for (const k of Object.keys(est)) if (k !== 'o') delete est[k]; abierto = null; limite = POR_PAGINA; pintarChips(); pintarPanel(); pintarLista(); guardarURL(); return; }
+    const o = e.target.closest('[data-o]');
+    if (o) { est.o = o.dataset.o === B.ordenes[0][0] ? undefined : o.dataset.o; abierto = null; pintarChips(); pintarPanel(); pintarLista(); guardarURL(); return; }
+    const op = e.target.closest('[data-v]');
+    if (op) { est[abierto] = est[abierto] === op.dataset.v ? undefined : op.dataset.v; limite = POR_PAGINA; pintarChips(); pintarPanel(); pintarLista(); guardarURL(); return; }
+    if (e.target.closest('[data-mas]')) { limite += POR_PAGINA; pintarLista(); recordar(); }
+  });
+  caja.addEventListener('click', () => recordar());
+  pintarChips(); pintarPanel(); pintarLista();
+}
+
 function vPartidas(v, _id, q = new URLSearchParams()) {
   const lasMias = partidas();
-  const filtro = FILTROS_P.some(f => f[0] === q.get('f')) ? q.get('f') : 'todas';
-  const cuenta = Object.fromEntries(FILTROS_P.map(([k]) => [k, k === 'todas' ? lasMias.length : lasMias.filter(p => categoriaP(p) === k).length]));
-  const todas = filtro === 'todas' ? lasMias : lasMias.filter(p => categoriaP(p) === filtro);
-  const pend = todas.filter(p => revisionDe(p, true).siguiente), hechas = todas.filter(p => !pend.includes(p));
-  const enCurso = pend.filter(empezada), sinEmpezar = pend.filter(p => !empezada(p));
   const u = ajustes().lichess, cfg = syncL();
   const filtros = [cfg.ritmos.map(k => RITMOS_L.find(r => r[0] === k)?.[1]).filter(Boolean).join(', '), cfg.puntuadas ? 'solo puntuadas' : 'puntuadas y amistosas', cfg.aperturas ? 'solo tu repertorio' : 'cualquier apertura'].join(' · ');
   v.innerHTML = `
@@ -5058,14 +5187,9 @@ function vPartidas(v, _id, q = new URLSearchParams()) {
           <p class="nota">Con tus filtros de Ajustes (${esc(filtros)}). Las que ya tienes no se repiten y las que borraste no vuelven.</p></details></div>`
       : `<a class="tarjeta practicar" href="#/ajustes?ir=lichess">${ico('peon')}<span><b>Traer tus partidas de Lichess</b><small>Escribe tu usuario en Ajustes y podrás elegir tus partidas de Lichess (sin bala)</small></span>${ico('flecha', 'peq')}</a>`}
     <div id="elo-l"></div>
-    ${lasMias.length ? `<div class="filtro-p">${FILTROS_P.map(([k, t]) => `<a href="#/partidas${k === 'todas' ? '' : '?f=' + k}" class="${k === filtro ? 'on' : ''}">${t} <small>${cuenta[k]}</small></a>`).join('')}</div>` : ''}
-    ${lasMias.length && !todas.length ? '<p class="nada peq">Ninguna partida en este grupo.</p>' : ''}
     <div class="fila-btn"><a class="btn peq" href="#/importar-partidas?modo=pegar">${ico('mas', 'peq')} Pegar PGN o enlace</a></div>
-    ${enCurso.length ? `<h3 class="sec">En revisión <small>${enCurso.length}</small></h3><div class="lista">${enCurso.map(filaPartida).join('')}</div>` : ''}
-    ${sinEmpezar.length ? `<details class="sin-empezar"${sinEmpezar.length <= 8 ? ' open' : ''}><summary><h3 class="sec">Sin empezar <small>${sinEmpezar.length}</small></h3></summary>
-      <p class="nota">Traídas, pero aún sin revisar. Revisa solo las que te enseñen algo: no hace falta hacerlas todas.</p>
-      <div class="lista">${sinEmpezar.map(filaPartida).join('')}</div></details>` : ''}
-    ${hechas.length ? `<h3 class="sec">Revisadas <small>${hechas.length}</small></h3><div class="lista">${hechas.map(filaPartida).join('')}</div>` : ''}`;
+    ${lasMias.length ? '<div id="bp" class="buscador-p"></div>' : ''}`;
+  if (lasMias.length) montarBuscador(v.querySelector('#bp'), buscadorMias(lasMias), q, '#/partidas');
   pintarElo(v.querySelector('#elo-l'));
   v.querySelectorAll('.traer-todas .segmento').forEach(sg => sg.addEventListener('click', e => {
     const b = e.target.closest('[data-k]'); if (!b) return;
@@ -5248,19 +5372,61 @@ function fuenteHtml(texto) {
 }
 const pestanasPartidas = actual => `<div class="segmento pestanas-p"><a href="#/partidas" class="${actual === 'mias' ? 'on' : ''}">Mis partidas</a><a href="#/modelos" class="${actual === 'modelos' ? 'on' : ''}">Partidas modelo</a></div>`;
 
-function vModelos(v) {
+// Buscador de partidas modelo: jugador, apertura, tema, época, clase y resultado.
+// Con un jugador escrito, el resultado se lee desde él (Carlsen + «Pierde» = las que perdió Carlsen)
+// y aparece «Lleva»: con blancas o con negras.
+const EPOCAS = [['xix', 'Siglo XIX', 0, 1899], ['xx1', 'De 1900 a 1945', 1900, 1945], ['sov', 'Era soviética (1946–1990)', 1946, 1990], ['ord', 'De 1991 a 2009', 1991, 2009], ['act', 'Actual (desde 2010)', 2010, 9999]];
+function buscadorModelos(lista) {
+  const cab = new Map(lista.map(p => [p, cabecerasPgn(p.pgn)]));
+  const jugadores = [...new Set(lista.flatMap(p => [cab.get(p).White, cab.get(p).Black]).filter(x => x && x !== '?'))].sort((a, b) => a.localeCompare(b));
+  // Lado del jugador escrito en esta partida: 'white', 'black' o null
+  const lado = (p, t) => { const c = cab.get(p), n = sinAcentos(t); return sinAcentos(c.White).includes(n) ? 'white' : sinAcentos(c.Black).includes(n) ? 'black' : null; };
+  const familia = p => String(p.apertura || cab.get(p).Opening || '').split(':')[0].trim();
+  const temas = p => { const ids = new Set(momentosDe(p.id).map(m => m.concepto_id).filter(Boolean));
+    for (const m of String(p.pgn || '').matchAll(/\[%critico\s+([^\]\s]+)\]/g)) { const e = D.obtener('ejemplos', m[1]); if (e?.concepto_id) ids.add(e.concepto_id); }
+    return ids; };
+  const epoca = p => { const a = +anioPgn(cab.get(p)); return a ? EPOCAS.find(([, , d, h]) => a >= d && a <= h)?.[0] : null; };
+  const fams = [...new Set(lista.map(familia).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const conceptosT = [...new Set(lista.flatMap(p => [...temas(p)]))].map(id => D.obtener('conceptos', id)).filter(Boolean).sort((a, b) => a.titulo.localeCompare(b.titulo));
+  const clasesT = [...new Map(lista.flatMap(p => clasesDe(p)).map(k => [k.id, k])).values()].sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+  return {
+    titulo: 'modelos', lista,
+    filtros: [
+      { k: 'jg', t: 'Jugador', texto: 'Carlsen, Fischer…', sugerencias: jugadores, ops: [], pasa: () => true, pasaTexto: (p, t) => !!lado(p, t) },
+      { k: 'ap', t: 'Apertura', ops: fams.map(f => [f, f]), pasa: (p, x) => familia(p) === x },
+      { k: 'te', t: 'Tema', ops: conceptosT.map(c => [c.id, c.titulo]), pasa: (p, x) => temas(p).has(x) },
+      { k: 'ep', t: 'Época', ops: EPOCAS.map(([k, t]) => [k, t]), pasa: (p, x) => epoca(p) === x },
+      { k: 'cl', t: 'Clase', ops: clasesT.map(k => [k.id, `${k.titulo || 'Clase'} · ${fechaCorta(k.fecha)}`]), pasa: (p, x) => idsClase(p.pgn).includes(x) },
+      { k: 're', t: 'Resultado', ops: est => (est.jgt ? [['gana', 'Gana'], ['tablas', 'Tablas'], ['pierde', 'Pierde']] : [['1-0', 'Ganan blancas'], ['1/2-1/2', 'Tablas'], ['0-1', 'Ganan negras']]),
+        pasa: (p, x, est = {}) => { const r = cab.get(p).Result;
+          if (!est.jgt) return r === x;
+          const l = lado(p, est.jgt); if (!l || !r || r === '*') return false;
+          return x === 'tablas' ? r === '1/2-1/2' : (x === 'gana') === (r === (l === 'white' ? '1-0' : '0-1')) && r !== '1/2-1/2'; } },
+      { k: 'll', t: 'Lleva', visible: est => !!est.jgt, ops: [['white', 'Con blancas'], ['black', 'Con negras']], pasa: (p, x, est = {}) => !est.jgt || lado(p, est.jgt) === x },
+    ],
+    ordenes: [['nuevas', 'Últimas añadidas', (a, b) => String(b.editado_en || '').localeCompare(String(a.editado_en || ''))],
+      ['anio', 'Por año', (a, b) => (+anioPgn(cab.get(a)) || 0) - (+anioPgn(cab.get(b)) || 0)],
+      ['jugador', 'Por jugador', (a, b) => String(cab.get(a).White || '').localeCompare(String(cab.get(b).White || ''))]],
+    resumen: l => `${l.length} ${l.length === 1 ? 'partida modelo' : 'partidas modelo'}`,
+    fila: filaModelo,
+  };
+}
+function filaModelo(p) {
+  const n = momentosDe(p.id).length;
+  return `<a class="fila-c" href="#/partida/${p.id}">${ico('libro', 'peq')}<span class="fila-txt"><b>${jugadoresHtml(p, { enlaces: false })}</b>
+        <small>${esc(subtituloModelo(p))}</small><small class="sig">${clasesDe(p).map(k => 'Vista en clase · ' + fechaCorta(k.fecha)).concat(n ? [`${n} ${n === 1 ? 'momento crítico' : 'momentos críticos'}`] : clasesDe(p).length ? [] : ['Sin momentos críticos todavía']).join(' · ')}${p.fuente ? ' · ' + esc(p.fuente) : ''}</small></span>${ico('flecha', 'peq')}</a>`;
+}
+
+function vModelos(v, _id, q = new URLSearchParams()) {
   const ls = modelos();
   v.innerHTML = `
     <div class="cab-vista"><h1>Partidas modelo</h1><span class="hueco"></span><a class="btn peq primario" href="#/editar-modelo/nuevo">${ico('mas', 'peq')} Añadir</a></div>
     ${pestanasPartidas('modelos')}
-    ${ls.length ? `<div class="lista">${ls.map(p => {
-      const n = momentosDe(p.id).length;
-      return `<a class="fila-c" href="#/partida/${p.id}">${ico('libro', 'peq')}<span class="fila-txt"><b>${jugadoresHtml(p, { enlaces: false })}</b>
-        <small>${esc(subtituloModelo(p))}</small><small class="sig">${clasesDe(p).map(k => 'Vista en clase · ' + fechaCorta(k.fecha)).concat(n ? [`${n} ${n === 1 ? 'momento crítico' : 'momentos críticos'}`] : clasesDe(p).length ? [] : ['Sin momentos críticos todavía']).join(' · ')}${p.fuente ? ' · ' + esc(p.fuente) : ''}</small></span>${ico('flecha', 'peq')}</a>`;
-    }).join('')}</div>`
+    ${ls.length ? `<div id="bp" class="buscador-p"></div>`
       : `<div class="tarjeta dia vacia"><span class="etq">Aprender de los maestros</span><h2>Partidas que son lecciones</h2>
         <p>Pega el PGN de una partida de un gran jugador (de un libro, de Lichess, de una base de datos), indica de dónde sale y marca sus momentos críticos. Luego la estudias: la partida avanza y se para en cada momento para preguntarte qué jugarías.</p></div>`}
     <p class="nota">Las partidas modelo no cuentan en tus estadísticas de partidas ni en tu resumen: tienen su propia fila en «Mi progreso».</p>`;
+  if (ls.length) montarBuscador(v.querySelector('#bp'), buscadorModelos(ls), q, '#/modelos');
 }
 
 function vEditarModelo(v, id) {
@@ -5522,9 +5688,18 @@ function erroresLichess(texto) {
       linea: (j.alts[0] && j.alts[0][0] === x[3] ? j.alts[0] : [x[3]]).slice(0, 8) };
   }).filter(Boolean);
 }
-// El análisis de Lichess se guarda con la partida (en tus ajustes): así los colores siguen ahí
-const analisisDe = id => (ajustes().lichessAnalisis || {})[id] || null;
-async function guardarAnalisis(id, a) { await guardarAjustes({ lichessAnalisis: { ...(ajustes().lichessAnalisis || {}), [id]: a } }); }
+// El análisis de Lichess se guarda en la propia partida (columna «analisis», SQL v16): así los
+// colores siguen ahí y no engorda tus ajustes aunque tengas mil partidas.
+// (En la 5.21 se guardaba en tus ajustes: moverAnalisis() lo muda a cada partida al abrir la app.)
+const analisisDe = id => D.obtener('partidas', id)?.analisis || (ajustes().lichessAnalisis || {})[id] || null;
+async function moverAnalisis() {
+  const viejo = ajustes().lichessAnalisis; if (!viejo || !Object.keys(viejo).length) return;
+  for (const [id, a] of Object.entries(viejo)) {
+    const p = D.obtener('partidas', id);
+    if (p && !p.analisis) { p.analisis = a; await D.guardar('partidas', p); }
+  }
+  await guardarAjustes({ lichessAnalisis: null });
+}
 const marcasDe = a => (a ? Object.fromEntries(a.e.map(x => [x.ply, x.t])) : null);
 const esMia = (p, k) => (k % 2 === 0) === (p.color !== 'black');
 // Un error de Lichess como ejercicio: la posición antes de tu jugada y la buena, con su línea
@@ -5720,8 +5895,9 @@ function vPartida(v, id, q) {
     }
     const e = todos.filter(x => { const a = ej.jugadas[x.ply]?.san; return a && a.replace(/[+#]/g, '') === x.jugada.replace(/[+#]/g, ''); });
     if (!e.length) { cuerpo.insertAdjacentHTML('afterbegin', '<p class="nada peq err-msg">Ese análisis es de otra partida: sus jugadas no coinciden con esta.</p>'); return false; }
-    await guardarAnalisis(id, { fecha: R.hoyISO(), e: e.map(({ ply, t, mejor, ev, linea }) => ({ ply, t, mejor, ev, linea })), prec });
-    if (!p.analizada) { p.analizada = true; await D.guardar('partidas', p); }
+    p.analisis = { fecha: R.hoyISO(), e: e.map(({ ply, t, mejor, ev, linea }) => ({ ply, t, mejor, ev, linea })), prec };
+    p.analizada = true;
+    await D.guardar('partidas', p);
     vis.marcarErrores(marcasDe(analisisDe(id)));
     pintarAnalisis();
     return true;

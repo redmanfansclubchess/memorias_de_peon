@@ -1438,3 +1438,35 @@ main:has(.rep-tarjeta.con-columna) { padding-bottom: calc(var(--barra) + env(saf
 .rep-tarjeta.con-columna .rep-accion:has(> #rep-tope-acc) { position: sticky; z-index: 5;
   bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 8px); padding: 8px 0;
   background: color-mix(in srgb, var(--papel) 94%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+
+/* =====================================================================
+   6.0.0 · Buscador de partidas (las tuyas y las modelo)
+   ===================================================================== */
+.buscador-p { margin-top: 6px; }
+.bp-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 -2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.bp-chips::-webkit-scrollbar { display: none; }
+@media (min-width: 700px) { .bp-chips { flex-wrap: wrap; overflow: visible; } }
+.bp-chip { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--linea);
+  background: var(--papel); color: var(--texto); font: inherit; font-size: 13.5px; cursor: pointer; white-space: nowrap; max-width: 240px; }
+.bp-chip b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.bp-chip.on { background: color-mix(in srgb, var(--acento) 14%, var(--papel)); border-color: var(--acento); }
+.bp-chip.abierto { box-shadow: 0 0 0 2px color-mix(in srgb, var(--acento) 35%, transparent); }
+.bp-chip.orden { color: var(--suave); }
+.bp-chip.orden svg { transform: rotate(90deg); }
+.bp-limpiar { flex: none; border: 0; background: none; color: var(--acento); font: inherit; font-size: 13.5px; font-weight: 600; padding: 7px 6px; cursor: pointer; white-space: nowrap; }
+.bp-panel { border: 1px solid var(--linea); border-radius: 14px; background: var(--papel); padding: 10px; margin: 0 0 10px; }
+.bp-ops { display: flex; flex-wrap: wrap; gap: 6px; }
+.bp-op { border: 1px solid var(--linea); background: none; color: var(--texto); font: inherit; font-size: 14px; padding: 7px 11px; border-radius: 10px; cursor: pointer; text-align: left; }
+.bp-op small { color: var(--suave); margin-left: 2px; }
+.bp-op.on { background: var(--acento); border-color: var(--acento); color: #fff; }
+.bp-op.on small { color: inherit; opacity: .8; }
+.bp-op.sub { font-size: 13px; padding: 5px 10px; margin-left: 14px; }
+.bp-op.vacia:not(.on) { opacity: .45; }
+.bp-texto { display: flex; align-items: center; gap: 8px; border: 1px solid var(--linea); border-radius: 10px; padding: 0 10px; margin-bottom: 8px; background: var(--fondo, transparent); }
+.bp-texto input { flex: 1; border: 0; background: none; padding: 9px 0; font: inherit; font-size: 15px; color: var(--texto); outline: none; min-width: 0; }
+.bp-resumen { font-size: 13.5px; color: var(--suave); margin: 2px 0 4px; }
+.bp-mas { display: block; margin: 8px auto 0; }
+.bp-mas small { color: var(--suave); }
+.bp-texto input[type="search"] { border: 0; background: none; box-shadow: none; margin: 0; padding: 9px 0; border-radius: 0; height: auto; }
+.bp-texto input[type="search"]:focus { outline: none; box-shadow: none; }
+.bp-texto:focus-within { border-color: var(--acento); }

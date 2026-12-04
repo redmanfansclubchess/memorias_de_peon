@@ -20,6 +20,11 @@ export const TABLAS = [
 // Tablas que llegaron después: si aún no existen en Supabase (falta el SQL),
 // la sincronización sigue con las demás y la app avisa en su pantalla.
 const OPCIONALES = new Set(['libros']);
+// Si a Supabase le falta una columna nueva, se dice qué SQL ejecutar (no un error técnico)
+const errorClaro = (t, e) => {
+  const col = /Could not find the '([^']+)' column/i.exec(e.message || '');
+  return new Error(col ? `A Supabase le falta la columna «${col[1]}» en «${t}». Ejecuta el SQL de actualización v16 (MdP 6.0.0) y vuelve a sincronizar.` : `${t}: ${e.message}`);
+};
 const faltaTabla = m => /does not exist|PGRST20[45]|Could not find the table|schema cache/i.test(m || '');
 const clave = t => (t === 'ajustes' ? 'user_id' : 'id');
 
@@ -182,7 +187,7 @@ export async function sincronizar() {
         for (const tramo of tramosIguales(lote.map(f => sinNulos(t, limpiar(f))))) {
           const { error } = await sb.from(t).upsert(tramo, { onConflict: clave(t) });
           if (error && OPCIONALES.has(t) && faltaTabla(error.message)) { estadoSync.faltan.add(t); falta = true; break; }
-          if (error) throw new Error(`${t}: ${error.message}`);
+          if (error) throw errorClaro(t, error);
         }
         if (falta) break;   // se queda pendiente hasta que exista la tabla
         for (const f of lote) {
