@@ -1470,3 +1470,57 @@ main:has(.rep-tarjeta.con-columna) { padding-bottom: calc(var(--barra) + env(saf
 .bp-texto input[type="search"] { border: 0; background: none; box-shadow: none; margin: 0; padding: 9px 0; border-radius: 0; height: auto; }
 .bp-texto input[type="search"]:focus { outline: none; box-shadow: none; }
 .bp-texto:focus-within { border-color: var(--acento); }
+
+/* =====================================================================
+   6.0.1 · Análisis más claro: tus errores fuertes, los del rival en verde (tu oportunidad)
+   ===================================================================== */
+:root { --ev-r: #2f8a4c; }
+.lista-jug .jug.ev-i { background: color-mix(in srgb, var(--ev-i) 55%, transparent); }
+.lista-jug .jug.ev-m { background: color-mix(in srgb, var(--ev-m) 45%, transparent); }
+.lista-jug .jug.ev-b { background: color-mix(in srgb, var(--ev-b) 38%, transparent); }
+.lista-jug .jug.ev-b sup { color: #7d1610; }
+.lista-jug .jug.ev-r { background: color-mix(in srgb, var(--ev-r) 16%, transparent); }
+.lista-jug .jug.ev-r sup { color: var(--ev-r); }
+.err-cifras { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.err-cifras > div { padding: 8px 2px 6px; }
+.err-cifras b { font-size: 22px; }
+.err-cifras span { font-size: 10.5px; line-height: 1.2; display: block; }
+.err-card { grid-template-columns: 104px 1fr; row-gap: 10px; }
+.err-acc { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin: 0; }
+.err-acc .btn { justify-content: center; width: 100%; }
+.ins-an { display: inline-flex; gap: 6px; margin-left: 6px; font-style: normal; vertical-align: 1px; }
+.ins-an i { font-style: normal; font-weight: 700; font-size: 12px; padding: 1px 6px 1px 5px; border-radius: 6px; font-family: var(--sans); }
+.ins-an i.ev-b { background: color-mix(in srgb, var(--ev-b) 18%, transparent); color: var(--ev-b); }
+.ins-an i.ev-m { background: color-mix(in srgb, var(--ev-m) 20%, transparent); color: #a7520f; }
+.ins-an i.ev-i { background: color-mix(in srgb, var(--ev-i) 30%, transparent); color: var(--ev-i-txt); }
+.ins-an i sup { font-size: .75em; margin-left: 1px; }
+.ins-an.no { font-family: var(--sans); font-style: normal; font-size: 11.5px; color: var(--suave); border: 1px dashed var(--linea); border-radius: 6px; padding: 0 6px; }
+
+.fila-c small.sig:has(.ins-an) { display: flex; align-items: center; gap: 6px; overflow: visible; white-space: nowrap; }
+.fila-c small.sig .sig-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fila-c small.sig .ins-an { flex: none; margin-left: auto; }
+.lista-jug .jug.ev-r { background: color-mix(in srgb, var(--ev-r) 28%, transparent); }
+.lista-jug .jug.ev-r sup { color: #1f6a37; }
+@media (prefers-color-scheme: dark) { :root[data-tema="auto"] { --ev-r: #5cbf7a; } }
+:root[data-tema="oscuro"] { --ev-r: #5cbf7a; }
+@media (prefers-color-scheme: dark) { :root[data-tema="auto"] .lista-jug .jug.ev-r sup, :root[data-tema="auto"] .lista-jug .jug.ev-b sup { color: inherit; } }
+:root[data-tema="oscuro"] .lista-jug .jug.ev-r sup, :root[data-tema="oscuro"] .lista-jug .jug.ev-b sup { color: inherit; }
+.ev-ley.ev-r::before { background: var(--ev-r); }
+.ins-an.ok { font-family: var(--sans); font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--ev-r); }
+.op-perdida { display: block; margin-top: 2px; padding: 4px 8px; border-radius: 8px; font-size: 12.5px !important; line-height: 1.35;
+  color: var(--texto) !important; background: color-mix(in srgb, var(--ev-r) 14%, transparent); border-left: 3px solid var(--ev-r); }
+.op-resumen { margin: 4px 0 0; }
+.op-resumen b { color: var(--ev-r); }
+/* En ordenador: las tarjetas de error en dos o tres columnas */
+@media (min-width: 1100px) { .err-grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); } }
+@media (prefers-color-scheme: dark) { :root[data-tema="auto"] .lista-jug .jug.ev-i:not(.on) { color: #1c1a16; background: color-mix(in srgb, var(--ev-i) 80%, transparent); } }
+:root[data-tema="oscuro"] .lista-jug .jug.ev-i:not(.on) { color: #1c1a16; background: color-mix(in srgb, var(--ev-i) 80%, transparent); }
+
+/* ===== 6.1.0 · Por apertura y línea, cuando pierdes ===== */
+.pa-fila .fila-txt { gap: 2px; }
+.fila-c small.pa-num { font-style: normal; font-family: var(--sans); font-size: 12.5px; }
+.pa-num b.ok { color: var(--bien); } .pa-num b.ko { color: var(--mal); }
+.pa-acc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.cp-res { grid-template-columns: repeat(3, 1fr); }
+.err-cifras > .ev-r { border-top-color: var(--ev-r); }
+.traer-todas .check small { color: var(--suave); }

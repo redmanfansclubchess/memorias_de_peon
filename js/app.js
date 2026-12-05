@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '6.0.0 (Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
+export const VERSION = '6.1.0 (Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -4143,8 +4143,66 @@ function htmlPartidasProg() {
     </div>
     ${totF ? `<h3 class="sec">Dónde fallas más</h3><div class="tipos-err">${[['apertura', 'Apertura', 'hasta la jugada 12'], ['medio', 'Medio juego', ''], ['final', 'Final', 'con pocas piezas']].map(([k, t, ay]) => `<div class="te-barra"><span class="te-nombre"><b>${t}</b><small>${fases[k]} ${fases[k] === 1 ? 'error' : 'errores'}${ay ? ' · ' + ay : ''}</small></span><span class="te-pista"><span style="width:${Math.round(fases[k] / totF * 100)}%"></span></span><b class="te-pct">${Math.round(fases[k] / totF * 100)}%</b></div>`).join('')}</div>` : ''}`
     : `<p class="nada peq">Aún no has traído el análisis de ninguna partida. En cada partida tuya, «Traer el análisis» de Lichess: verás aquí cómo bajan tus errores graves.</p>`}
+    ${htmlCuandoPierdes()}
+    ${htmlPorApertura()}
     <h2 class="sec-grande">Resumen de tus partidas</h2>
     ${htmlResumenPartidas()}`;
+}
+
+const mediaTxt = l => String(Math.round(l.reduce((a, b) => a + b, 0) / l.length * 10) / 10).replace('.', ',');
+// Cuando pierdes: ¿más errores graves que cuando ganas? (solo partidas con análisis de Lichess)
+function htmlCuandoPierdes() {
+  const an = partidas().filter(p => analisisDe(p.id) && PA.miResultado(p));
+  const de = r => an.filter(p => PA.miResultado(p) === r).map(graves);
+  const v = de('victoria'), t = de('tablas'), d = de('derrota');
+  if (an.length < 3 || !d.length) return '';
+  const mv = v.length ? +mediaTxt(v).replace(',', '.') : null, md = +mediaTxt(d).replace(',', '.');
+  const lectura = d.length < 3 ? 'Aún son pocas derrotas analizadas para sacar conclusiones.'
+    : mv !== null && md >= mv * 1.5 + 0.5 ? 'En tus derrotas fallas bastante más: muchas se deciden por errores graves. Revisar esas jugadas y la táctica es lo que más rinde.'
+    : 'Tus derrotas no tienen muchos más errores graves que tus victorias: mira también el plan y la apertura (las imprecisiones que se acumulan).';
+  return `<h3 class="sec">Cuando pierdes <small>errores graves de media</small></h3>
+    <div class="tarjeta">
+      <div class="err-cifras cp-res">
+        <div class="ev-b"><b>${mediaTxt(d)}</b><span>en ${d.length} ${d.length === 1 ? 'derrota' : 'derrotas'}</span></div>
+        ${t.length ? `<div><b>${mediaTxt(t)}</b><span>en ${t.length === 1 ? '1 partida en tablas' : t.length + ' tablas'}</span></div>` : ''}
+        ${v.length ? `<div class="ev-r"><b>${mediaTxt(v)}</b><span>en ${v.length} ${v.length === 1 ? 'victoria' : 'victorias'}</span></div>` : ''}
+      </div>
+      <p class="nota">${lectura}</p>
+      <div class="fila-btn"><a class="btn peq" href="#/partidas?r=derrota&an=graves">Ver mis derrotas con errores graves</a></div>
+    </div>`;
+}
+// Por apertura y línea: cómo te va, cuánto fallas y, con un toque, a entrenar la línea o a preparar la respuesta
+function htmlPorApertura() {
+  const grupos = new Map();
+  for (const p of partidas()) {
+    if (!p.color) continue;
+    const r = revisionDe(p, true).rep; if (!r) continue;
+    let k, titulo, sub, acc;
+    if (r.estado === 'completa' && r.apertura) {
+      const t = r.linea && tarjetaDeLinea(r.linea);
+      k = 'l' + (r.linea?.id || r.apertura.id); titulo = r.apertura.nombre; sub = r.linea ? (r.linea.nombre || 'tu línea') : 'tu apertura';
+      acc = t ? `<a class="btn primario peq" href="#/repaso?linea=${t.id}&desde=linea">Entrenar la línea</a>` : '';
+    } else if (r.estado === 'rival' && r.apertura) {
+      const ej = leerPgn(p.pgn), sal = ej?.jugadas[r.ply] ? etiquetaJ(ej, r.ply) : '';
+      k = 'r' + r.apertura.id + sal; titulo = r.apertura.nombre; sub = `el rival se salió con ${sal || 'otra jugada'} · sin preparar`;
+      acc = `<a class="btn primario peq" href="#/editar-linea/${r.apertura.id}?l=nueva&tipo=secundaria&partida=${p.id}&desde=${r.ply}&hasta=${Math.min(r.ply + 8, ej?.jugadas.length || r.ply + 8)}">Preparar respuesta</a>`;
+    } else if (r.estado === 'yo' && r.apertura) {
+      k = 'y' + r.apertura.id; titulo = r.apertura.nombre; sub = 'te saliste tú de la línea';
+      acc = r.linea ? `<a class="btn peq" href="#/linea/${r.apertura.id}?l=${r.linea.id}">Repasar mi línea</a>` : '';
+    } else continue;
+    const g = grupos.get(k) || { titulo, sub, acc, ap: r.apertura?.id, ps: [] };
+    g.ps.push(p); grupos.set(k, g);
+  }
+  const filas = [...grupos.values()].sort((a, b) => b.ps.length - a.ps.length).slice(0, 12);
+  if (!filas.length) return '';
+  return `<h3 class="sec">Tus líneas: cómo te va</h3>
+    <div class="lista por-ap">${filas.map(g => {
+      const pts = g.ps.map(puntosDe).filter(x => x !== undefined), gr = g.ps.map(graves).filter(x => x !== null);
+      const pct = pts.length ? Math.round(pts.reduce((a, b) => a + b, 0) / pts.length * 100) : null;
+      return `<div class="fila-c pa-fila"><span class="fila-txt"><b>${esc(g.titulo)}</b><small>${esc(g.sub)}</small>
+        <small class="pa-num"><b>${cuantasTxt(g.ps.length)}</b>${pct !== null ? ` · <b class="${pct >= 60 ? 'ok' : pct < 40 ? 'ko' : ''}">${pct} %</b> de los puntos` : ''}${gr.length ? ` · errores graves: ${mediaTxt(gr)} de media` : ''}</small>
+        <span class="pa-acc">${g.acc}<a class="btn peq" href="#/partidas?ap=a:${g.ap}">Ver partidas</a></span></span></div>`; }).join('')}</div>
+    <p class="nota">«Ver partidas» abre tus partidas ya filtradas por esa apertura.</p>`;
 }
 
 // Elo de Lichess (público): una línea por ritmo, sin bala. Se guarda para verlo sin conexión.
@@ -5011,6 +5069,14 @@ function revisionDe(p, soloLeer = false) {
   return { ej, rep, ...PA.analizar(p, momentosDe(p.id), ej, rep) };
 }
 
+// En la lista: tus errores según Lichess, o «sin análisis»
+function insigniaAnalisis(p) {
+  const a = analisisDe(p.id);
+  if (!a) return ' <span class="ins-an no">sin análisis</span>';
+  const m = a.e.filter(x => esMia(p, x.ply)), n = t => m.filter(x => x.t === t).length;
+  if (!m.length) return ' <span class="ins-an ok">✓ sin errores</span>';
+  return ` <span class="ins-an" title="Análisis de Lichess: tus errores graves (??), errores (?) e imprecisiones (?!)">${[['b', '??'], ['m', '?'], ['i', '?!']].filter(([t]) => n(t)).map(([t, s]) => `<i class="ev-${t}">${n(t)}<sup>${s}</sup></i>`).join('')}</span>`;
+}
 function filaPartida(p) {
   const r = revisionDe(p, true);
   const res = PA.miResultado(p);
@@ -5018,7 +5084,7 @@ function filaPartida(p) {
     <span class="fila-txt"><b>${vsRival(p)}</b>
       <small>${[p.fecha ? fechaLarga(p.fecha) : '', p.ritmo, p.apertura].filter(Boolean).map(esc).join(' · ')}</small>
       ${chipRepertorio(r.rep)}
-      <small class="sig">${r.siguiente ? (empezada(p) ? `Revisión ${r.pct}% · siguiente: ${esc(r.siguiente.titulo)}` : 'Sin empezar a revisar') : '✓ Revisada'}</small></span>
+      <small class="sig"><span class="sig-txt">${r.siguiente ? (empezada(p) ? `Revisión ${r.pct}% · siguiente: ${esc(r.siguiente.titulo)}` : 'Sin empezar a revisar') : '✓ Revisada'}</span>${insigniaAnalisis(p)}</small></span>
     ${ico('flecha', 'peq')}</a>`;
 }
 // Dónde se salió alguien de tu repertorio, en corto (el detalle está en la partida)
@@ -5183,8 +5249,11 @@ function vPartidas(v, _id, q = new URLSearchParams()) {
         <details class="traer-todas"><summary>Traer todas sin elegir…</summary>
           <p class="aj-sub">Ritmo</p>${segmento('tt-ritmo', RITMO_ELEGIR, 'todas')}
           <p class="aj-sub">Periodo</p>${segmento('tt-periodo', [['nuevas', 'Las nuevas desde la última vez'], ...PERIODO_ELEGIR], 'nuevas')}
+          <p class="aj-sub">Cuáles</p>
+          <label class="check"><input type="checkbox" id="tt-rep"${cfg.aperturas ? ' checked' : ''}><span>Solo las de tu repertorio <small>(también las que el rival se salió: esas te enseñan qué preparar)</small></span></label>
+          <label class="check"><input type="checkbox" id="tt-punt"${cfg.puntuadas ? ' checked' : ''}><span>Solo puntuadas</span></label>
           <button class="btn" id="traer-l">${ico('descargar', 'peq')} Traerlas todas</button>
-          <p class="nota">Con tus filtros de Ajustes (${esc(filtros)}). Las que ya tienes no se repiten y las que borraste no vuelven.</p></details></div>`
+          <p class="nota">Lo que marques aquí se queda guardado (es lo mismo que en Ajustes → Lichess). Las que ya tienes no se repiten y las que borraste no vuelven.</p></details></div>`
       : `<a class="tarjeta practicar" href="#/ajustes?ir=lichess">${ico('peon')}<span><b>Traer tus partidas de Lichess</b><small>Escribe tu usuario en Ajustes y podrás elegir tus partidas de Lichess (sin bala)</small></span>${ico('flecha', 'peq')}</a>`}
     <div id="elo-l"></div>
     <div class="fila-btn"><a class="btn peq" href="#/importar-partidas?modo=pegar">${ico('mas', 'peq')} Pegar PGN o enlace</a></div>
@@ -5195,6 +5264,9 @@ function vPartidas(v, _id, q = new URLSearchParams()) {
     const b = e.target.closest('[data-k]'); if (!b) return;
     sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
   }));
+  // Los filtros se cambian aquí mismo y se guardan para la próxima vez
+  v.querySelector('#tt-rep')?.addEventListener('change', e => guardarSyncL({ aperturas: e.target.checked }));
+  v.querySelector('#tt-punt')?.addEventListener('change', e => guardarSyncL({ puntuadas: e.target.checked }));
   v.querySelector('#traer-l')?.addEventListener('click', async e => {
     const b = e.currentTarget, rit = v.querySelector('#tt-ritmo .on').dataset.k, per = v.querySelector('#tt-periodo .on').dataset.k;
     b.disabled = true; b.textContent = 'Trayendo…';
@@ -5591,7 +5663,12 @@ function vImportarPartidas(v, _id, q) {
       boton.disabled = !n; boton.textContent = n ? `Traer ${n === 1 ? 'la partida elegida' : `las ${n} elegidas`}` : 'Marca las que quieras traer';
     });
     boton?.addEventListener('click', async () => {
-      const elegidas = [...caja.querySelectorAll('.imp-lista input:checked')].map(x => lista[+x.value].fila);
+      const marcadas = [...caja.querySelectorAll('.imp-lista input:checked')].map(x => lista[+x.value]);
+      // Aviso si alguna no es de tus aperturas (las «respuesta sin preparar» sí lo son: no avisan)
+      const fuera = marcadas.filter(x => !x.enc.sigue);
+      if (fuera.length && !confirm(marcadas.length === 1 ? `Esta partida no es de tu repertorio (${fuera[0].fila.apertura || 'otra apertura'}). ¿La subes igualmente?`
+        : `${fuera.length} de las ${marcadas.length} marcadas no son de tu repertorio${fuera.length <= 3 ? ` (${[...new Set(fuera.map(x => x.fila.apertura || 'otra apertura'))].join(', ')})` : ''}. ¿Las subes igualmente?`)) return;
+      const elegidas = marcadas.map(x => x.fila);
       let ultima = null;
       for (const g of elegidas) ultima = (await guardarPartida(g)).fila;
       aviso(`${elegidas.length} ${elegidas.length === 1 ? 'partida traída' : 'partidas traídas'}. Empieza su revisión cuando quieras.`);
@@ -5648,6 +5725,10 @@ function vImportarPartidas(v, _id, q) {
     }
     const filas = PA.separarPgn(texto).map(x => PA.filaDePgn(x, ajustes().lichess)).filter(f => leerPgn(f.pgn)?.jugadas.length);
     if (!filas.length) return alert('No he encontrado jugadas en lo que has pegado. Comprueba que sea un PGN (notación inglesa: Nf3, Bb5…).');
+    // Aviso si no es de tus aperturas (si no sabemos tu color, no se puede saber: no avisa)
+    const fuera = filas.filter(f => f.color && !PA.sigueMisAperturas(leerPgn(f.pgn).jugadas.map(j => j.san), f.color, aperturas(), leerRO));
+    if (fuera.length && !confirm(filas.length === 1 ? `Esta partida no es de tu repertorio (${fuera[0].apertura || 'otra apertura'}). ¿La subes igualmente?`
+      : `${fuera.length} de las ${filas.length} partidas no son de tu repertorio. ¿Las subes igualmente?`)) return;
     let ultima = null, nuevas = 0;
     for (const f of filas) { const r = await guardarPartida(f); ultima = r.fila; if (r.nueva) nuevas++; }
     aviso(nuevas ? `${nuevas} ${nuevas === 1 ? 'partida añadida' : 'partidas añadidas'}` : 'Ya tenías esa partida');
@@ -5700,7 +5781,8 @@ async function moverAnalisis() {
   }
   await guardarAjustes({ lichessAnalisis: null });
 }
-const marcasDe = a => (a ? Object.fromEntries(a.e.map(x => [x.ply, x.t])) : null);
+// Tus errores con su color por gravedad; los del rival, siempre en verde (ahí puedes ponerte por delante)
+const marcasDe = (a, p) => (a ? Object.fromEntries(a.e.map(x => [x.ply, p && !esMia(p, x.ply) ? 'r' + x.t : x.t])) : null);
 const esMia = (p, k) => (k % 2 === 0) === (p.color !== 'black');
 // Un error de Lichess como ejercicio: la posición antes de tu jugada y la buena, con su línea
 function ejDeError(p, x) {
@@ -5795,6 +5877,8 @@ function vPartida(v, id, q) {
         ${rep.estado === 'rival' && rep.apertura ? `<a class="btn primario peq" href="#/editar-linea/${rep.apertura.id}?l=nueva&tipo=secundaria&partida=${id}&desde=${rep.ply}&hasta=${Math.min(rep.ply + 8, ej.jugadas.length)}">${ico('mas', 'peq')} Añadirla a mi repertorio</a>` : ''}
         ${rep.estado === 'yo' && rep.linea ? `<a class="btn primario peq" href="#/linea/${rep.apertura.id}?l=${rep.linea.id}">Repasar mi línea</a><a class="btn peq" href="#/repaso?ap=${rep.apertura.id}">Entrenar la apertura</a>` : ''}
         ${rep.estado === 'sin-color' ? `<a class="btn peq" href="#/editar-partida/${id}">Indicar mi color</a>` : ''}
+        ${rep.estado === 'completa' && rep.linea && tarjetaDeLinea(rep.linea) ? `<a class="btn primario peq" href="#/repaso?linea=${tarjetaDeLinea(rep.linea).id}&desde=linea">${ico('entrenar', 'peq')} Entrenar esta línea</a>` : ''}
+        ${rep.apertura ? `<a class="btn peq" href="#/partidas?ap=a:${rep.apertura.id}">Ver todas con esta apertura</a>` : ''}
         ${p.apertura_vista ? `<span class="estado hecho">${ico('check', 'peq')} Revisado</span>` : `<button class="btn peq" id="rep-visto">${ico('check', 'peq')} Visto</button>`}
       </div></section>
     <h3 class="sec">Momentos clave <small>${ms.length || ''}</small></h3>
@@ -5815,7 +5899,7 @@ function vPartida(v, id, q) {
     return k >= desde && k <= rep.ply && kl >= 0 ? kl : -1;
   };
   const vis = crearVisor(v.querySelector('#visor-partida'), ej, {
-    orientacion: p.color || 'white', ply: Math.min(1, ej.jugadas.length), pgnLichess: p.pgn, idLichess: p.lichess_id, botonLichess: false, errores: marcasDe(analisisDe(id)),
+    orientacion: p.color || 'white', ply: Math.min(1, ej.jugadas.length), pgnLichess: p.pgn, idLichess: p.lichess_id, botonLichess: false, errores: marcasDe(analisisDe(id), p),
     // En pantalla ancha, el siguiente paso y la guía pasan a la columna de la derecha, bajo las jugadas
     alColumna: lateral => {
       const paso = v.querySelector('.pista.siguiente'), guia = v.querySelector('.guia-ap'), caja = v.querySelector('#tablero-partida');
@@ -5862,6 +5946,10 @@ function vPartida(v, id, q) {
       return;
     }
     const mios = a.e.filter(x => esMia(p, x.ply)), rival = a.e.filter(x => !esMia(p, x.ply));
+    // Oportunidad perdida: tu rival acaba de fallar (error o grave) y en tu jugada siguiente fallas tú
+    const fallo = new Map(rival.filter(x => x.t !== 'i').map(x => [x.ply, x]));
+    const opDe = x => (x.t !== 'i' && fallo.get(x.ply - 1)) || null;
+    const perdidas = mios.filter(opDe);
     const n = (l, t) => l.filter(x => x.t === t).length;
     resumenE.textContent = `traído el ${fechaCorta(a.fecha)}`;
     const visibles = mios.filter(x => conImprecisiones || x.t !== 'i');
@@ -5870,7 +5958,8 @@ function vPartida(v, id, q) {
         <div class="ev-m"><b>${n(mios, 'm')}</b><span>errores</span></div>
         <div class="ev-i"><b>${n(mios, 'i')}</b><span>imprecisiones</span></div>
         ${a.prec ? `<div><b>${Math.round(a.prec.yo)}%</b><span>precisión</span></div>` : ''}</div>
-      <p class="nota">Tu rival: ${n(rival, 'b')} graves, ${n(rival, 'm')} errores, ${n(rival, 'i')} imprecisiones${a.prec?.rival != null ? ` · ${Math.round(a.prec.rival)}% de precisión` : ''}. En la lista de jugadas: <span class="ev-ley ev-i">imprecisión</span> <span class="ev-ley ev-m">error</span> <span class="ev-ley ev-b">error grave</span></p>
+      <p class="nota">Tu rival: ${n(rival, 'b')} graves, ${n(rival, 'm')} errores, ${n(rival, 'i')} imprecisiones${a.prec?.rival != null ? ` · ${Math.round(a.prec.rival)}% de precisión` : ''}. En la lista de jugadas: <span class="ev-ley ev-i">imprecisión</span> <span class="ev-ley ev-m">error</span> <span class="ev-ley ev-b">error grave</span> <span class="ev-ley ev-r">error del rival: tu oportunidad</span></p>
+      ${perdidas.length ? `<p class="nota op-resumen"><b>${perdidas.length} ${perdidas.length === 1 ? 'oportunidad perdida' : 'oportunidades perdidas'}</b>: tu rival falló y en la jugada siguiente fallaste tú. Son los errores que más enseñan.</p>` : ''}
       ${!mios.length ? '<p class="nada peq">Lichess no marcó errores tuyos. ¡Bien jugada!</p>' : !visibles.length ? '<p class="nada peq">Solo imprecisiones: márcalas abajo si quieres verlas.</p>'
       : `<div class="err-grid">${visibles.map(x => { const hay = ms.find(m => m.ply === x.ply);
         return `<div class="err-card ev-${x.t}">
@@ -5878,8 +5967,9 @@ function vPartida(v, id, q) {
           <div class="err-txt"><span class="err-tipo">${NOMBRE_EV[x.t]}</span>
             <b>${esc(etiquetaJ(ej, x.ply))}${SIGNO_EV[x.t]}</b>
             <small>Lo mejor: <b>${esc(verSan(x.mejor))}</b>${x.ev ? ` · ${esc(x.ev)}` : ''}</small>
+            ${opDe(x) ? `<small class="op-perdida">Oportunidad perdida: tu rival acababa de fallar (${esc(etiquetaJ(ej, x.ply - 1))}${SIGNO_EV[opDe(x).t]}) y aquí podías ponerte por delante.</small>` : ''}</div>
             <div class="err-acc"><a class="btn peq" href="#/repaso?error=${id}:${x.ply}">Practicar</a>
-              ${hay ? `<a class="btn peq" href="#/momento/${hay.id}">${ico('check', 'peq')} Ejercicio</a>` : `<button type="button" class="btn primario peq" data-conv="${x.ply}">Convertir en ejercicio</button>`}</div></div></div>`; }).join('')}</div>`}
+              ${hay ? `<a class="btn peq" href="#/momento/${hay.id}">${ico('check', 'peq')} Ejercicio</a>` : `<button type="button" class="btn primario peq" data-conv="${x.ply}">Convertir en ejercicio</button>`}</div></div>`; }).join('')}</div>`}
       <div class="err-pie">${n(mios, 'i') ? `<label class="check"><input type="checkbox" id="err-imp"${conImprecisiones ? ' checked' : ''}><span>Ver también ${n(mios, 'i') === 1 ? 'la imprecisión' : `las ${n(mios, 'i')} imprecisiones`}</span></label>` : '<span></span>'}
         ${p.lichess_id ? `<button type="button" class="btn-lichess peq" id="err-traer">Volver a traer</button>` : ''}</div>
       <p class="nota">«Practicar» no cuenta en nada; «Convertir en ejercicio» lo mete en tu repaso.</p>`;
@@ -5898,7 +5988,7 @@ function vPartida(v, id, q) {
     p.analisis = { fecha: R.hoyISO(), e: e.map(({ ply, t, mejor, ev, linea }) => ({ ply, t, mejor, ev, linea })), prec };
     p.analizada = true;
     await D.guardar('partidas', p);
-    vis.marcarErrores(marcasDe(analisisDe(id)));
+    vis.marcarErrores(marcasDe(analisisDe(id), p));
     pintarAnalisis();
     return true;
   };
