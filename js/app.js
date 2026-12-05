@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '6.1.0 (Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
+export const VERSION = '6.1.2 (Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -260,13 +260,43 @@ function marco() {
   window.addEventListener('scroll', compactar, { passive: true });
   window.addEventListener('hashchange', () => setTimeout(compactar, 50));
   document.getElementById('fina-atras').addEventListener('click', () => volverA?.click());
-  document.getElementById('sync').addEventListener('click', async () => {
+  document.getElementById('sync').addEventListener('click', e => {
     if (D.estadoSync.error && /Entra/.test(D.estadoSync.error)) return ir('#/entrar');
-    if (!navigator.onLine) return aviso('Sin conexión: los cambios están guardados en el dispositivo');
-    const ok = await D.sincronizar();
-    aviso(ok ? 'Todo guardado en la nube' : (D.estadoSync.error || 'No se pudo sincronizar'));
+    menuSync(e.currentTarget);
   });
   pintarSync();
+}
+
+// El botón de arriba: estado, «Sincronizar ahora» y el «Modo sin conexión» (para el monte)
+function menuSync(boton) {
+  document.getElementById('menu-sync')?.remove();
+  const n = D.pendientes(), r = D.red;
+  const estado = r.manual ? 'Modo sin conexión: no intento conectarme. Todo se guarda en este dispositivo.'
+    : !navigator.onLine ? 'Sin conexión. Todo se guarda en este dispositivo.'
+    : D.coberturaDebil() ? `Cobertura débil: vuelvo a probar ${new Date(r.debilHasta).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}. Mientras, todo se guarda aquí.`
+    : D.estadoSync.ultima ? `Última sincronización: ${haceCuanto(D.estadoSync.ultima)}.` : 'Aún sin sincronizar.';
+  const m = document.createElement('div');
+  m.id = 'menu-sync'; m.className = 'menu-sync'; m.setAttribute('role', 'dialog');
+  m.innerHTML = `<p>${esc(estado)}${n ? ` <b>${n} ${n === 1 ? 'cambio' : 'cambios'} por subir.</b>` : ''}</p>
+    ${r.manual ? '' : '<button type="button" class="btn primario peq" id="ms-ya">Sincronizar ahora</button>'}
+    <label class="check"><input type="checkbox" id="ms-manual"${r.manual ? ' checked' : ''}><span><b>Modo sin conexión</b><small>Para el monte o con mala señal: la app no intenta conectarse hasta que lo quites.</small></span></label>`;
+  document.body.append(m);
+  const rc = boton.getBoundingClientRect();
+  m.style.top = `${rc.bottom + 8}px`; m.style.right = `${Math.max(8, innerWidth - rc.right)}px`;
+  const cerrar = ev => { if (!m.contains(ev.target) && ev.target !== boton) { m.remove(); document.removeEventListener('click', cerrar, true); } };
+  setTimeout(() => document.addEventListener('click', cerrar, true));
+  m.querySelector('#ms-ya')?.addEventListener('click', async () => {
+    m.remove();
+    if (!navigator.onLine) return aviso('Sin conexión: los cambios están guardados en el dispositivo');
+    const ok = await D.sincronizar({ forzar: true });
+    aviso(ok ? 'Todo guardado en la nube' : D.coberturaDebil() ? 'Cobertura débil: lo intento de nuevo en 10 minutos' : (D.estadoSync.error || 'No se pudo sincronizar'));
+  });
+  m.querySelector('#ms-manual').addEventListener('change', async ev => {
+    D.ponerModoSinConexion(ev.target.checked);
+    m.remove();
+    if (ev.target.checked) aviso('Modo sin conexión: todo se guarda en este dispositivo');
+    else { aviso('Conectando…'); const ok = await D.sincronizar({ forzar: true }); aviso(ok ? 'Conectado: todo guardado en la nube' : 'Aún no hay buena señal: lo intento en 10 minutos'); }
+  });
 }
 
 function pintarSync() {
@@ -274,8 +304,11 @@ function pintarSync() {
   if (!b) return;
   const n = D.pendientes();
   let txt, cls;
-  if (D.estadoSync.enCurso) { txt = 'Guardando…'; cls = 'curso'; }
+  if (D.estadoSync.probando) { txt = 'Probando señal…'; cls = 'curso'; }
+  else if (D.estadoSync.enCurso) { txt = 'Guardando…'; cls = 'curso'; }
+  else if (D.red.manual) { txt = n ? `Sin conexión · ${n}` : 'Sin conexión'; cls = 'off manual'; }
   else if (!navigator.onLine) { txt = n ? `Sin conexión · ${n}` : 'Sin conexión'; cls = 'off'; }
+  else if (D.coberturaDebil()) { txt = n ? `Cobertura débil · ${n}` : 'Cobertura débil'; cls = 'off debil'; }
   else if (D.estadoSync.error) { txt = /Entra/.test(D.estadoSync.error) ? 'Entrar' : 'Reintentar'; cls = 'error'; }
   else if (n) { txt = `<em class="solo-ancho">Subir </em>${n}`; cls = 'pend'; }
   else { txt = 'Al día'; cls = 'ok'; }
@@ -1301,9 +1334,9 @@ function vCatalogo(v, _id, q) {
       if (!navigator.onLine) return aviso('Necesitas conexión para traer el catálogo');
       el.disabled = true; el.textContent = 'Trayendo el catálogo…';
       try {
-        await D.sincronizar();
+        await D.sincronizar({ forzar: true });
         const n = await D.sembrarCatalogo();
-        await D.sincronizar();
+        await D.sincronizar({ forzar: true });
         aviso(n ? `Añadidos ${n} bloques y temas, en reserva` : 'Ya tenías todo el catálogo');
       } catch (err) { aviso('No se pudo: ' + err.message); }
     }
@@ -1614,7 +1647,7 @@ function vAjustes(v) {
     } catch (err) { alert(err.message); btnCero.disabled = false; btnCero.textContent = 'Borrar todo y empezar de cero'; }
   });
   v.querySelector('#sincr').addEventListener('click', async () => {
-    const ok = await D.sincronizar();
+    const ok = await D.sincronizar({ forzar: true });
     aviso(ok ? 'Todo guardado en la nube' : (D.estadoSync.error || 'No se pudo sincronizar'));
     pintar();
   });
@@ -4120,9 +4153,10 @@ function faseDe(fen, ply) {
 }
 function htmlPartidasProg() {
   const ps = partidas().filter(p => analisisDe(p.id)).sort((a, b) => String(a.fecha || '').localeCompare(String(b.fecha || '')));
-  const datos = ps.map(p => { const a = analisisDe(p.id), mios = a.e.filter(x => esMia(p, x.ply)); return { p, a, b: mios.filter(x => x.t === 'b').length, m: mios.filter(x => x.t === 'm').length, i: mios.filter(x => x.t === 'i').length, mios }; });
-  const ult = datos.slice(-20), maxB = Math.max(1, ...ult.map(x => x.b + x.m));
-  const media = l => (l.length ? Math.round(l.reduce((s, x) => s + x.b, 0) / l.length * 10) / 10 : null);
+  const datos = ps.map(p => { const a = analisisDe(p.id), mios = a.e.filter(x => esMia(p, x.ply)), j = Math.max(1, jugadasPropias(p)), b = mios.filter(x => x.t === 'b').length, m = mios.filter(x => x.t === 'm').length;
+    return { p, a, b, m, i: mios.filter(x => x.t === 'i').length, mios, j, rb: b / j * 10, rm: m / j * 10 }; });
+  const ult = datos.slice(-20), maxB = Math.max(0.5, ...ult.map(x => x.rb + x.rm));
+  const media = l => (l.length ? tasaGraves(l.map(x => x.p))?.t ?? null : null);
   const ahora = media(datos.slice(-10)), antes = datos.length >= 12 ? media(datos.slice(-20, -10)) : null;
   // En qué fase fallas: tus errores y errores graves
   const fases = { apertura: 0, medio: 0, final: 0 };
@@ -4132,14 +4166,15 @@ function htmlPartidasProg() {
     ${tarjetaPuntoDebil()}
     <h3 class="sec">Tu Elo en Lichess</h3>
     <div class="tarjeta graf-elo" id="elo-caja"><p class="nota">Cargando tu Elo…</p></div>
-    <h3 class="sec">Errores graves por partida <small>${datos.length ? `${datos.length} ${datos.length === 1 ? 'partida analizada' : 'partidas analizadas'}` : ''}</small></h3>
+    <h3 class="sec">Errores por partida <small>${datos.length ? `${datos.length} ${datos.length === 1 ? 'partida analizada' : 'partidas analizadas'}` : ''}</small></h3>
     ${datos.length ? `<div class="tarjeta graf-barras graf-errores">
-      <div class="gb-barras">${ult.map(x => `<button type="button" class="gb-barra pila" data-info="${esc(`${x.p.fecha ? fechaCorta(x.p.fecha) + ' · ' : ''}contra ${x.p.rival || 'tu rival'}: ${x.b} ${x.b === 1 ? 'error grave' : 'errores graves'}, ${x.m} ${x.m === 1 ? 'error' : 'errores'}, ${x.i} imprecisiones${x.a.prec ? ` · ${Math.round(x.a.prec.yo)}% de precisión` : ''}`)}" aria-label="${x.b} errores graves">
-        <i class="ev-m" style="height:${Math.round(x.m / maxB * 100)}%"></i><i class="ev-b" style="height:${Math.round(x.b / maxB * 100)}%"></i></button>`).join('')}</div>
+      <div class="gb-barras">${ult.map(x => `<button type="button" class="gb-barra pila" data-info="${esc(`${x.p.fecha ? fechaCorta(x.p.fecha) + ' · ' : ''}contra ${x.p.rival || 'tu rival'}: ${x.b} ${x.b === 1 ? 'error grave' : 'errores graves'}, ${x.m} ${x.m === 1 ? 'error' : 'errores'}, ${x.i} imprecisiones en ${x.j} jugadas tuyas (${tasaTxt(x.rb)} graves cada 10)${x.a.prec ? ` · ${Math.round(x.a.prec.yo)}% de precisión` : ''}`)}" aria-label="${x.b} errores graves">
+        <i class="ev-m" style="height:${Math.round(x.rm / maxB * 100)}%"></i><i class="ev-b" style="height:${Math.round(x.rb / maxB * 100)}%"></i></button>`).join('')}</div>
       <div class="gb-eje"><span>${ult[0].p.fecha ? fechaCorta(ult[0].p.fecha) : 'antes'}</span><span>la última</span></div>
       <p class="graf-ley"><span class="ev-ley ev-b">errores graves</span> <span class="ev-ley ev-m">errores</span></p>
       <p class="graf-info">Toca una partida para ver sus números.</p>
-      ${ahora !== null ? `<p class="nota">Media de errores graves en tus últimas ${Math.min(10, datos.length)}: <b>${String(ahora).replace('.', ',')}</b>${antes !== null ? ` (antes, ${String(antes).replace('.', ',')}). ${ahora < antes ? '<b class="ok">Van bajando.</b>' : ahora > antes ? 'Han subido un poco: mira tu punto débil.' : 'Igual que antes.'}` : ''}</p>` : ''}
+      ${ahora !== null ? `<p class="nota">Errores graves cada 10 jugadas tuyas, en tus últimas ${Math.min(10, datos.length)}: <b>${tasaTxt(ahora)}</b>${antes !== null ? ` (antes, ${tasaTxt(antes)}). ${tasaTxt(ahora) === tasaTxt(antes) ? 'Igual que antes.' : ahora < antes ? '<b class="ok">Van bajando.</b>' : 'Han subido un poco: mira tu punto débil.'}` : ''}${datos.length < POCOS_DATOS ? ' <i>Pocos datos aún: tómalo como orientación.</i>' : ''}</p>` : ''}
+      <p class="nota peq">Cada barra es una partida: su altura, los errores cada 10 jugadas tuyas (así una partida corta y una larga se comparan).</p>
     </div>
     ${totF ? `<h3 class="sec">Dónde fallas más</h3><div class="tipos-err">${[['apertura', 'Apertura', 'hasta la jugada 12'], ['medio', 'Medio juego', ''], ['final', 'Final', 'con pocas piezas']].map(([k, t, ay]) => `<div class="te-barra"><span class="te-nombre"><b>${t}</b><small>${fases[k]} ${fases[k] === 1 ? 'error' : 'errores'}${ay ? ' · ' + ay : ''}</small></span><span class="te-pista"><span style="width:${Math.round(fases[k] / totF * 100)}%"></span></span><b class="te-pct">${Math.round(fases[k] / totF * 100)}%</b></div>`).join('')}</div>` : ''}`
     : `<p class="nada peq">Aún no has traído el análisis de ninguna partida. En cada partida tuya, «Traer el análisis» de Lichess: verás aquí cómo bajan tus errores graves.</p>`}
@@ -4149,23 +4184,23 @@ function htmlPartidasProg() {
     ${htmlResumenPartidas()}`;
 }
 
-const mediaTxt = l => String(Math.round(l.reduce((a, b) => a + b, 0) / l.length * 10) / 10).replace('.', ',');
 // Cuando pierdes: ¿más errores graves que cuando ganas? (solo partidas con análisis de Lichess)
 function htmlCuandoPierdes() {
   const an = partidas().filter(p => analisisDe(p.id) && PA.miResultado(p));
-  const de = r => an.filter(p => PA.miResultado(p) === r).map(graves);
+  const de = r => an.filter(p => PA.miResultado(p) === r);
   const v = de('victoria'), t = de('tablas'), d = de('derrota');
   if (an.length < 3 || !d.length) return '';
-  const mv = v.length ? +mediaTxt(v).replace(',', '.') : null, md = +mediaTxt(d).replace(',', '.');
-  const lectura = d.length < 3 ? 'Aún son pocas derrotas analizadas para sacar conclusiones.'
-    : mv !== null && md >= mv * 1.5 + 0.5 ? 'En tus derrotas fallas bastante más: muchas se deciden por errores graves. Revisar esas jugadas y la táctica es lo que más rinde.'
+  const tv = tasaGraves(v), tt = tasaGraves(t), td = tasaGraves(d);
+  const mv = tv ? tv.t : null, md = td.t;
+  const lectura = d.length < 3 || an.length < POCOS_DATOS ? 'Aún son pocas partidas analizadas: tómalo como orientación, no como diagnóstico.'
+    : mv !== null && md >= mv * 1.5 + 0.2 ? 'En tus derrotas fallas bastante más: muchas se deciden por errores graves. Revisar esas jugadas y la táctica es lo que más rinde.'
     : 'Tus derrotas no tienen muchos más errores graves que tus victorias: mira también el plan y la apertura (las imprecisiones que se acumulan).';
-  return `<h3 class="sec">Cuando pierdes <small>errores graves de media</small></h3>
+  return `<h3 class="sec">Cuando pierdes <small>errores graves cada 10 jugadas tuyas</small></h3>
     <div class="tarjeta">
       <div class="err-cifras cp-res">
-        <div class="ev-b"><b>${mediaTxt(d)}</b><span>en ${d.length} ${d.length === 1 ? 'derrota' : 'derrotas'}</span></div>
-        ${t.length ? `<div><b>${mediaTxt(t)}</b><span>en ${t.length === 1 ? '1 partida en tablas' : t.length + ' tablas'}</span></div>` : ''}
-        ${v.length ? `<div class="ev-r"><b>${mediaTxt(v)}</b><span>en ${v.length} ${v.length === 1 ? 'victoria' : 'victorias'}</span></div>` : ''}
+        <div class="ev-b"><b>${tasaTxt(td.t)}</b><span>en ${d.length} ${d.length === 1 ? 'derrota' : 'derrotas'}</span></div>
+        ${tt ? `<div><b>${tasaTxt(tt.t)}</b><span>en ${t.length === 1 ? '1 partida en tablas' : t.length + ' tablas'}</span></div>` : ''}
+        ${tv ? `<div class="ev-r"><b>${tasaTxt(tv.t)}</b><span>en ${v.length} ${v.length === 1 ? 'victoria' : 'victorias'}</span></div>` : ''}
       </div>
       <p class="nota">${lectura}</p>
       <div class="fila-btn"><a class="btn peq" href="#/partidas?r=derrota&an=graves">Ver mis derrotas con errores graves</a></div>
@@ -4197,10 +4232,10 @@ function htmlPorApertura() {
   if (!filas.length) return '';
   return `<h3 class="sec">Tus líneas: cómo te va</h3>
     <div class="lista por-ap">${filas.map(g => {
-      const pts = g.ps.map(puntosDe).filter(x => x !== undefined), gr = g.ps.map(graves).filter(x => x !== null);
+      const pts = g.ps.map(puntosDe).filter(x => x !== undefined), tg = tasaGraves(g.ps);
       const pct = pts.length ? Math.round(pts.reduce((a, b) => a + b, 0) / pts.length * 100) : null;
       return `<div class="fila-c pa-fila"><span class="fila-txt"><b>${esc(g.titulo)}</b><small>${esc(g.sub)}</small>
-        <small class="pa-num"><b>${cuantasTxt(g.ps.length)}</b>${pct !== null ? ` · <b class="${pct >= 60 ? 'ok' : pct < 40 ? 'ko' : ''}">${pct} %</b> de los puntos` : ''}${gr.length ? ` · errores graves: ${mediaTxt(gr)} de media` : ''}</small>
+        <small class="pa-num"><b>${cuantasTxt(g.ps.length)}</b>${pct !== null ? ` · <b class="${pct >= 60 ? 'ok' : pct < 40 ? 'ko' : ''}">${pct} %</b> de los puntos` : ''}${tg ? ` · ${tasaTxt(tg.t)} errores graves cada 10 jugadas${tg.n < POCOS_DATOS ? ' (pocos datos)' : ''}` : ''}</small>
         <span class="pa-acc">${g.acc}<a class="btn peq" href="#/partidas?ap=a:${g.ap}">Ver partidas</a></span></span></div>`; }).join('')}</div>
     <p class="nota">«Ver partidas» abre tus partidas ya filtradas por esa apertura.</p>`;
 }
@@ -5112,6 +5147,15 @@ const POR_PAGINA = 30;
 const vistaBP = {};
 const puntosDe = p => ({ victoria: 1, tablas: 0.5, derrota: 0 })[PA.miResultado(p)];
 const graves = p => { const a = analisisDe(p.id); return a ? a.e.filter(x => x.t === 'b' && esMia(p, x.ply)).length : null; };
+// Errores graves «cada 10 jugadas tuyas»: así una partida de 20 jugadas y otra de 60 se comparan.
+// Para un grupo se suman errores y jugadas de todas (no se promedian tasas sueltas).
+const jugadasPropias = p => (leerRO(p.pgn)?.jugadas || []).filter((_, k) => esMia(p, k)).length;
+const POCOS_DATOS = 5;
+function tasaGraves(l) {
+  const a = l.filter(p => analisisDe(p.id)), j = a.reduce((s, p) => s + jugadasPropias(p), 0);
+  return a.length && j ? { t: a.reduce((s, p) => s + graves(p), 0) / j * 10, n: a.length } : null;
+}
+const tasaTxt = x => String(Math.round(x * 10) / 10).replace('.', ',');
 const erroresMios = p => { const a = analisisDe(p.id); return a ? a.e.filter(x => x.t !== 'i' && esMia(p, x.ply)).length : null; };
 const fuerzaRival = p => (p.elo_rival && p.elo_propio ? (p.elo_rival - p.elo_propio > 100 ? 'fuerte' : p.elo_propio - p.elo_rival > 100 ? 'debil' : 'igual') : null);
 const sinAcentos = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -5148,9 +5192,9 @@ function buscadorMias(lista) {
       ['elo', 'Rival más fuerte', (a, b) => (b.elo_rival || 0) - (a.elo_rival || 0)],
       ['errores', 'Más errores', (a, b) => (graves(b) ?? -1) - (graves(a) ?? -1) || (erroresMios(b) ?? -1) - (erroresMios(a) ?? -1)]],
     resumen: l => {
-      const pts = l.map(puntosDe).filter(x => x !== undefined), an = l.map(graves).filter(x => x !== null);
+      const pts = l.map(puntosDe).filter(x => x !== undefined);
       return [cuantasTxt(l.length), pts.length ? `${Math.round(pts.reduce((a, b) => a + b, 0) / pts.length * 100)} % de los puntos` : '',
-        an.length ? `${String(Math.round(an.reduce((a, b) => a + b, 0) / an.length * 10) / 10).replace('.', ',')} errores graves de media (${an.length} analizadas)` : ''].filter(Boolean).join(' · ');
+        tasaGraves(l) ? (x => `${tasaTxt(x.t)} errores graves cada 10 jugadas tuyas (${x.n} ${x.n === 1 ? 'analizada' : 'analizadas'}${x.n < POCOS_DATOS ? ', pocos datos' : ''})`)(tasaGraves(l)) : ''].filter(Boolean).join(' · ');
     },
     fila: filaPartida,
     // Sin filtros, como siempre: en revisión, sin empezar y revisadas
@@ -5316,11 +5360,15 @@ async function pedirPartidasL({ u, ritmos, desde = 0, until = null, max = 200, p
     return { juegos, crudos: juegos.length, oldest: null };
   } catch { return { error: 'No se ha podido hablar con Lichess. Prueba más tarde.' }; }
 }
+// El criterio único de «es de tu repertorio» (con transposiciones): ver PA.esDeMiRepertorio
+// (ej: la partida ya leída, o su PGN: las posiciones solo se calculan si hacen falta)
+const esDeMiRep = (sanes, color, ej) => PA.esDeMiRepertorio(sanes, color, aperturas(), leerRO, () => (typeof ej === 'string' ? leerPgn(ej) : ej)?.jugadas.map(j => j.fen));
 // ¿Cómo encaja una partida con tu repertorio? (para la lista de elegir y para filtrar)
 function encajeL(fila, sanes) {
   if (!fila.color || !sanes.length) return { sigue: false, txt: 'Fuera de tu repertorio', cls: 'fuera' };
-  if (!PA.sigueMisAperturas(sanes, fila.color, aperturas(), leerRO)) return { sigue: false, txt: 'Fuera de tu repertorio', cls: 'fuera' };
-  const ej = leerPgn(fila.pgn), rep = ej ? repDePartida(fila, ej) : null;
+  const ej = leerPgn(fila.pgn);
+  if (!esDeMiRep(sanes, fila.color, ej)) return { sigue: false, txt: 'Fuera de tu repertorio', cls: 'fuera' };
+  const rep = ej ? repDePartida(fila, ej) : null;
   const j = rep && ej.jugadas[rep.ply] ? etiquetaJ(ej, rep.ply) : '';
   if (rep?.estado === 'rival') return { sigue: true, txt: rep.ply < 6 ? `Respuesta sin preparar: ${j}` : `El rival se salió: ${j}`, cls: 'rival' };
   if (rep?.estado === 'yo') return { sigue: true, txt: `Te saliste: ${j}`, cls: 'yo' };
@@ -5341,7 +5389,7 @@ async function traerDeLichess_({ desde = null, ritmos = null, progreso = () => {
       r.revisadas++;
       hasta = Math.max(hasta, g.createdAt || 0);
       const fila = PA.filaDeLichess(g, u), sanes = (g.moves || '').split(' ').filter(Boolean);
-      if (!fila || !fila.color || !sanes.length || (cfg.aperturas && !PA.sigueMisAperturas(sanes, fila.color, aperturas(), leerRO))) { r.otras++; continue; }
+      if (!fila || !fila.color || !sanes.length || (cfg.aperturas && !esDeMiRep(sanes, fila.color, fila.pgn))) { r.otras++; continue; }
       const y = await guardarPartida(fila, { revivir: false });
       y.nueva ? r.nuevas++ : r.yaEstaban++;
     }
@@ -5726,7 +5774,7 @@ function vImportarPartidas(v, _id, q) {
     const filas = PA.separarPgn(texto).map(x => PA.filaDePgn(x, ajustes().lichess)).filter(f => leerPgn(f.pgn)?.jugadas.length);
     if (!filas.length) return alert('No he encontrado jugadas en lo que has pegado. Comprueba que sea un PGN (notación inglesa: Nf3, Bb5…).');
     // Aviso si no es de tus aperturas (si no sabemos tu color, no se puede saber: no avisa)
-    const fuera = filas.filter(f => f.color && !PA.sigueMisAperturas(leerPgn(f.pgn).jugadas.map(j => j.san), f.color, aperturas(), leerRO));
+    const fuera = filas.filter(f => { const ej = leerPgn(f.pgn); return f.color && !esDeMiRep(ej.jugadas.map(j => j.san), f.color, ej); });
     if (fuera.length && !confirm(filas.length === 1 ? `Esta partida no es de tu repertorio (${fuera[0].apertura || 'otra apertura'}). ¿La subes igualmente?`
       : `${fuera.length} de las ${filas.length} partidas no son de tu repertorio. ¿Las subes igualmente?`)) return;
     let ultima = null, nuevas = 0;
@@ -6596,7 +6644,18 @@ async function arrancar() {
   await D.leerUltimaSync();
   D.alCambiar(motivo => {
     pintarSync();
-    if (motivo === 'datos' && !editando && usuario) pintar(true);
+    // Datos nuevos de otro dispositivo: se repinta, salvo en mitad de un repaso o un ejercicio
+    // (lo nuevo se verá al pasar a otra pantalla)
+    if (motivo === 'datos' && !editando && usuario && !/^#\/repaso/.test(location.hash)) pintar(true);
+  });
+  // Un enlace a la pantalla en la que ya estás (p. ej. «Otra ronda rápida» al acabar una ronda
+  // rápida): la dirección no cambia y el navegador no haría nada. Se vuelve a pintar.
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#/"]');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || new URL(a.href).hash !== location.hash) return;
+    e.preventDefault();
+    if (conCambios() && !confirm('Tienes cambios sin guardar. ¿Salir sin guardar?')) return;
+    pintar();
   });
   window.addEventListener('hashchange', () => {
     if (conCambios() && !confirm('Tienes cambios sin guardar. ¿Salir sin guardar?')) {
@@ -6607,7 +6666,7 @@ async function arrancar() {
   });
   window.addEventListener('beforeunload', e => { if (conCambios()) { e.preventDefault(); e.returnValue = ''; } });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => usuario && aplicarAjustes());
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && usuario) D.sincronizar(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && usuario) D.sincronizar(); });   // respeta la cobertura débil y el modo sin conexión
   const guardado = JSON.parse(localStorage.getItem('mdp-usuario') || 'null');
   if (!guardado) return vEntrar();
   await iniciarSesion(guardado);

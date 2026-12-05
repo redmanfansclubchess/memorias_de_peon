@@ -4,13 +4,47 @@
 //  Supabase. Funciona sin conexión; al volver la cobertura, sincroniza.
 //  Regla: si dos dispositivos editan lo mismo, gana la edición más reciente.
 // =====================================================================
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
 
 const SUPABASE_URL = 'https://clndogohdtigsvsxguuq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_g3vpBbSnCs68v56UOQvHTQ_CH4n7ysM';
+// ---------------------------------------------------------------------
+//  COBERTURA: con señal débil, la app funciona como sin conexión.
+//  · Cada petición a Supabase tiene un tiempo máximo (no se queda colgada).
+//  · Antes de sincronizar se prueba la conexión: 3 intentos de 5 s como mucho.
+//    Si fallan los 3, «cobertura débil»: 10 minutos sin volver a intentarlo
+//    (sin gastar batería ni datos). El botón de sincronizar lo fuerza cuando quieras.
+//  · «Modo sin conexión» (manual, para el monte): ni un intento hasta que lo quites.
+// ---------------------------------------------------------------------
+const ESPERA_PRUEBA = 5000, ESPERA_DATOS = 25000, PAUSA_DEBIL = 10 * 60 * 1000;
+export const red = (() => { try { return { manual: false, debilHasta: 0, ...JSON.parse(localStorage.getItem('mdp-red') || '{}') }; } catch { return { manual: false, debilHasta: 0 }; } })();
+const guardarRed = () => { try { localStorage.setItem('mdp-red', JSON.stringify(red)); } catch { /* sin almacenamiento */ } };
+export const coberturaDebil = () => !red.manual && red.debilHasta > Date.now();
+export const hayRed = () => navigator.onLine && !red.manual && !coberturaDebil();
+export function ponerModoSinConexion(si) { red.manual = !!si; if (!si) red.debilHasta = 0; guardarRed(); avisar('sync'); }
+function conLimite(ms) {
+  return (url, op = {}) => {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+    if (op.signal) op.signal.addEventListener('abort', () => c.abort());
+    return fetch(url, { ...op, signal: c.signal }).finally(() => clearTimeout(t));
+  };
+}
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'mdp-sesion' },
+  global: { fetch: conLimite(ESPERA_DATOS) },
 });
+// ¿Responde Supabase? Una petición mínima, hasta 3 veces, 5 s cada una
+async function probarConexion() {
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await conLimite(ESPERA_PRUEBA)(`${SUPABASE_URL}/auth/v1/health`, { headers: { apikey: SUPABASE_KEY } });
+      if (r.status < 500) { red.debilHasta = 0; guardarRed(); return true; }
+    } catch { /* sin respuesta a tiempo */ }
+    if (i < 2) await new Promise(r => setTimeout(r, 1500));
+  }
+  red.debilHasta = Date.now() + PAUSA_DEBIL; guardarRed(); avisar('sync');
+  return false;
+}
 
 export const TABLAS = [
   'ajustes', 'bloques', 'clases', 'conceptos', 'enlaces_conceptos', 'ejemplos',
@@ -166,8 +200,14 @@ function tramosIguales(filas) {
   return tramos;
 }
 
-export async function sincronizar() {
-  if (estadoSync.enCurso || reiniciando || !navigator.onLine) return false;
+// forzar: lo pide el usuario (botón de sincronizar): se salta la pausa por cobertura débil
+export async function sincronizar({ forzar = false } = {}) {
+  if (estadoSync.enCurso || reiniciando || !navigator.onLine || red.manual) return false;
+  if (coberturaDebil() && !forzar) return false;
+  estadoSync.enCurso = estadoSync.probando = true; avisar('sync');
+  const vale = await probarConexion();
+  estadoSync.enCurso = estadoSync.probando = false; avisar('sync');
+  if (!vale) return false;
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { estadoSync.error = 'Entra de nuevo para sincronizar'; avisar('sync'); return false; }
   estadoSync.enCurso = true; estadoSync.error = null; estadoSync.detalle = null; avisar('sync');
@@ -232,6 +272,8 @@ export async function sincronizar() {
   } catch (e) {
     console.error(e);
     estadoSync.detalle = String(e.message || e);
+    // Si se cortó por tiempo (cobertura débil), no es un error: se reintenta en 10 minutos
+    if (/abort|Failed to fetch|NetworkError|Load failed/i.test(estadoSync.detalle)) { red.debilHasta = Date.now() + PAUSA_DEBIL; guardarRed(); estadoSync.error = null; return false; }
     estadoSync.error = navigator.onLine ? 'No se pudo sincronizar: ' + traducirError(estadoSync.detalle) : 'Sin conexión';
     return false;
   } finally {

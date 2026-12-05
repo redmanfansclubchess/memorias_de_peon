@@ -115,7 +115,7 @@ function prefijo(a, b) { let i = 0; while (i < a.length && i < b.length && a[i] 
 //  fens: posiciones de la partida tras cada jugada. Con ellas se reconocen las
 //  TRANSPOSICIONES: si por otro orden de jugadas se llega a una posición de tus
 //  líneas, la partida sigue comparándose con esa línea (no es «sin preparar»).
-const clavePos = f => (f || '').split(' ').slice(0, 3).join(' ');   // piezas, turno y enroques
+const clavePos = f => (f || '').split(' ').slice(0, 4).join(' ');   // piezas, turno, enroques y captura al paso
 export function enRepertorio(sanes, color, aperturas, leer, ver = s => s, fens = null) {
   if (!color) return { estado: 'sin-color', texto: 'Indica con qué color jugaste para compararla con tu repertorio.' };
   const mias = aperturas.filter(a => a.color === color).map(a => {
@@ -219,6 +219,18 @@ export function sigueMisAperturas(sanes, color, aperturas, leer, n = 3) {
     }
   }
   return mejor.vale;
+}
+
+// ¿Es de tu repertorio? Un solo criterio para toda la app (traer de Lichess, elegir, pegar):
+// por orden de jugadas (sigueMisAperturas) o, si no, por POSICIÓN, con el mismo reconocimiento
+// de transposiciones que la revisión de la partida (enRepertorio): si por otro orden llegas a
+// una posición de tus líneas, es de tu repertorio. fens: las posiciones tras cada jugada
+// (o una función que las da: solo se calculan si hacen falta).
+export function esDeMiRepertorio(sanes, color, aperturas, leer, fens = null) {
+  if (sigueMisAperturas(sanes, color, aperturas, leer)) return true;
+  const f = typeof fens === 'function' ? fens() : fens;
+  if (!f || !f.length) return false;
+  return !!enRepertorio(sanes, color, aperturas, leer, s => s, f).transpuso;
 }
 
 // ---------------------------------------------------------------------

@@ -4,8 +4,8 @@
 //  Un ejemplo se guarda en PGN estándar; las flechas y casillas usan
 //  el formato de Lichess dentro de los comentarios: [%cal Gf6d5] [%csl Rd4]
 // =====================================================================
-import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9/+esm';
-import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1/+esm';
+import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.2.1/+esm';
+import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
 import { conFuentes } from './fuentes.js';
 
 export const FEN_INICIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -208,8 +208,8 @@ function listaJugadas(ej, actual, marcas = null, errores = null) {
     else if (i === 0) html += `<span class="jnum">${num}…</span><span class="jhueco"></span>`;
     const preg = (marcas && marcas.pregunta === i) || (!marcas && i > 0 && RE_CRITICO.test(ej.jugadas[i - 1].comentario || '')) || (!marcas && i === 0 && RE_CRITICO.test(ej.comentario0 || ''));
     const previa = marcas?.previas && i < marcas.pregunta;
-    const ev = errores?.[i];
-    html += `<button class="jug${actual === i + 1 ? ' on' : ''}${preg ? ' preg' : ''}${previa ? ' previa' : ''}${ev ? ' ev-' + ev : ''}" data-ply="${i + 1}"${preg ? ` title="${marcas ? 'La pregunta del ejercicio' : 'Momento crítico'}"` : ev ? ` title="${NOMBRE_ERROR[ev]} (Lichess)"` : ''}>${preg ? '<i>?</i>' : ''}${verSan(j.san)}${ev ? `<sup>${SIGNO_ERROR[ev]}</sup>` : ''}</button>`;
+    const ev = errores?.[i], rival = ev?.[0] === 'r', grav = rival ? ev.slice(1) : ev;
+    html += `<button class="jug${actual === i + 1 ? ' on' : ''}${preg ? ' preg' : ''}${previa ? ' previa' : ''}${ev ? (rival ? ' ev-r' : ' ev-' + ev) : ''}" data-ply="${i + 1}"${preg ? ` title="${marcas ? 'La pregunta del ejercicio' : 'Momento crítico'}"` : ev ? ` title="${rival ? 'Error de tu rival: tu oportunidad' : NOMBRE_ERROR[grav]} (Lichess)"` : ''}>${preg ? '<i>?</i>' : ''}${verSan(j.san)}${ev ? `<sup>${SIGNO_ERROR[grav]}</sup>` : ''}</button>`;
     if (turno === 'b') num++;
     turno = turno === 'w' ? 'b' : 'w';
   });

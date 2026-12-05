@@ -1524,3 +1524,12 @@ main:has(.rep-tarjeta.con-columna) { padding-bottom: calc(var(--barra) + env(saf
 .cp-res { grid-template-columns: repeat(3, 1fr); }
 .err-cifras > .ev-r { border-top-color: var(--ev-r); }
 .traer-todas .check small { color: var(--suave); }
+
+/* ===== 6.1.1 · Botón de sincronizar: estado y «Modo sin conexión» ===== */
+.menu-sync { position: fixed; z-index: 60; width: min(320px, calc(100vw - 16px)); padding: 14px; border-radius: 14px;
+  background: var(--papel); border: 1px solid var(--linea); box-shadow: 0 12px 32px rgba(0, 0, 0, .18); }
+.menu-sync p { margin: 0 0 10px; font-size: 14px; line-height: 1.4; }
+.menu-sync .btn { width: 100%; justify-content: center; margin-bottom: 10px; }
+.menu-sync .check small { display: block; color: var(--suave); font-size: 12.5px; margin-top: 2px; }
+.sync.off.debil { color: var(--ev-m); }
+.sync.off.manual { color: var(--suave); }
