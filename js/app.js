@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '6.1.2 (Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
+export const VERSION = '6.2.0 (Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -326,7 +326,7 @@ const RUTAS = {
   repertorio: vRepertorio, apertura: vApertura, 'editar-apertura': vEditarApertura, linea: vLinea, 'editar-linea': vEditarLinea, 'imprimir-repertorio': vImprimirRepertorio, 'importar-lineas': vImportarLineas,
   partidas: vPartidas, modelos: vModelos, 'editar-modelo': vEditarModelo, 'importar-partidas': vImportarPartidas, partida: vPartida, 'editar-partida': vEditarPartida, 'comentar-partida': vComentarPartida, momento: vMomento, 'resumen-partidas': vResumenPartidas,
   clases: vClases, clase: vClase, notas: vNotas, glosario: vGlosario, rutina: vRutina, guia: vGuia, imprimir: vImprimir,
-  biblioteca: vBiblioteca, libros: vLibros, libro: vLibro, 'editar-libro': vEditarLibro, capitulo: vCapitulo, 'editar-indice': vEditarIndice,
+  biblioteca: vBiblioteca, cuaderno: vCuaderno, libros: vLibros, libro: vLibro, 'editar-libro': vEditarLibro, capitulo: vCapitulo, 'editar-indice': vEditarIndice,
   repaso: vRepaso, revisar: vRevisar, woodpecker: vWoodpecker, progreso: vProgreso, tecnicas: vTecnicas, preguntas: vPreguntas, pregunta: vPregunta,
 };
 
@@ -451,13 +451,35 @@ function saludo() {
   return h < 7 ? 'Buenas noches' : h < 14 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches';
 }
 
+// ---------------------------------------------------------------------
+//  REVISADA: lo marcas tú cuando has comprobado que el contenido está bien (jugadas,
+//  comentarios, todo entendido). Si después lo editas, sigue revisado y se actualiza la fecha.
+//  Se guarda en el propio elemento: revisada_en (fichas, ejemplos y momentos; SQL v17) y,
+//  en las líneas, dentro de la apertura.
+// ---------------------------------------------------------------------
+const insigniaRevisada = x => (x?.revisada_en ? `<span class="ins-rev" title="Revisada el ${fechaLarga(x.revisada_en)}">${ico('check', 'peq')} Revisada · ${fechaCorta(x.revisada_en)}</span>` : '');
+const botonRevisada = x => (x?.revisada_en
+  ? `<span class="barra-rev">${insigniaRevisada(x)}<button type="button" class="btn-lichess peq" data-rev="quitar" data-rid="${x.id}">Quitar</button></span>`
+  : `<button type="button" class="btn peq btn-rev" data-rev="marcar" data-rid="${x.id}">${ico('check', 'peq')} Marcar revisada</button>`);
+function montarRevisada(v, x, guardar, repintar) {
+  v.querySelectorAll(`[data-rev][data-rid="${x.id}"]`).forEach(b => b.addEventListener('click', async () => {
+    if (b.dataset.rev === 'quitar' && !confirm('¿Quitar la marca de revisada?')) return;
+    x.revisada_en = b.dataset.rev === 'marcar' ? R.hoyISO() : null;
+    await guardar(x);
+    aviso(x.revisada_en ? 'Marcada como revisada' : 'Ya no está marcada como revisada');
+    // se repinta solo el botón (la pantalla no salta arriba)
+    const caja = b.closest('.fila-rev');
+    if (caja) { caja.innerHTML = botonRevisada(x); montarRevisada(caja, x, guardar); } else repintar?.();
+  }));
+}
+
 function filaConcepto(c) {
   const b = bloqueRaiz(c.bloque_id);
   const esbozo = c.origen === 'mdp' && !ejemplosDe(c.id).length;
   return `<a class="fila-c${esbozo ? ' esbozo' : ''}" href="#/concepto/${c.id}" ${esbozo ? 'title="Ficha sugerida: añádele tu ejemplo para trabajarla"' : ''}>
       <span class="punto" style="--c:${b ? col(b.color) : 'var(--suave)'}"></span>
       <span class="fila-txt"><b>${esc(c.titulo)}</b>${c.principio ? `<small>${esc(c.principio)}</small>` : ''}</span>
-      ${ico('flecha', 'peq')}
+      ${insigniaRevisada(c)}${ico('flecha', 'peq')}
     </a>`;
 }
 
@@ -498,6 +520,7 @@ function vInicio(v) {
       </div>
       <nav class="atajos">
         <a href="#/biblioteca">${ico('libro')}<span>Biblioteca</span></a>
+        <a href="#/cuaderno">${ico('bandeja')}<span>Mi cuaderno</span></a>
         <a href="#/preguntas">${ico('guia')}<span>Preguntas${sinResponder ? ' (' + sinResponder + ')' : ''}</span></a>
         <a href="#/rutina">${ico('rutina')}<span>Rutina</span></a>
         <a href="#/glosario">${ico('glosario')}<span>Glosario</span></a>
@@ -719,6 +742,7 @@ function vConcepto(v, id) {
         ${c.origen === 'mdp' ? (biblioItem(c.original?.id)?.maestro ? '<span class="estado maestro">★ Principio del maestro</span>' : `<span class="estado mdp">${adaptada(c) ? 'Biblioteca MdP · adaptada' : 'Sugerida por MdP'}</span>`) : ''}
       </div>
       <h1 class="ficha-tit">${esc(c.titulo)}</h1>
+      <div class="fila-rev">${botonRevisada(c)}</div>
       ${termino && termino.en ? `<p class="ficha-en"><span class="g-en">${esc(termino.en)}</span> en inglés · <a href="#/glosario?q=${encodeURIComponent(termino.es)}">glosario</a></p>` : ''}
       ${c.principio ? `<blockquote class="principio">${esc(c.principio)}</blockquote>` : ''}
       ${c.explicacion ? `<div class="md">${enlazar(md(c.explicacion), mapa, norm(c.titulo))}</div>` : ''}
@@ -737,6 +761,7 @@ function vConcepto(v, id) {
             <button class="btn-ico peq" data-dup="${e.id}" aria-label="Duplicar ejemplo" title="Duplicar (para otra respuesta del rival)">${ico('copiar')}</button>
             <a href="#/ejemplo/${e.id}" class="btn-ico peq" aria-label="Editar ejemplo">${ico('editar')}</a></div>
           <div class="visor" data-ej="${e.id}"></div>
+          <div class="fila-rev">${botonRevisada(e)}</div>
           ${clasesDe(e).length || partidaDeEjemplo(e.id) ? `<div class="ej-enlaces">${etiquetasClase(e)}${enlacePartidaEj(e.id)}</div>` : ''}
         </div>`).join('')}
       <a class="btn anadir-ej" href="#/ejemplo/nuevo?concepto=${id}">${ico('mas')} Añadir ejemplo en el tablero</a>
@@ -752,6 +777,8 @@ function vConcepto(v, id) {
     ${libros.length ? `<h3 class="sec">Fuentes</h3><div class="chips">${chipsLibros(libros)}</div>` : ''}`;
   v.querySelectorAll('.enl').forEach(bt => bt.addEventListener('click', () => abrirTermino(bt.dataset.k, mapa)));
   // Duplicar: copia el ejemplo y abre la copia, para cambiar la respuesta del rival
+  montarRevisada(v, c, x => D.guardar('conceptos', x), () => vConcepto(v, id));
+  for (const e of ejemplos) montarRevisada(v, e, x => D.guardar('ejemplos', x), () => vConcepto(v, id));
   v.querySelectorAll('[data-dup]').forEach(bt => bt.addEventListener('click', async () => {
     const o = D.obtener('ejemplos', bt.dataset.dup);
     if (!o) return;
@@ -929,6 +956,7 @@ function vEditarConcepto(v, id, q) {
       practica_lichess: f.practica.value || null,
       clase_id: f.clase.value || null,
     });
+    if (c.revisada_en) c.revisada_en = R.hoyISO();   // revisada: sigue revisada, con la fecha al día
     const guardado = await D.guardar('conceptos', c);
     if (nota) { nota.procesada = true; await D.guardar('notas_rapidas', nota); }
     if (pregunta && pregunta.pgn && !ejemplosDe(guardado.id).length)
@@ -1243,6 +1271,7 @@ function vEjemplo(v, id, q) {
       orientacion,
     });
     if (nuevo) fila.orden = ejemplosDe(concepto.id).length;
+    if (fila.revisada_en) fila.revisada_en = R.hoyISO();
     await D.guardar('ejemplos', fila);
     editando = false;
     aviso('Ejemplo guardado');
@@ -2853,6 +2882,88 @@ async function anadirDeBiblioteca(it) {
   if (borrada && borrada.borrado_en) { borrada.borrado_en = null; borrada.bloque_id = t.id; await D.guardar('conceptos', borrada); }
   await sembrarBiblioteca();
   return fichaDeBiblio(it);
+}
+
+// ---------------------------------------------------------------------
+//  MI CUADERNO: el índice de todo lo que has metido en la app, con su estado.
+//  Revisada (la marcas tú) · Sin revisar · Nuevo (añadido en los últimos 7 días) ·
+//  Practicada N veces (tus repasos, repeticiones y Woodpecker).
+//  En las partidas, «revisada» es tu guía de revisión, y aparte, si tienen el análisis de Lichess.
+// ---------------------------------------------------------------------
+const FILTROS_CU = [['todo', 'Todo'], ['sin', 'Sin revisar'], ['rev', 'Revisado'], ['nuevo', 'Nuevo']];
+function vCuaderno(v, _id, q) {
+  prepararTarjetas();
+  const f = FILTROS_CU.some(([k]) => k === q.get('f')) ? q.get('f') : 'todo';
+  const hace7 = Date.now() - 7 * 864e5;
+  const esNuevo = x => !!x?.creado_en && Date.parse(x.creado_en) > hace7;
+  const tPor = new Map(tarjetas().filter(t => !t.borrado_en).map(t => [t.tipo + ':' + t.ref_id, t]));
+  const veces = (tipo, id) => { const t = tPor.get(tipo + ':' + id); return t ? estudioDe(t.id).total : 0; };
+  const pasa = x => f === 'todo' || (f === 'sin' ? !x.revisada_en : f === 'rev' ? !!x.revisada_en : esNuevo(x));
+  const chips = (x, n) => `<span class="cu-chips">${insigniaRevisada(x) || '<span class="ins-sin">Sin revisar</span>'}${esNuevo(x) ? '<span class="ins-nuevo">Nuevo</span>' : ''}${n ? `<span class="ins-prac">Practicada ${n}</span>` : ''}</span>`;
+  const fila = (href, titulo, sub, x, n, cls = '') => `<a class="fila-c cu-fila${cls}" href="${href}"><span class="fila-txt"><b>${esc(titulo)}</b><span class="cu-meta">${sub ? `<small>${esc(sub)}</small>` : ''}${chips(x, n)}</span></span>${ico('flecha', 'peq')}</a>`;
+  // --- Conceptos: bloque → ficha → sus ejemplos
+  const fichas = fichasDeTrabajo(), ejs = D.lista('ejemplos').filter(e => !e.borrado_en && fichas.some(c => c.id === e.concepto_id));
+  const ejerc = ejs.filter(e => e.es_ejercicio), lectura = ejs.filter(e => !e.es_ejercicio);
+  const grupos = [...bloquesActivos().map(b => [b, fichas.filter(c => bloqueRaiz(c.bloque_id)?.id === b.id)]), [{ nombre: 'Bandeja' }, fichas.filter(c => !bloqueRaiz(c.bloque_id))]].filter(([, l]) => l.length);
+  const htmlConceptos = grupos.map(([b, l]) => {
+    const filas = l.map(c => {
+      const sus = ejemplosDe(c.id).filter(e => !e.borrado_en && pasa(e));
+      const ver = pasa(c) || sus.length;
+      return ver ? fila(`#/concepto/${c.id}`, c.titulo, `${ejemplosDe(c.id).length} ${ejemplosDe(c.id).length === 1 ? 'ejemplo' : 'ejemplos'}`, c, veces('concepto', c.id))
+        + sus.map(e => fila(`#/concepto/${c.id}`, e.titulo || 'Ejemplo', e.es_ejercicio ? 'Ejercicio' : 'Para leer', e, veces('ejemplo', e.id), ' cu-sub')).join('') : '';
+    }).join('');
+    return filas ? `<details class="cu-grupo"${f !== 'todo' ? ' open' : ''}><summary><b>${esc(b.nombre)}</b><small>${l.length} ${l.length === 1 ? 'ficha' : 'fichas'} · ${l.filter(c => c.revisada_en).length} revisadas</small></summary><div class="lista">${filas}</div></details>` : '';
+  }).join('');
+  // --- Repertorio: apertura → líneas
+  const aps = aperturas(), lineas = aps.flatMap(a => (a.lineas || []).map(l => [a, l]));
+  const htmlRep = aps.map(a => {
+    const ls = (a.lineas || []).filter(pasa).sort((x, y) => (x.tipo === 'principal' ? -1 : 0) - (y.tipo === 'principal' ? -1 : 0));
+    if (!ls.length) return '';
+    return `<details class="cu-grupo"${f !== 'todo' ? ' open' : ''}><summary><b>${a.color === 'black' ? '♚' : '♔'} ${esc(a.nombre)}</b><small>${(a.lineas || []).length} líneas · ${(a.lineas || []).filter(l => l.revisada_en).length} revisadas${a.revisada ? ' · revisada con tu maestro' : ''}</small></summary>
+      <div class="lista">${ls.map(l => fila(`#/linea/${a.id}?l=${l.id}`, l.nombre || tipoLinea(a, l), tipoLinea(a, l), l, veces('linea', l.id))).join('')}</div></details>`;
+  }).join('');
+  // --- Partidas: tuyas (análisis + tu revisión) y sus momentos; modelo; clases
+  const mias = partidas(), mods = modelos();
+  const revisadaP = p => !revisionDe(p, true).siguiente;
+  const momentos = D.lista('momentos').filter(m => !m.borrado_en && D.obtener('partidas', m.partida_id) && !D.obtener('partidas', m.partida_id).borrado_en);
+  const momMias = momentos.filter(m => !esModelo(D.obtener('partidas', m.partida_id))).filter(pasa);
+  const conAn = mias.filter(p => analisisDe(p.id)).length, revP = mias.filter(revisadaP).length;
+  const clases = D.lista('clases').filter(k => !k.borrado_en).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  const revisables = [...fichas, ...ejs, ...lineas.map(([, l]) => l), ...momentos];
+  const nRev = revisables.filter(x => x.revisada_en).length;
+  v.innerHTML = `
+    <div class="cab-vista"><a href="#/inicio" class="btn-ico" aria-label="Volver">${ico('atras')}</a><h1>Mi cuaderno</h1></div>
+    <p class="intro">Todo lo que has metido en la app, con su estado. «Revisada» la marcas tú cuando compruebas que algo está bien; «Practicada» la apunta la app cada vez que lo entrenas.</p>
+    <div class="cu-cifras">
+      <a href="#/conceptos"><b>${fichas.length}</b><span>fichas</span></a>
+      <div><b>${ejerc.length}</b><span>ejercicios</span></div>
+      <div><b>${lectura.length}</b><span>ejemplos para leer</span></div>
+      <a href="#/repertorio"><b>${lineas.filter(([, l]) => l.tipo === 'principal').length}</b><span>líneas principales</span></a>
+      <a href="#/repertorio"><b>${lineas.filter(([, l]) => l.tipo !== 'principal').length}</b><span>respuestas y trampas</span></a>
+      <a href="#/partidas"><b>${mias.length}</b><span>partidas tuyas</span></a>
+      <div><b>${momentos.length}</b><span>momentos y ejercicios de partidas</span></div>
+      <a href="#/modelos"><b>${mods.length}</b><span>partidas modelo</span></a>
+      <a href="#/clases"><b>${clases.length}</b><span>clases</span></a>
+    </div>
+    <div class="tarjeta cu-rev"><div class="cu-rev-txt"><b>${nRev}</b> de ${revisables.length} revisados <small>(fichas, ejemplos, líneas y momentos)</small></div>
+      <div class="barra-dom"><span class="dom" style="width:${revisables.length ? Math.round(nRev / revisables.length * 100) : 0}%"></span></div></div>
+    <nav class="segmento cu-filtros">${FILTROS_CU.map(([k, t]) => `<a href="#/cuaderno${k === 'todo' ? '' : '?f=' + k}" class="${k === f ? 'on' : ''}">${t}</a>`).join('')}</nav>
+    <h2 class="sec-grande">Conceptos</h2>
+    ${htmlConceptos || '<p class="nada peq">Nada con este filtro.</p>'}
+    <h2 class="sec-grande">Repertorio</h2>
+    ${htmlRep || '<p class="nada peq">Nada con este filtro.</p>'}
+    <h2 class="sec-grande">Tus partidas</h2>
+    <p class="nota">${cuantasTxt(mias.length)} · ${conAn} con análisis de Lichess · ${revP} ${revP === 1 ? 'revisada' : 'revisadas'} con tu guía (los 8 pasos)</p>
+    ${f === 'todo' || f === 'nuevo' ? (l => l.length ? `<details class="cu-grupo"${f !== 'todo' ? ' open' : ''}><summary><b>Las partidas</b><small>${l.length}${f === 'nuevo' ? ' nuevas' : ''}</small></summary>
+      <div class="lista">${l.slice(0, 60).map(p => `<a class="fila-c cu-fila" href="#/partida/${p.id}"><span class="fila-txt"><b>vs ${esc(p.rival || 'rival')}</b><small>${esc([p.fecha && fechaCorta(p.fecha), p.ritmo, p.apertura].filter(Boolean).join(' · '))}</small>
+        <span class="cu-chips">${analisisDe(p.id) ? '<span class="ins-an-cu">Con análisis</span>' : '<span class="ins-sin">Sin análisis</span>'}${revisadaP(p) ? '<span class="ins-rev">✓ Revisada</span>' : `<span class="ins-sin">Revisión ${revisionDe(p, true).pct || 0} %</span>`}${esNuevo(p) ? '<span class="ins-nuevo">Nueva</span>' : ''}</span></span>${ico('flecha', 'peq')}</a>`).join('')}</div>
+      ${l.length > 60 ? `<a class="btn peq" href="#/partidas">Ver las ${l.length} en Partidas</a>` : ''}</details>` : '')(f === 'nuevo' ? mias.filter(esNuevo) : mias) : ''}
+    ${momMias.length ? `<details class="cu-grupo"${f !== 'todo' ? ' open' : ''}><summary><b>Momentos y ejercicios de tus partidas</b><small>${momMias.length}</small></summary>
+      <div class="lista">${momMias.map(m => { const p = D.obtener('partidas', m.partida_id), ej = leerRO(p.pgn); return fila(`#/momento/${m.id}`, `${TIPO_MOMENTO[m.tipo] || 'Momento'} · ${ej && m.ply < ej.jugadas.length ? etiquetaJ(ej, m.ply) : 'posición'}`, `vs ${p.rival || 'rival'}${m.es_ejercicio ? ' · ejercicio' : ''}`, m, veces('momento', m.id)); }).join('')}</div></details>` : ''}
+    <h2 class="sec-grande">Partidas modelo</h2>
+    ${mods.length ? `<details class="cu-grupo"${f !== 'todo' ? ' open' : ''}><summary><b>Partidas modelo</b><small>${mods.length}</small></summary><div class="lista">${mods.filter(p => f !== 'nuevo' || esNuevo(p)).map(filaModelo).join('')}</div></details>` : '<p class="nada peq">Aún no tienes partidas modelo.</p>'}
+    <h2 class="sec-grande">Clases</h2>
+    ${clases.length ? `<div class="lista">${clases.filter(k => f !== 'nuevo' || esNuevo(k)).map(k => `<a class="fila-c" href="#/clase/${k.id}"><span class="fila-txt"><b>${esc(k.titulo || 'Clase')}</b><small>${fechaLarga(k.fecha)} · ${ejemplosDeClase(k.id).length} ejemplos · ${partidasDeClase(k.id).length} partidas</small></span>${ico('flecha', 'peq')}</a>`).join('')}</div>` : '<p class="nada peq">Aún no tienes clases.</p>'}`;
 }
 
 function vBiblioteca(v, id, q) {
@@ -4672,7 +4783,7 @@ function vApertura(v, id) {
     return `<a class="fila-c" href="#/linea/${a.id}?l=${l.id}">${estadoLinea(l)}
       <span class="fila-txt"><b>${esc(l.nombre || tipoLinea(a, l))}</b>
       <small>${sep >= 0 ? `Se separa en ${esc(RP.etiquetaPly(l.ej, sep, verSan))} · ` : ''}hasta la jugada ${Math.ceil(n / 2) || 0}${faltan > 0 ? ` · para entrenarla, ${faltan} ${faltan === 1 ? 'jugada tuya más' : 'jugadas tuyas más'}` : ''}${l.nota ? ' · ' + esc(l.nota.slice(0, 60)) : ''}</small></span>
-      ${ico('flecha', 'peq')}</a>`;
+      ${insigniaRevisada((a.lineas || []).find(x => x.id === l.id) || l)}${ico('flecha', 'peq')}</a>`;
   };
   const entrenables = (a.lineas || []).filter(l => lineaEntrenable(a, leerRO(l.pgn), l));
   const hoyToca = R.pendientes(tarjetasDeApertura(a)).length;
@@ -5874,7 +5985,7 @@ function vPartida(v, id, q) {
   }[paso.clave] || null);
   const filaMomento = m => `<a class="fila-c" href="#/momento/${m.id}"><span class="tipo-m ${m.tipo}">${TIPO_MOMENTO[m.tipo]}</span>
     <span class="fila-txt"><b>${m.ply < ej.jugadas.length ? esc(etiquetaJ(ej, m.ply)) : 'Posición final'}</b>
-    <small>${[m.tipo === 'error' && PA.TIPOS_ERROR[m.tipo_error]?.nombre, m.comentario, m.es_ejercicio ? 'ejercicio de repaso' : '', m.concepto_id && D.obtener('conceptos', m.concepto_id)?.titulo].filter(Boolean).map(esc).join(' · ')}</small></span>${ico('flecha', 'peq')}</a>`;
+    <small>${[m.tipo === 'error' && PA.TIPOS_ERROR[m.tipo_error]?.nombre, m.comentario, m.es_ejercicio ? 'ejercicio de repaso' : '', m.concepto_id && D.obtener('conceptos', m.concepto_id)?.titulo].filter(Boolean).map(esc).join(' · ')}</small></span>${insigniaRevisada(m)}${ico('flecha', 'peq')}</a>`;
   v.innerHTML = `
     <div class="cab-vista">
       <a href="#/partidas" class="btn-ico" aria-label="Volver">${ico('atras')}</a>
@@ -6186,6 +6297,7 @@ function vMomento(v, id, q) {
       <div class="ej-tit"><h1>${nuevo ? 'Nuevo momento' : 'Momento clave'}</h1><small>${modelo ? esc(tituloModelo(p)) : 'vs ' + esc(p.rival || 'rival')}${jugada ? ' · ' + esc(etiquetaJ(ej, m.ply)) : ''}</small></div>
       <button class="btn primario peq" id="guardar">Guardar</button>
     </div>
+    ${nuevo ? '' : `<div class="fila-rev">${botonRevisada(m)}</div>`}
     <div class="segmento" id="tipo">${Object.entries(TIPO_MOMENTO).map(([k, t]) => `<button data-t="${k}" class="${m.tipo === k ? 'on ' + k : ''}">${t}</button>`).join('')}</div>
     ${jugada ? `<p class="nota">En la partida se jugó <b>${esc(etiquetaJ(ej, m.ply))}</b>${modelo ? '. Abajo, la posición de antes y la jugada del maestro como solución (cámbiala si el libro da otra).' : (jugueYo ? ' (tu jugada)' : ' (jugada del rival)') + '. Abajo, la posición de antes.'}</p>` : ''}
     <div id="editor" class="editor"></div>
@@ -6229,6 +6341,7 @@ function vMomento(v, id, q) {
     v.querySelector('#te').hidden = m.tipo !== 'error';
   });
   v.querySelectorAll('#m-com, #m-concepto, #m-ejercicio').forEach(x => x.addEventListener('input', () => { cambios = true; }));
+  if (!nuevo) montarRevisada(v, m, x => D.guardar('momentos', x));
   protegerSalida(v, () => cambios);
   v.querySelector('#guardar').addEventListener('click', async () => {
     const err = ed.confirmar(); if (err) return alert(err);
@@ -6237,6 +6350,7 @@ function vMomento(v, id, q) {
     Object.assign(m, { comentario: v.querySelector('#m-com').value.trim() || null, concepto_id: v.querySelector('#m-concepto').value || null,
       tipo_error: m.tipo === 'error' ? tipoError : null,
       es_ejercicio: comoEj, pgn: pos.jugadas.length || pos.comentario0 ? aPgn(pos) : null });
+    if (m.revisada_en) m.revisada_en = R.hoyISO();
     await D.guardar('momentos', m);
     editando = false;
     aviso(comoEj ? 'Momento guardado: ya está en tu repaso' : 'Momento guardado');
@@ -6453,6 +6567,7 @@ function vLinea(v, apId, q) {
       <div class="ej-tit"><h1>${esc(l.nombre || tipoLinea(a, l))}</h1><small>${esc(a.nombre)} · ${tipoLinea(a, l)}</small></div>
       <a href="#/editar-linea/${a.id}?l=${l.id}" class="btn peq">${ico('editar', 'peq')} Editar</a>
     </div>
+    <div class="fila-rev">${botonRevisada(l)}</div>
     ${sep >= 0 ? `<p class="nota">Se separa de tu línea principal en <b>${esc(RP.etiquetaPly(ej, sep, verSan))}</b>.</p>` : ''}
     ${tarjetaLn ? `<div class="fila-btn entrenar-linea">
       <a class="btn primario" href="#/repaso?linea=${tarjetaLn.id}&desde=linea">${ico('entrenar', 'peq')} Entrenar esta línea</a>
@@ -6479,6 +6594,7 @@ function vLinea(v, apId, q) {
   } });
   limpiezas.push(vis.cerrar);
   v.querySelector('#crear-ej').addEventListener('click', () => crearEjemploDesde(ej, vis.ply(), a.color));
+  montarRevisada(v, l, () => D.guardar('repertorio', a), () => vLinea(v, apId, q));
 }
 
 // Editor de una línea (o de las jugadas que definen la apertura, con ?tronco=1)
@@ -6489,7 +6605,7 @@ function vEditarLinea(v, apId, q) {
   a.lineas = a.lineas || [];
   const esTronco = q.get('tronco') === '1';
   const nueva = !esTronco && (q.get('l') || 'nueva') === 'nueva';
-  const l = esTronco ? null : nueva ? { id: D.nuevoId(), tipo: ['principal', 'secundaria', 'trampa'].includes(q.get('tipo')) ? q.get('tipo') : 'secundaria', nombre: '', nota: '', pgn: '' } : a.lineas.find(x => x.id === q.get('l'));
+  const l = esTronco ? null : nueva ? { id: D.nuevoId(), creado_en: new Date().toISOString(), tipo: ['principal', 'secundaria', 'trampa'].includes(q.get('tipo')) ? q.get('tipo') : 'secundaria', nombre: '', nota: '', pgn: '' } : a.lineas.find(x => x.id === q.get('l'));
   if (!esTronco && !l) return ir('#/apertura/' + apId);
   if (nueva && l.tipo === 'principal' && a.lineas.some(x => x.tipo === 'principal')) l.tipo = 'secundaria';
   // Una línea nueva empieza con las jugadas que definen tu apertura, o con las
@@ -6594,6 +6710,7 @@ function vEditarLinea(v, apId, q) {
       l.nota = v.querySelector('#l-nota').value.trim() || null;
       l.tipo = v.querySelector('#l-tipo').value;
       l.pgn = aPgn(ej);
+      if (l.revisada_en) l.revisada_en = R.hoyISO();
       if (base && ej.jugadas.length <= corte) return alert('Juega en el tablero tu jugada nueva: la línea aún es igual que la otra.');
       const tronco = leerPgn(a.tronco);
       if (tronco && tronco.jugadas.length && !RP.empiezaCon(ej, tronco)

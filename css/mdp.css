@@ -1533,3 +1533,48 @@ main:has(.rep-tarjeta.con-columna) { padding-bottom: calc(var(--barra) + env(saf
 .menu-sync .check small { display: block; color: var(--suave); font-size: 12.5px; margin-top: 2px; }
 .sync.off.debil { color: var(--ev-m); }
 .sync.off.manual { color: var(--suave); }
+
+/* =====================================================================
+   6.2.0 · Revisada, Mi cuaderno, números de jugada
+   ===================================================================== */
+/* Números de jugada: el estilo de siempre, un punto más grandes */
+.lista-jug .jnum { font-size: 1.07em; }
+/* «Revisada»: etiqueta verde bien visible, también en las listas */
+.ins-rev { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 2px 8px 2px 6px; border-radius: 999px;
+  font-family: var(--sans); font-style: normal; font-size: 12px; font-weight: 700; line-height: 1.5; white-space: nowrap;
+  color: #fff; background: var(--bien); }
+.ins-rev .ico { width: 13px; height: 13px; fill: currentColor; }
+.fila-c > .ins-rev { margin-left: 8px; }
+.fila-rev { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
+.barra-rev { display: inline-flex; align-items: center; gap: 8px; }
+.barra-rev .ins-rev { font-size: 13px; padding: 4px 10px 4px 8px; }
+.barra-rev .btn-lichess { width: auto; margin: 0; padding: 4px 10px; font-size: 12.5px; }
+.btn-rev { border-color: var(--bien); color: var(--bien); }
+.btn-rev .ico { fill: currentColor; }
+.tarjeta.ejemplo .fila-rev { margin: 8px 0 0; }
+/* Mi cuaderno */
+.cu-cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 12px; }
+@media (min-width: 700px) { .cu-cifras { grid-template-columns: repeat(5, 1fr); } }
+.cu-cifras > * { display: block; text-align: center; padding: 10px 4px 8px; border-radius: 12px; background: var(--papel); border: 1px solid var(--linea); color: inherit; text-decoration: none; }
+.cu-cifras b { display: block; font-family: var(--serif); font-size: 26px; line-height: 1.1; }
+.cu-cifras span { font-size: 11.5px; color: var(--suave); line-height: 1.2; display: block; }
+.cu-rev { padding: 12px 14px; margin-bottom: 12px; }
+.cu-rev-txt { margin-bottom: 8px; font-size: 14px; } .cu-rev-txt b { font-size: 18px; } .cu-rev-txt small { color: var(--suave); }
+.cu-filtros { margin-bottom: 6px; }
+.cu-grupo { margin: 0 0 8px; border: 1px solid var(--linea); border-radius: 14px; background: var(--papel); overflow: hidden; }
+.cu-grupo > summary { cursor: pointer; padding: 12px 14px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.cu-grupo > summary small { color: var(--suave); font-size: 12.5px; }
+.cu-grupo > .lista { margin: 0; border-radius: 0; box-shadow: none; border-top: 1px solid var(--linea); }
+.cu-fila .fila-txt { gap: 3px; }
+.cu-sub { padding-left: 34px !important; }
+.cu-sub .fila-txt b { font-weight: 500; font-size: 14.5px; }
+.cu-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; font-style: normal; }
+.ins-sin, .ins-nuevo, .ins-prac, .ins-an-cu { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; font-family: var(--sans); font-size: 11.5px; font-weight: 600; white-space: nowrap; line-height: 1.6; }
+.ins-sin { color: var(--suave); border: 1px dashed var(--linea); }
+.ins-nuevo { color: #fff; background: var(--acento); }
+.ins-prac { color: var(--texto); background: color-mix(in srgb, var(--linea) 70%, transparent); }
+.ins-an-cu { color: var(--texto); background: color-mix(in srgb, var(--ev-r) 18%, transparent); }
+.cu-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.cu-meta .cu-chips { margin: 0; }
+.cu-fila { padding-top: 10px !important; padding-bottom: 10px !important; }
+.cu-sub { padding-top: 7px !important; padding-bottom: 7px !important; }

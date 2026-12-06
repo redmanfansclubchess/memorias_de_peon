@@ -57,7 +57,7 @@ const OPCIONALES = new Set(['libros']);
 // Si a Supabase le falta una columna nueva, se dice qué SQL ejecutar (no un error técnico)
 const errorClaro = (t, e) => {
   const col = /Could not find the '([^']+)' column/i.exec(e.message || '');
-  return new Error(col ? `A Supabase le falta la columna «${col[1]}» en «${t}». Ejecuta el SQL de actualización v16 (MdP 6.0.0) y vuelve a sincronizar.` : `${t}: ${e.message}`);
+  return new Error(col ? `A Supabase le falta la columna «${col[1]}» en «${t}». Ejecuta en Supabase el SQL de actualización más reciente que te di (o la instalación completa) y vuelve a sincronizar.` : `${t}: ${e.message}`);
 };
 const faltaTabla = m => /does not exist|PGRST20[45]|Could not find the table|schema cache/i.test(m || '');
 const clave = t => (t === 'ajustes' ? 'user_id' : 'id');
@@ -124,9 +124,12 @@ export const nuevoId = () => (crypto.randomUUID ? crypto.randomUUID()
 let usuarioId = null;
 export const ponerUsuario = id => { usuarioId = id; };
 
+// Cuándo se añadió algo a tu cuaderno (para «Nuevo» en Mi cuaderno; SQL v17)
+const CON_CREADO = new Set(['conceptos', 'ejemplos', 'momentos', 'partidas', 'repertorio', 'clases']);
 export async function guardar(t, fila) {
   const k = clave(t);
   if (!fila[k]) fila[k] = t === 'ajustes' ? usuarioId : nuevoId();
+  if (CON_CREADO.has(t) && !fila.creado_en && !mem[t].has(fila[k])) fila.creado_en = new Date().toISOString();
   if (usuarioId) fila.user_id = usuarioId;
   fila.editado_en = new Date().toISOString();
   fila._pendiente = 1;
