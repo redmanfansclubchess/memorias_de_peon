@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, escapar as esc } from './tablero.js';
 
-export const VERSION = '6.2.0 (Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
+export const VERSION = '6.3.0 (Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -365,7 +365,7 @@ function pintar(conservarScroll) {
   document.querySelectorAll('.barra a').forEach(a => {
     const r = a.dataset.r;
     a.classList.toggle('on', r === nombre || (r === 'conceptos' && ['bloque', 'concepto', 'editar', 'ejemplo', 'catalogo', 'imprimir', 'biblioteca'].includes(nombre))
-      || (r === 'repertorio' && ['apertura', 'editar-apertura', 'linea', 'editar-linea', 'imprimir-repertorio', 'importar-lineas'].includes(nombre)) || (r === 'partidas' && ['modelos', 'editar-modelo', 'importar-partidas', 'partida', 'editar-partida', 'comentar-partida', 'momento', 'resumen-partidas'].includes(nombre)) || (r === 'clases' && ['clase', 'preguntas', 'pregunta'].includes(nombre)) || (r === 'entrenar' && ['repaso', 'progreso', 'tecnicas', 'woodpecker'].includes(nombre)) || (r === 'inicio' && ['notas', 'glosario', 'rutina', 'guia', 'libros', 'libro', 'editar-libro', 'capitulo', 'editar-indice'].includes(nombre)));
+      || (r === 'repertorio' && ['apertura', 'editar-apertura', 'linea', 'editar-linea', 'imprimir-repertorio', 'importar-lineas'].includes(nombre)) || (r === 'partidas' && ['modelos', 'editar-modelo', 'importar-partidas', 'partida', 'editar-partida', 'comentar-partida', 'momento', 'resumen-partidas'].includes(nombre)) || (r === 'clases' && ['clase', 'preguntas', 'pregunta'].includes(nombre)) || (r === 'entrenar' && ['repaso', 'progreso', 'tecnicas', 'woodpecker', 'revisar'].includes(nombre)) || (r === 'inicio' && ['notas', 'glosario', 'rutina', 'guia', 'libros', 'libro', 'editar-libro', 'capitulo', 'editar-indice'].includes(nombre)));
   });
   vigilarPgn(vista);
   (RUTAS[nombre] || vInicio)(vista, id, new URLSearchParams(q || ''));
@@ -691,8 +691,7 @@ const urlPractica = k => /^https?:/.test(k) ? k : `https://lichess.org/training/
 const ESTADO_FICHA = { nuevo: 'Sin empezar', repasar: 'En proceso', fallo: 'Fallo', domino: 'Asimilada' };
 function miEstadoFicha(c) {
   const tf = tarjetasDeFicha(c), ids = new Set(tf.map(t => t.id));
-  const dom = R.dominio(tf, historialPorTarjeta()), estado = dom.estado;
-  if (c.estado !== estado) { c.estado = estado; D.guardar('conceptos', c); }   // al día con tus repasos
+  const dom = R.dominio(tf, historialPorTarjeta()), estado = dom.estado;   // se calcula al verla: mirar no guarda nada
   const regs = D.lista('registro_repaso').filter(r => ids.has(r.tarjeta_id)).sort((x, y) => String(x.fecha).localeCompare(String(y.fecha)));
   const ejercicios = tf.filter(t => t.tipo !== 'concepto').length;
   const bien = regs.filter(r => r.resultado === 'bien').length;
@@ -1498,7 +1497,7 @@ function vRevisar(v) {
   const lista = (ajustes().revisar || []).map(aRevisar).filter(Boolean);
   const todo = lista.map(pgnParaRevisar).join('\n\n');
   v.innerHTML = `
-    <div class="cab-vista"><a href="#/entrenar" class="btn-ico">${ico('atras')}</a><h1>Ejercicios para revisar</h1></div>
+    <div class="cab-vista"><a href="#/entrenar/mdp" class="btn-ico">${ico('atras')}</a><h1>Ejercicios para revisar</h1></div>
     <p class="intro">Los que marcaste en el repaso. Sácalos en PGN, ábrelos en Lichess y continúa con el motor hasta que se vea por qué gana. Luego me pasas el PGN y los dejo pulidos en la app.</p>
     ${lista.length ? `<div class="fila-btn"><button class="btn primario peq" id="rv-copiar">${ico('copiar', 'peq')} Copiar todos los PGN</button>
       <button class="btn peq" id="rv-bajar">${ico('descargar', 'peq')} Descargar .pgn</button></div>
@@ -1523,34 +1522,63 @@ function vRevisar(v) {
 }
 
 // ---------------------------------------------------------------------
-function vEntrenar(v) {
-  const L = 'https://lichess.org';
-  const t = k => `${L}/training/${k}`;
-  const grupos = [
-    ['Calentar', 'rayo', [['Puzzle Storm', `${L}/storm`, 'Contrarreloj de 3 minutos'], ['Puzzle Streak', `${L}/streak`, 'Racha sin fallar'], ['Puzzle Racer', `${L}/racer`, 'Carrera contra otros'], ['Puzzles', `${L}/training`, 'A tu nivel']]],
-    ['Mates', 'corona', [['Mate en 1', t('mateIn1')], ['Mate en 2', t('mateIn2')], ['Mate en 3', t('mateIn3')], ['Mate en 4', t('mateIn4')], ['Mate del pasillo', t('backRankMate')], ['Mate de la coz', t('smotheredMate')], ['Mate de Anastasia', t('anastasiaMate')], ['Mate árabe', t('arabianMate')], ['Mate de Boden', t('bodenMate')]]],
-    ['Táctica', 'rayo', [['Clavada', t('pin')], ['Enfilada', t('skewer')], ['Ataque doble', t('fork')], ['Ataque descubierto', t('discoveredAttack')], ['Rayos X', t('xRayAttack')], ['Pieza colgada', t('hangingPiece')], ['Desviación', t('deflection')], ['Atracción', t('attraction')], ['Interferencia', t('interference')], ['Jugada intermedia', t('intermezzo')], ['Eliminar al defensor', t('capturingDefender')], ['Jugada tranquila', t('quietMove')]]],
-    ['Por fases', 'brujula', [['Apertura', t('opening')], ['Medio juego', t('middlegame')], ['Final', t('endgame')], ['Finales de peones', t('pawnEndgame')], ['Finales de torres', t('rookEndgame')], ['Todos los temas', `${L}/training/themes`]]],
-    ['Aperturas', 'libro', [['Puzzles por apertura', `${L}/training/openings`, 'Elige tu apertura'], ['Explorador de aperturas', `${L}/analysis#explorer`, 'Lo que juegan los maestros']]],
-    ['Práctica guiada', 'bandera', [['Práctica', `${L}/practice`, 'Mates básicos, finales de peones y torres…'], ['Coordenadas', `${L}/training/coordinate`, 'Visión del tablero'], ['Analizar', `${L}/analysis`, 'Tablero de análisis con motor']]],
-  ];
-  const usuarioL = ajustes().lichess;
+// ENTRENAR: Mi progreso arriba y dos bloques, cada uno con su pantalla:
+//  · Memorias de Peón: lo que se entrena dentro de la app (el repaso de hoy está en Inicio)
+//  · Lichess: tu perfil y los entrenamientos de Lichess (se abren allí)
+const LICHESS = 'https://lichess.org';
+const lichessT = k => `${LICHESS}/training/${k}`;
+const GRUPOS_LICHESS = [
+  ['Calentar', 'rayo', [['Puzzle Storm', `${LICHESS}/storm`, 'Contrarreloj de 3 minutos'], ['Puzzle Streak', `${LICHESS}/streak`, 'Racha sin fallar'], ['Puzzle Racer', `${LICHESS}/racer`, 'Carrera contra otros'], ['Puzzles', `${LICHESS}/training`, 'A tu nivel']]],
+  ['Mates', 'corona', [['Mate en 1', lichessT('mateIn1')], ['Mate en 2', lichessT('mateIn2')], ['Mate en 3', lichessT('mateIn3')], ['Mate en 4', lichessT('mateIn4')], ['Mate del pasillo', lichessT('backRankMate')], ['Mate de la coz', lichessT('smotheredMate')], ['Mate de Anastasia', lichessT('anastasiaMate')], ['Mate árabe', lichessT('arabianMate')], ['Mate de Boden', lichessT('bodenMate')]]],
+  ['Táctica', 'rayo', [['Clavada', lichessT('pin')], ['Enfilada', lichessT('skewer')], ['Ataque doble', lichessT('fork')], ['Ataque descubierto', lichessT('discoveredAttack')], ['Rayos X', lichessT('xRayAttack')], ['Pieza colgada', lichessT('hangingPiece')], ['Desviación', lichessT('deflection')], ['Atracción', lichessT('attraction')], ['Interferencia', lichessT('interference')], ['Jugada intermedia', lichessT('intermezzo')], ['Eliminar al defensor', lichessT('capturingDefender')], ['Jugada tranquila', lichessT('quietMove')]]],
+  ['Por fases', 'brujula', [['Apertura', lichessT('opening')], ['Medio juego', lichessT('middlegame')], ['Final', lichessT('endgame')], ['Finales de peones', lichessT('pawnEndgame')], ['Finales de torres', lichessT('rookEndgame')], ['Todos los temas', `${LICHESS}/training/themes`]]],
+  ['Aperturas', 'libro', [['Puzzles por apertura', `${LICHESS}/training/openings`, 'Elige tu apertura'], ['Explorador de aperturas', `${LICHESS}/analysis#explorer`, 'Lo que juegan los maestros']]],
+  ['Práctica guiada', 'bandera', [['Práctica', `${LICHESS}/practice`, 'Mates básicos, finales de peones y torres…'], ['Coordenadas', `${LICHESS}/training/coordinate`, 'Visión del tablero'], ['Analizar', `${LICHESS}/analysis`, 'Tablero de análisis con motor']]],
+];
+function vEntrenar(v, parte) {
+  if (parte === 'mdp') return vEntrenarMdP(v);
+  if (parte === 'lichess') return vEntrenarLichess(v);
+  const c = wpCiclo(), usuarioL = ajustes().lichess;
+  const enCurso = c ? (c.curso ? `Woodpecker: vuelta ${c.curso.n}, ${c.curso.hechas.length} de ${c.ids.length}` : `Woodpecker: vuelta ${c.vueltas.length + 1} por empezar`) : '';
   v.innerHTML = `
     <div class="cab-vista"><h1>Entrenar</h1></div>
-    ${tarjetaRepasoHoy() || '<a class="tarjeta practicar" href="#/repaso">' + ico('entrenar') + '<span><b>Repaso inteligente</b><small>Tus fichas y ejercicios, como en Anki</small></span>' + ico('flecha', 'peq') + '</a>'}
-    ${tarjetaWoodpecker()}
     ${tarjetaMiProgreso()}
-    <a class="tarjeta practicar" href="#/tecnicas">${ico('bandera')}<span><b>Técnicas</b><small>Lo esencial, asimilado</small></span>${ico('flecha', 'peq')}</a>
-    ${jugadasDificiles().length ? `<a class="tarjeta practicar" href="#/repaso?dificiles=1">${ico('rayo')}<span><b>Mis jugadas difíciles</b><small>${jugadasDificiles().length} jugadas de tu repertorio que sueles fallar</small></span>${ico('flecha', 'peq')}</a>` : ''}
-    ${(ajustes().revisar || []).length ? `<a class="tarjeta practicar" href="#/revisar">${ico('editar')}<span><b>Ejercicios para revisar</b><small>${ajustes().revisar.length} marcados: sácalos en PGN, continúalos en Lichess y devuélvelos pulidos</small></span>${ico('flecha', 'peq')}</a>` : ''}
+    <div class="ent-bloques">
+      <a class="ent-bloque mdp" href="#/entrenar/mdp">
+        <span class="ent-ico">${ico('peon')}</span>
+        <b>Memorias de Peón</b>
+        <small>Woodpecker, jugadas difíciles, repaso a ciegas, técnicas y ejercicios para revisar</small>
+        ${enCurso ? `<span class="ent-estado">${esc(enCurso)}</span>` : ''}
+      </a>
+      <a class="ent-bloque lichess" href="#/entrenar/lichess">
+        <span class="ent-ico">${ico('externo')}</span>
+        <b>Lichess</b>
+        <small>Tu perfil, puzzles, mates, táctica, fases, aperturas y práctica guiada</small>
+        ${usuarioL ? `<span class="ent-estado">@${esc(usuarioL)}</span>` : ''}
+      </a>
+    </div>`;
+}
+function vEntrenarMdP(v) {
+  const dif = jugadasDificiles().length, rev = (ajustes().revisar || []).length;
+  v.innerHTML = `
+    <div class="cab-vista"><a href="#/entrenar" class="btn-ico">${ico('atras')}</a><h1>Memorias de Peón</h1></div>
+    ${tarjetaWoodpecker()}
+    ${dif ? `<a class="tarjeta practicar" href="#/repaso?dificiles=1">${ico('rayo')}<span><b>Mis jugadas difíciles</b><small>${dif} ${dif === 1 ? 'jugada' : 'jugadas'} de tu repertorio que sueles fallar</small></span>${ico('flecha', 'peq')}</a>` : ''}
     <a class="tarjeta practicar" href="#/repaso?n=5&ciegas=1">${ico('ojo')}<span><b>Repaso a ciegas</b><small>Nivel básico: mira la posición, oculta las piezas y juega de memoria</small></span>${ico('flecha', 'peq')}</a>
-    <h3 class="sec">${ico('externo', 'peq')} En Lichess</h3>
+    <a class="tarjeta practicar" href="#/tecnicas">${ico('bandera')}<span><b>Técnicas</b><small>Lo esencial, asimilado</small></span>${ico('flecha', 'peq')}</a>
+    ${rev ? `<a class="tarjeta practicar" href="#/revisar">${ico('editar')}<span><b>Ejercicios para revisar</b><small>${rev} ${rev === 1 ? 'marcado' : 'marcados'}: sácalos en PGN, continúalos en Lichess y devuélvelos pulidos</small></span>${ico('flecha', 'peq')}</a>` : ''}`;
+}
+function vEntrenarLichess(v) {
+  const usuarioL = ajustes().lichess;
+  v.innerHTML = `
+    <div class="cab-vista"><a href="#/entrenar" class="btn-ico">${ico('atras')}</a><h1>Lichess</h1></div>
     <p class="intro">Se abren en Lichess. Necesitan conexión.</p>
-    ${usuarioL ? `<a class="tarjeta practicar" href="${L}/@/${encodeURIComponent(usuarioL)}" target="_blank" rel="noopener">${ico('peon')}<span><b>Mi perfil de Lichess</b><small>@${esc(usuarioL)}</small></span>${ico('externo', 'peq')}</a>` : ''}
-    ${grupos.map(([g, i, enlaces]) => `
+    ${usuarioL ? `<a class="tarjeta practicar" href="${LICHESS}/@/${encodeURIComponent(usuarioL)}" target="_blank" rel="noopener">${ico('peon')}<span><b>Mi perfil de Lichess</b><small>@${esc(usuarioL)}</small></span>${ico('externo', 'peq')}</a>`
+      : `<a class="tarjeta practicar" href="#/ajustes">${ico('peon')}<span><b>Mi perfil de Lichess</b><small>Pon tu usuario en Ajustes</small></span>${ico('flecha', 'peq')}</a>`}
+    ${GRUPOS_LICHESS.map(([g, i, enlaces]) => `
       <h3 class="sec">${ico(i, 'peq')} ${g}</h3>
       <div class="enlaces">
-        ${enlaces.map(([n, u, s]) => `<a class="enlace" href="${u}" target="_blank" rel="noopener"><b>${n}</b>${s ? `<small>${s}</small>` : ''}</a>`).join('')}
+        ${enlaces.map(([n, u, d]) => `<a class="enlace" href="${u}" target="_blank" rel="noopener"><b>${n}</b>${d ? `<small>${d}</small>` : ''}</a>`).join('')}
       </div>`).join('')}`;
 }
 
@@ -2780,7 +2808,7 @@ const AYUDAS = {
   partidas: ['Mis partidas', '**«Elegir de Lichess»** te enseña tus partidas por ritmo (blitz, rápidas, clásicas o todas) y periodo (30 días, 3 meses o todo el historial); cada una dice si es de tu repertorio, si el rival te sorprendió («respuesta sin preparar») o si es de otra apertura. Marca las que quieras y tráelas. **«Traer todas sin elegir»** las trae de golpe con tus filtros de Ajustes → Lichess (de serie: sin bala, solo puntuadas y solo tu repertorio). «Pegar PGN o enlace» sirve para cualquier partida. «Resumen»: tus resultados, dónde se sale tu repertorio y tus errores más repetidos.'],
   partida: ['Revisar una partida', 'Sigue el **siguiente paso** de arriba. Para marcar un momento clave, ve a la jugada con las flechas del tablero y pulsa **«Marcar tu jugada»**: siempre marca una jugada tuya (si lo último que ves es la del rival, marca la tuya de después), que es lo que luego practicas. En «Tu repertorio» ves si alguien se salió de lo preparado.'],
   momento: ['Un momento clave', 'Elige si fue error, buena jugada, duda o momento clave. Si fue un error, **juega en el tablero la jugada buena** y marca «Usar como ejercicio»: entrará en tu repaso. Enlázalo con su ficha o mándalo como pregunta al maestro.'],
-  entrenar: ['Entrenar', 'El **repaso inteligente**, como Anki: tus fichas trabajadas, tus ejercicios, las líneas del repertorio y los errores de tus partidas. Además, Mi progreso, las Técnicas esenciales y los entrenamientos de Lichess.'],
+  entrenar: ['Entrenar', 'Arriba, **Mi progreso**. Debajo, dos bloques: **Memorias de Peón** (el ciclo Woodpecker, tus jugadas difíciles, el repaso a ciegas, las Técnicas y los ejercicios para revisar) y **Lichess** (tu perfil y sus entrenamientos, que se abren allí). El **repaso de hoy** está en Inicio.'],
   woodpecker: ['Ciclo Woodpecker', 'Método de entrenamiento táctico: repites **el mismo bloque de ejercicios** varias veces y en cada vuelta intentas tardar menos. Elige qué entrenar: **un bloque** (1, 2 o 3 ejercicios de cada tema), **un tema** entero, **una apertura** (al azar, las que más fallas, las que no has entrenado, por tandas o elegidas por ti) o **tus partidas**. «Por tandas» recorre la apertura por partes: cada ciclo nuevo coge las líneas siguientes. El reloj solo corre mientras resuelves. Es práctica: tus tarjetas siguen su calendario de repaso.'],
   progreso: ['Mi progreso', 'Tres pestañas. **Progreso**: lo asimilado, que solo deciden tus repasos en días distintos (3 aciertos seguidos con 3 semanas de intervalo). Cada ficha lleva una **barra con sus ejercicios**: verde, asimilados; verde claro, en camino; rojo, fallados; beige, sin hacer. **Asimilada**: el 75 % de lo hecho, asimilado, y hechos al menos 2 de cada 3. El calendario cuenta todo lo que estudias (toca un día para ver el desglose). **Estudio**: todo lo que trabajas (tarjetas, Woodpecker, repeticiones ×3/×5/×10 y práctica), lo que más repites, lo que más se te resiste y cuántas veces estudiaste algo hasta asimilarlo. **Partidas**: tu Elo de Lichess, tus errores graves por partida, dónde fallas y tus errores por tema.'],
 
@@ -2899,7 +2927,7 @@ function vCuaderno(v, _id, q) {
   const tPor = new Map(tarjetas().filter(t => !t.borrado_en).map(t => [t.tipo + ':' + t.ref_id, t]));
   const veces = (tipo, id) => { const t = tPor.get(tipo + ':' + id); return t ? estudioDe(t.id).total : 0; };
   const pasa = x => f === 'todo' || (f === 'sin' ? !x.revisada_en : f === 'rev' ? !!x.revisada_en : esNuevo(x));
-  const chips = (x, n) => `<span class="cu-chips">${insigniaRevisada(x) || '<span class="ins-sin">Sin revisar</span>'}${esNuevo(x) ? '<span class="ins-nuevo">Nuevo</span>' : ''}${n ? `<span class="ins-prac">Practicada ${n}</span>` : ''}</span>`;
+  const chips = (x, n) => `<span class="cu-chips">${insigniaRevisada(x) || '<span class="ins-sin">Sin revisar</span>'}${esNuevo(x) ? '<span class="ins-nuevo">Nuevo</span>' : ''}${n ? `<span class="ins-prac">Practicada ${n} ${n === 1 ? 'vez' : 'veces'}</span>` : ''}</span>`;
   const fila = (href, titulo, sub, x, n, cls = '') => `<a class="fila-c cu-fila${cls}" href="${href}"><span class="fila-txt"><b>${esc(titulo)}</b><span class="cu-meta">${sub ? `<small>${esc(sub)}</small>` : ''}${chips(x, n)}</span></span>${ico('flecha', 'peq')}</a>`;
   // --- Conceptos: bloque → ficha → sus ejemplos
   const fichas = fichasDeTrabajo(), ejs = D.lista('ejemplos').filter(e => !e.borrado_en && fichas.some(c => c.id === e.concepto_id));
@@ -3206,16 +3234,8 @@ async function registrarRespuesta(t, res) {
     nueva.datos = { ...(nueva.datos || {}), asimiladaTras: estudioDe(t.id).total, asimiladaEn: R.hoyISO() };
     await D.guardar('tarjetas', nueva);
   }
-  const c = fichaDeTarjeta(t);
-  if (c) {
-    const estado = R.estadoDe(tarjetasDeFicha(c), historialPorTarjeta());
-    if (c.estado !== estado) { c.estado = estado; await D.guardar('conceptos', c); }
-  }
-  const ln = lineaDeTarjeta(t, true);
-  if (ln) {   // el estado de la apertura sale de cómo llevas sus líneas
-    const estado = R.estadoDe(tarjetasDeApertura(ln.a), historialPorTarjeta());
-    if (ln.a.estado !== estado) { ln.a.estado = estado; await D.guardar('repertorio', ln.a); }
-  }
+  // El estado de la ficha y de la apertura sale siempre de tus repasos (se calcula al mostrarlo):
+  // entrenar no reescribe la ficha ni la apertura, así no pisa lo que cambies en otro dispositivo
 }
 
 // ---------------------------------------------------------------------
@@ -3368,7 +3388,7 @@ function vWoodpecker(v) {
       <div id="wp-config"></div>
     </form>`;
   v.innerHTML = `
-    <div class="cab-vista"><a href="#/inicio" class="btn-ico">${ico('atras')}</a><h1>Ciclo Woodpecker</h1></div>
+    <div class="cab-vista"><a href="#/entrenar/mdp" class="btn-ico">${ico('atras')}</a><h1>Ciclo Woodpecker</h1></div>
     <p class="intro">Haces <b>el mismo bloque de ejercicios</b> varias veces. La primera vuelta, despacio; en cada vuelta siguiente intenta tardar menos sin fallar más. Los patrones se vuelven automáticos. Es práctica: <b>no cambia el calendario</b> de tus tarjetas.</p>
     ${!hay ? '<p class="nada">Aún no tienes ejercicios en el tablero. Márcalos en tus ejemplos («Usar como ejercicio de repaso»), en los momentos críticos de tus partidas o crea líneas en tus aperturas.</p>' : ''}
     ${c ? `
@@ -4290,7 +4310,6 @@ function htmlPartidasProg() {
     ${totF ? `<h3 class="sec">Dónde fallas más</h3><div class="tipos-err">${[['apertura', 'Apertura', 'hasta la jugada 12'], ['medio', 'Medio juego', ''], ['final', 'Final', 'con pocas piezas']].map(([k, t, ay]) => `<div class="te-barra"><span class="te-nombre"><b>${t}</b><small>${fases[k]} ${fases[k] === 1 ? 'error' : 'errores'}${ay ? ' · ' + ay : ''}</small></span><span class="te-pista"><span style="width:${Math.round(fases[k] / totF * 100)}%"></span></span><b class="te-pct">${Math.round(fases[k] / totF * 100)}%</b></div>`).join('')}</div>` : ''}`
     : `<p class="nada peq">Aún no has traído el análisis de ninguna partida. En cada partida tuya, «Traer el análisis» de Lichess: verás aquí cómo bajan tus errores graves.</p>`}
     ${htmlCuandoPierdes()}
-    ${htmlPorApertura()}
     <h2 class="sec-grande">Resumen de tus partidas</h2>
     ${htmlResumenPartidas()}`;
 }
@@ -4317,38 +4336,52 @@ function htmlCuandoPierdes() {
       <div class="fila-btn"><a class="btn peq" href="#/partidas?r=derrota&an=graves">Ver mis derrotas con errores graves</a></div>
     </div>`;
 }
-// Por apertura y línea: cómo te va, cuánto fallas y, con un toque, a entrenar la línea o a preparar la respuesta
-function htmlPorApertura() {
-  const grupos = new Map();
-  for (const p of partidas()) {
-    if (!p.color) continue;
-    const r = revisionDe(p, true).rep; if (!r) continue;
-    let k, titulo, sub, acc;
-    if (r.estado === 'completa' && r.apertura) {
+// Tus aperturas: cómo te va. Una sola tabla (antes eran dos: «Por apertura» y «Tus líneas»):
+// cada apertura con su marcador, sus puntos y sus errores graves; al abrirla, línea a línea,
+// con un toque para entrenar la línea o preparar la respuesta. Las partidas que no son de tu
+// repertorio van aparte, con el nombre de apertura que les pone Lichess.
+function htmlPorApertura(ps = partidas()) {
+  const marcador = l => { const c = r => l.filter(p => PA.miResultado(p) === r).length;
+    return `<span class="marcador"><b class="ok">${c('victoria')}</b> <b class="reg">${c('tablas')}</b> <b class="ko">${c('derrota')}</b></span>`; };
+  const numeros = l => { const pts = l.map(puntosDe).filter(x => x !== undefined), tg = tasaGraves(l);
+    const pct = pts.length ? Math.round(pts.reduce((a, b) => a + b, 0) / pts.length * 100) : null;
+    return `<b>${cuantasTxt(l.length)}</b>${pct !== null ? ` · <b class="${pct >= 60 ? 'ok' : pct < 40 ? 'ko' : ''}">${pct} %</b> de los puntos` : ''}${tg ? ` · ${tasaTxt(tg.t)} errores graves cada 10 jugadas${tg.n < POCOS_DATOS ? ' (pocos datos)' : ''}` : ''}`; };
+  const mias = new Map(), otras = new Map();
+  for (const p of ps) {
+    const r = p.color ? revisionDe(p, true).rep : null;
+    if (!r?.apertura) { const k = (p.apertura || '').split(':')[0].trim() || 'Sin apertura'; otras.set(k, [...(otras.get(k) || []), p]); continue; }
+    const g = mias.get(r.apertura.id) || { a: r.apertura, ps: [], lineas: new Map() };
+    g.ps.push(p); mias.set(r.apertura.id, g);
+    let k, sub, acc = '';
+    if (r.estado === 'completa') {
       const t = r.linea && tarjetaDeLinea(r.linea);
-      k = 'l' + (r.linea?.id || r.apertura.id); titulo = r.apertura.nombre; sub = r.linea ? (r.linea.nombre || 'tu línea') : 'tu apertura';
-      acc = t ? `<a class="btn primario peq" href="#/repaso?linea=${t.id}&desde=linea">Entrenar la línea</a>` : '';
-    } else if (r.estado === 'rival' && r.apertura) {
-      const ej = leerPgn(p.pgn), sal = ej?.jugadas[r.ply] ? etiquetaJ(ej, r.ply) : '';
-      k = 'r' + r.apertura.id + sal; titulo = r.apertura.nombre; sub = `el rival se salió con ${sal || 'otra jugada'} · sin preparar`;
+      k = 'l' + (r.linea?.id || ''); sub = r.linea ? (r.linea.nombre || 'tu línea') : 'dentro de tu apertura';
+      if (t) acc = `<a class="btn primario peq" href="#/repaso?linea=${t.id}&desde=linea">Entrenar la línea</a>`;
+    } else if (r.estado === 'rival') {
+      const ej = leerRO(p.pgn), sal = ej?.jugadas[r.ply] ? etiquetaJ(ej, r.ply) : '';
+      k = 'r' + sal; sub = `el rival se salió con ${sal || 'otra jugada'} · sin preparar`;
       acc = `<a class="btn primario peq" href="#/editar-linea/${r.apertura.id}?l=nueva&tipo=secundaria&partida=${p.id}&desde=${r.ply}&hasta=${Math.min(r.ply + 8, ej?.jugadas.length || r.ply + 8)}">Preparar respuesta</a>`;
-    } else if (r.estado === 'yo' && r.apertura) {
-      k = 'y' + r.apertura.id; titulo = r.apertura.nombre; sub = 'te saliste tú de la línea';
-      acc = r.linea ? `<a class="btn peq" href="#/linea/${r.apertura.id}?l=${r.linea.id}">Repasar mi línea</a>` : '';
-    } else continue;
-    const g = grupos.get(k) || { titulo, sub, acc, ap: r.apertura?.id, ps: [] };
-    g.ps.push(p); grupos.set(k, g);
+    } else if (r.estado === 'yo') {
+      k = 'y'; sub = 'te saliste tú de la línea';
+      if (r.linea) acc = `<a class="btn peq" href="#/linea/${r.apertura.id}?l=${r.linea.id}">Repasar mi línea</a>`;
+    } else { k = 'o'; sub = 'sin comparar con tu línea'; }
+    const x = g.lineas.get(k) || { sub, acc, ps: [] };
+    x.ps.push(p); g.lineas.set(k, x);
   }
-  const filas = [...grupos.values()].sort((a, b) => b.ps.length - a.ps.length).slice(0, 12);
-  if (!filas.length) return '';
-  return `<h3 class="sec">Tus líneas: cómo te va</h3>
-    <div class="lista por-ap">${filas.map(g => {
-      const pts = g.ps.map(puntosDe).filter(x => x !== undefined), tg = tasaGraves(g.ps);
-      const pct = pts.length ? Math.round(pts.reduce((a, b) => a + b, 0) / pts.length * 100) : null;
-      return `<div class="fila-c pa-fila"><span class="fila-txt"><b>${esc(g.titulo)}</b><small>${esc(g.sub)}</small>
-        <small class="pa-num"><b>${cuantasTxt(g.ps.length)}</b>${pct !== null ? ` · <b class="${pct >= 60 ? 'ok' : pct < 40 ? 'ko' : ''}">${pct} %</b> de los puntos` : ''}${tg ? ` · ${tasaTxt(tg.t)} errores graves cada 10 jugadas${tg.n < POCOS_DATOS ? ' (pocos datos)' : ''}` : ''}</small>
-        <span class="pa-acc">${g.acc}<a class="btn peq" href="#/partidas?ap=a:${g.ap}">Ver partidas</a></span></span></div>`; }).join('')}</div>
-    <p class="nota">«Ver partidas» abre tus partidas ya filtradas por esa apertura.</p>`;
+  const grupos = [...mias.values()].sort((a, b) => b.ps.length - a.ps.length);
+  const resto = [...otras].sort((a, b) => b[1].length - a[1].length);
+  if (!grupos.length && !resto.length) return '';
+  return `<h3 class="sec">Tus aperturas: cómo te va</h3>
+    ${grupos.length ? `<div class="pa-grupos">${grupos.map(g => `
+      <details class="pa-grupo"><summary><span class="fila-txt"><b>${g.a.color === 'white' ? '♔' : '♚'} ${esc(g.a.nombre)}</b><small class="pa-num">${numeros(g.ps)}</small></span>${marcador(g.ps)}</summary>
+        <div class="lista">${[...g.lineas.values()].sort((a, b) => b.ps.length - a.ps.length).map(x => `
+          <div class="fila-c pa-fila"><span class="fila-txt"><b>${esc(x.sub)}</b><small class="pa-num">${numeros(x.ps)}</small>
+            ${x.acc ? `<span class="pa-acc">${x.acc}</span>` : ''}</span>${marcador(x.ps)}</div>`).join('')}
+          <div class="fila-c pa-pie"><a class="btn peq" href="#/partidas?ap=a:${g.a.id}">Ver sus partidas</a></div></div>
+      </details>`).join('')}</div>` : ''}
+    ${resto.length ? `<p class="aj-sub pa-otras">Fuera de tu repertorio <small>(nombre de apertura de Lichess)</small></p>
+      <div class="lista">${resto.map(([n, l]) => `<div class="fila-c"><span class="fila-txt"><b>${esc(n)}</b><small class="pa-num">${numeros(l)}</small></span>${marcador(l)}</div>`).join('')}</div>` : ''}
+    <p class="nota">Marcador: <b class="ok">victorias</b> · <b class="reg">tablas</b> · <b class="ko">derrotas</b>. Toca una apertura para verla línea a línea.</p>`;
 }
 
 // Elo de Lichess (público): una línea por ritmo, sin bala. Se guarda para verlo sin conexión.
@@ -4421,9 +4454,7 @@ function htmlProgresoGeneral() {
   const { st, racha, repasos, media } = cifrasProgreso();
   const hist = historialPorTarjeta();
   const conDominio = fichas.map(c => {
-    const d = R.dominio(tarjetasDeFicha(c), hist);
-    if (c.estado !== d.estado) { c.estado = d.estado; D.guardar('conceptos', c); }   // al día con tus repasos
-    return [c, d];
+    return [c, R.dominio(tarjetasDeFicha(c), hist)];
   });
   const semanas = st.semanas.slice(Math.max(0, Math.min(st.semanas.findIndex(w => w.n), st.semanas.length - 1)));
   return `
@@ -5458,7 +5489,8 @@ async function pedirPartidasL({ u, ritmos, desde = 0, until = null, max = 200, p
   if (!ritmos.length) return { error: 'No has elegido ningún ritmo en Ajustes → Lichess.' };
   if (!navigator.onLine) return { error: 'Necesitas conexión para traer partidas de Lichess.' };
   if (cfg.espera > Date.now()) return { error: 'Lichess pidió esperar un poco. Prueba dentro de un minuto.' };
-  const q = new URLSearchParams({ since: String(desde || 0), max: String(max), perfType: ritmos.join(','), moves: 'true', pgnInJson: 'true', opening: 'true', clocks: 'false', evals: 'false' });
+  // Con evals/literate/accuracy, si la partida ya está analizada en Lichess, su análisis viene con ella
+  const q = new URLSearchParams({ since: String(desde || 0), max: String(max), perfType: ritmos.join(','), moves: 'true', pgnInJson: 'true', opening: 'true', clocks: 'false', evals: 'true', literate: 'true', accuracy: 'true' });
   if (puntuadas) q.set('rated', 'true');
   if (until) q.set('until', String(until));
   try {
@@ -5567,11 +5599,20 @@ async function pintarElo(caja) {
 // revivir: false (sincronización automática) → una partida que borraste no vuelve sola
 async function guardarPartida(fila, { revivir = true } = {}) {
   const datos = { ...fila };
-  delete datos.blancas; delete datos.negras; delete datos.rated; delete datos.jugadas;
+  delete datos.blancas; delete datos.negras; delete datos.rated; delete datos.jugadas; delete datos.analisisL;
+  // Si ya estaba analizada en Lichess, el análisis entra con ella (sin pulsar «Traer el análisis»)
+  if (fila.analisisL && !datos.analisis) {
+    const an = analisisDeTexto(fila.analisisL.texto, leerPgn(datos.pgn), fila.analisisL.prec);
+    if (an.analisis) { datos.analisis = an.analisis; datos.analizada = true; }
+  }
   if (datos.lichess_id) {
     const id = await idDeterminista(`${usuario.id}:partida:${datos.lichess_id}`);
     const previa = D.obtenerAunBorrado('partidas', id);
-    if (previa && (!previa.borrado_en || !revivir)) return { fila: previa, nueva: false };
+    if (previa && (!previa.borrado_en || !revivir)) {
+      // Ya la tenías: si le faltaba el análisis y ahora Lichess lo da, se le añade (sin tocar nada más)
+      if (!previa.borrado_en && !previa.analisis && datos.analisis) { previa.analisis = datos.analisis; previa.analizada = true; await D.guardar('partidas', previa); }
+      return { fila: previa, nueva: false };
+    }
     return { fila: await D.guardar('partidas', Object.assign(previa || {}, datos, { id, borrado_en: null })), nueva: true };
   }
   return { fila: await D.guardar('partidas', datos), nueva: true };
@@ -5928,6 +5969,15 @@ function erroresLichess(texto) {
       linea: (j.alts[0] && j.alts[0][0] === x[3] ? j.alts[0] : [x[3]]).slice(0, 8) };
   }).filter(Boolean);
 }
+// Del PGN anotado de Lichess al análisis de una partida (ej: la partida ya leída).
+// Solo vale si sus jugadas son las de esta partida. Con evaluaciones y sin errores: «sin errores».
+function analisisDeTexto(texto, ej, prec = null) {
+  const todos = erroresLichess(texto), conEval = /\[%eval/.test(texto || '');
+  if (!todos.length) return conEval ? { analisis: { fecha: R.hoyISO(), e: [], prec } } : { motivo: 'sin-analisis' };
+  const e = todos.filter(x => { const a = ej?.jugadas[x.ply]?.san; return a && a.replace(/[+#]/g, '') === x.jugada.replace(/[+#]/g, ''); });
+  if (!e.length) return { motivo: 'otra-partida' };
+  return { analisis: { fecha: R.hoyISO(), e: e.map(({ ply, t, mejor, ev, linea }) => ({ ply, t, mejor, ev, linea })), prec } };
+}
 // El análisis de Lichess se guarda en la propia partida (columna «analisis», SQL v16): así los
 // colores siguen ahí y no engorda tus ajustes aunque tengas mil partidas.
 // (En la 5.21 se guardaba en tus ajustes: moverAnalisis() lo muda a cada partida al abrir la app.)
@@ -6137,14 +6187,12 @@ function vPartida(v, id, q) {
   };
   // Guarda lo leído (solo si casa con esta partida) y lo pinta
   const leer = async (texto, prec = null) => {
-    const todos = erroresLichess(texto);
-    if (!todos.length) {
-      cuerpo.insertAdjacentHTML('afterbegin', `<p class="nada peq err-msg">${/\[%eval/.test(texto) ? 'Lichess tiene evaluaciones de esta partida, pero no marca ningún error.' : 'Esta partida aún no tiene el análisis por ordenador en Lichess. Ábrela allí, pulsa «Análisis por ordenador» (pestaña del análisis), espera a que termine y vuelve a traerlo.'}</p>`);
+    const an = analisisDeTexto(texto, ej, prec);
+    if (!an.analisis) {
+      cuerpo.insertAdjacentHTML('afterbegin', `<p class="nada peq err-msg">${an.motivo === 'otra-partida' ? 'Ese análisis es de otra partida: sus jugadas no coinciden con esta.' : 'Esta partida aún no tiene el análisis por ordenador en Lichess. Ábrela allí, pulsa «Análisis por ordenador» (pestaña del análisis), espera a que termine y vuelve a traerlo.'}</p>`);
       return false;
     }
-    const e = todos.filter(x => { const a = ej.jugadas[x.ply]?.san; return a && a.replace(/[+#]/g, '') === x.jugada.replace(/[+#]/g, ''); });
-    if (!e.length) { cuerpo.insertAdjacentHTML('afterbegin', '<p class="nada peq err-msg">Ese análisis es de otra partida: sus jugadas no coinciden con esta.</p>'); return false; }
-    p.analisis = { fecha: R.hoyISO(), e: e.map(({ ply, t, mejor, ev, linea }) => ({ ply, t, mejor, ev, linea })), prec };
+    p.analisis = an.analisis;
     p.analizada = true;
     await D.guardar('partidas', p);
     vis.marcarErrores(marcasDe(analisisDe(id), p));
@@ -6400,8 +6448,7 @@ function vResumenPartidas(v) {
 }
 function htmlResumenPartidas() {
   const ps = partidas();
-  const nombreAp = p => { const r = repDePartida(p, leerRO(p.pgn)); return r.apertura ? `${r.apertura.color === 'white' ? '♔' : '♚'} ${r.apertura.nombre}` : (p.apertura || '').split(':')[0]; };
-  const s = PA.resumen(ps, D.lista('momentos').filter(m => { const pa = D.obtener('partidas', m.partida_id); return pa && !esModelo(pa); }), nombreAp);
+  const s = PA.resumen(ps, D.lista('momentos').filter(m => { const pa = D.obtener('partidas', m.partida_id); return pa && !esModelo(pa); }));
   const marcador = x => `<span class="marcador"><b class="ok">${x.v}</b> <b class="reg">${x.t}</b> <b class="ko">${x.d}</b></span>`;
   const ejercicios = D.lista('momentos').filter(m => m.es_ejercicio && !esModelo(D.obtener('partidas', m.partida_id))).length;
   return `
@@ -6410,13 +6457,11 @@ function htmlResumenPartidas() {
       <div><b>${s.total.n ? Math.round((s.total.v + s.total.t / 2) / s.total.n * 100) : 0}%</b><span>puntos</span></div>
       <div><b>${ejercicios}</b><span>ejercicios</span></div>
     </div>
-    <p class="nota">Marcador: <b class="ok">victorias</b> · <b class="reg">tablas</b> · <b class="ko">derrotas</b>.</p>
     <div class="lista">
       <div class="fila-c"><span class="fila-txt"><b>♔ Con blancas</b><small>${s.porColor.white.n} partidas</small></span>${marcador(s.porColor.white)}</div>
       <div class="fila-c"><span class="fila-txt"><b>♚ Con negras</b><small>${s.porColor.black.n} partidas</small></span>${marcador(s.porColor.black)}</div>
     </div>
-    <h3 class="sec">Por apertura</h3>
-    ${s.porApertura.length ? `<div class="lista">${s.porApertura.map(x => `<div class="fila-c"><span class="fila-txt"><b>${esc(x.nombre)}</b><small>${x.n} ${x.n === 1 ? 'partida' : 'partidas'}</small></span>${marcador(x)}</div>`).join('')}</div>` : '<p class="nada peq">Sin partidas todavía.</p>'}
+    ${htmlPorApertura(ps) || '<p class="nada peq">Sin partidas todavía.</p>'}
     ${seccionDesvios(ps)}
     <h3 class="sec">Tus errores por tipo</h3>
     ${s.porTipo.length ? `<div class="tipos-err">${s.porTipo.map(x => `<div class="te-barra"><span class="te-nombre"><b>${esc(PA.TIPOS_ERROR[x.tipo].nombre)}</b><small>${x.n} ${x.n === 1 ? 'error' : 'errores'}</small></span>
@@ -6783,7 +6828,9 @@ async function arrancar() {
   });
   window.addEventListener('beforeunload', e => { if (conCambios()) { e.preventDefault(); e.returnValue = ''; } });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => usuario && aplicarAjustes());
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && usuario) D.sincronizar(); });   // respeta la cobertura débil y el modo sin conexión
+  // Al volver, se baja lo nuevo; al salir, se sube lo tuyo (respeta la cobertura débil y el modo sin conexión)
+  document.addEventListener('visibilitychange', () => { if (!usuario) return; if (document.visibilityState === 'visible') D.sincronizar(); else D.subirAlSalir(); });
+  window.addEventListener('pagehide', () => { if (usuario) D.subirAlSalir(); });
   const guardado = JSON.parse(localStorage.getItem('mdp-usuario') || 'null');
   if (!guardado) return vEntrar();
   await iniciarSesion(guardado);

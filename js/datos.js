@@ -2,8 +2,10 @@
 //  MdP · datos.js
 //  Primero se guarda en el dispositivo (IndexedDB) y después se sube a
 //  Supabase. Funciona sin conexión; al volver la cobertura, sincroniza.
-//  Regla: si dos dispositivos editan lo mismo, gana la edición más reciente.
+//  Regla: si dos dispositivos cambian lo mismo, se JUNTAN los cambios
+//  (fusion.js): nada de lo hecho en uno se pierde por lo hecho en otro.
 // =====================================================================
+import { fusionarFila } from './fusion.js';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
 
 const SUPABASE_URL = 'https://clndogohdtigsvsxguuq.supabase.co';
@@ -68,11 +70,12 @@ const clave = t => (t === 'ajustes' ? 'user_id' : 'id');
 let dbp;
 function abrir() {
   if (!dbp) dbp = new Promise((ok, mal) => {
-    const r = indexedDB.open('mdp', 2);
+    const r = indexedDB.open('mdp', 3);
     r.onupgradeneeded = () => {
       const d = r.result;
       for (const t of TABLAS) if (!d.objectStoreNames.contains(t)) d.createObjectStore(t, { keyPath: clave(t) });
       if (!d.objectStoreNames.contains('_meta')) d.createObjectStore('_meta');
+      if (!d.objectStoreNames.contains('_base')) d.createObjectStore('_base');
     };
     r.onsuccess = () => ok(r.result);
     r.onerror = () => mal(r.error);
@@ -90,6 +93,12 @@ async function idb(tienda, modo, fn) {
 }
 const metaLeer = k => idb('_meta', 'readonly', s => s.get(k));
 const metaPoner = (k, v) => idb('_meta', 'readwrite', s => s.put(v, k));
+// «Base»: cómo estaba una fila la última vez que se sincronizó, antes de cambiarla
+// aquí. Solo existe mientras el cambio está por subir; sirve para juntarlo con
+// lo que otro dispositivo haya cambiado mientras tanto.
+const baseLeer = (t, id) => idb('_base', 'readonly', s => s.get(t + ':' + id));
+const basePoner = (t, id, f) => idb('_base', 'readwrite', s => s.put(f, t + ':' + id));
+const baseQuitar = (t, id) => idb('_base', 'readwrite', s => s.delete(t + ':' + id));
 
 // ---------------------------------------------------------------------
 //  Memoria: todo se carga al abrir la app (son textos, ocupan poco)
@@ -107,7 +116,7 @@ export async function cargarLocal() {
 }
 
 export async function borrarTodoLocal() {
-  for (const t of [...TABLAS, '_meta']) await idb(t, 'readwrite', s => s.clear());
+  for (const t of [...TABLAS, '_meta', '_base']) await idb(t, 'readwrite', s => s.clear());
   for (const t of TABLAS) mem[t].clear();
 }
 
@@ -129,6 +138,12 @@ const CON_CREADO = new Set(['conceptos', 'ejemplos', 'momentos', 'partidas', 're
 export async function guardar(t, fila) {
   const k = clave(t);
   if (!fila[k]) fila[k] = t === 'ajustes' ? usuarioId : nuevoId();
+  // Primer cambio desde la última sincronización: se aparta cómo estaba (la base)
+  const previo = mem[t].get(fila[k]);
+  if (previo && !previo._pendiente && !fila._pendiente) {
+    const enDisco = await idb(t, 'readonly', s => s.get(fila[k]));
+    if (enDisco && !enDisco._pendiente) await basePoner(t, fila[k], enDisco);
+  }
   if (CON_CREADO.has(t) && !fila.creado_en && !mem[t].has(fila[k])) fila.creado_en = new Date().toISOString();
   if (usuarioId) fila.user_id = usuarioId;
   fila.editado_en = new Date().toISOString();
@@ -161,6 +176,14 @@ function programarSubida() {
   if (!subidaAutomatica) return;
   clearTimeout(temporizador);
   temporizador = setTimeout(() => sincronizar().catch(() => {}), 4000);
+}
+
+// Al salir de la app (cambias de app, bloqueas el móvil, cierras la pestaña):
+// lo que quede por subir se sube ya, sin esperar. Sin cobertura, se queda guardado aquí.
+export function subirAlSalir() {
+  if (!pendientes()) return;
+  clearTimeout(temporizador);
+  sincronizar().catch(() => {});
 }
 
 const limpiar = f => Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith('_')));
@@ -213,12 +236,14 @@ export async function sincronizar({ forzar = false } = {}) {
   if (!vale) return false;
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { estadoSync.error = 'Entra de nuevo para sincronizar'; avisar('sync'); return false; }
-  estadoSync.enCurso = true; estadoSync.error = null; estadoSync.detalle = null; avisar('sync');
+  estadoSync.enCurso = true; estadoSync.error = null; estadoSync.detalle = null; estadoSync.juntadas = 0; avisar('sync');
   try {
     // 0) Si empezaste de cero en otro dispositivo, este se vacía antes de subir nada
     const vaciado = await comprobarReinicio();
-    // 1) Subir lo pendiente (en orden: primero los padres, por las referencias)
+    // 1) Subir lo pendiente (en orden: primero los padres, por las referencias).
+    //    Antes, lo que otro dispositivo haya cambiado en esas mismas filas se junta con lo de aquí.
     for (const t of TABLAS) {
+      if (!await juntarConServidor(t)) continue;
       const filas = [...mem[t].values()].filter(f => f._pendiente);
       if (t === 'bloques') filas.sort((a, b) => (a.padre_id ? 1 : 0) - (b.padre_id ? 1 : 0));
       for (let i = 0; i < filas.length; i += 200) {
@@ -227,17 +252,24 @@ export async function sincronizar({ forzar = false } = {}) {
         // (y choca con las columnas «not null»): se sube en tramos de filas con las mismas columnas,
         // sin cambiar el orden (los bloques padre siguen yendo antes que sus hijos)
         let falta = false;
+        const aceptada = new Map();   // lo que de verdad quedó guardado en Supabase
         for (const tramo of tramosIguales(lote.map(f => sinNulos(t, limpiar(f))))) {
-          const { error } = await sb.from(t).upsert(tramo, { onConflict: clave(t) });
+          const { data, error } = await sb.from(t).upsert(tramo, { onConflict: clave(t) }).select(clave(t) + ',editado_en');
           if (error && OPCIONALES.has(t) && faltaTabla(error.message)) { estadoSync.faltan.add(t); falta = true; break; }
           if (error) throw errorClaro(t, error);
+          for (const r of data || []) aceptada.set(r[clave(t)], new Date(r.editado_en).getTime());
         }
         if (falta) break;   // se queda pendiente hasta que exista la tabla
         for (const f of lote) {
           const actual = mem[t].get(f[clave(t)]);
+          // Si otro dispositivo subió algo más nuevo justo a la vez, Supabase se quedó con lo suyo:
+          // esto sigue por subir y en la próxima sincronización se junta
+          const guardada = aceptada.get(f[clave(t)]);
+          if (guardada != null && guardada !== new Date(f.editado_en).getTime()) { programarSubida(); continue; }
           if (actual && actual.editado_en === f.editado_en) {
-            delete actual._pendiente;
+            delete actual._pendiente; delete actual._sinFusion;
             await idb(t, 'readwrite', s => s.put(actual));
+            await baseQuitar(t, f[clave(t)]);
           }
         }
       }
@@ -256,7 +288,8 @@ export async function sincronizar({ forzar = false } = {}) {
         estadoSync.faltan.delete(t);
         for (const r of data) {
           const local = mem[t].get(r[clave(t)]);
-          if (local && local._pendiente && new Date(local.editado_en) > new Date(r.editado_en)) continue;
+          // Lo cambiado aquí y aún sin subir no se pisa: se junta en la próxima subida
+          if (local && local._pendiente) { programarSubida(); continue; }
           const mismaVersion = local && new Date(local.editado_en).getTime() === new Date(r.editado_en).getTime();
           if (!mismaVersion) nuevos++;
           mem[t].set(r[clave(t)], r);
@@ -270,7 +303,7 @@ export async function sincronizar({ forzar = false } = {}) {
     }
     estadoSync.ultima = new Date();
     await metaPoner('ultima_sync', estadoSync.ultima.toISOString());
-    if (nuevos || vaciado) avisar('datos');
+    if (nuevos || vaciado || estadoSync.juntadas) avisar('datos');
     return true;
   } catch (e) {
     console.error(e);
@@ -283,6 +316,36 @@ export async function sincronizar({ forzar = false } = {}) {
     estadoSync.enCurso = false;
     avisar('sync');
   }
+}
+
+// Trae del servidor las filas que vas a subir y, si otro dispositivo las cambió
+// después de tu última sincronización, junta los dos cambios (fusion.js).
+// Devuelve false si la tabla aún no existe en Supabase.
+async function juntarConServidor(t) {
+  const k = clave(t);
+  const filas = [...mem[t].values()].filter(f => f._pendiente && !f._sinFusion);
+  for (let i = 0; i < filas.length; i += 100) {
+    const lote = filas.slice(i, i + 100);
+    const { data, error } = await sb.from(t).select('*').in(k, lote.map(f => f[k]));
+    if (error && OPCIONALES.has(t) && faltaTabla(error.message)) { estadoSync.faltan.add(t); return false; }
+    if (error) throw errorClaro(t, error);
+    for (const srv of data || []) {
+      const local = mem[t].get(srv[k]);
+      if (!local || !local._pendiente) continue;
+      const base = await baseLeer(t, srv[k]);
+      const tSrv = new Date(srv.editado_en).getTime();
+      if (base ? tSrv <= new Date(base.editado_en).getTime() : tSrv <= new Date(local.editado_en).getTime()) continue;   // nadie más la cambió
+      const junta = fusionarFila(t, base ? limpiar(base) : null, limpiar(local), srv);
+      // Más nueva que la del servidor, para que la acepte (aunque los relojes no vayan igual)
+      junta.editado_en = new Date(Math.max(Date.now(), tSrv + 1)).toISOString();
+      junta._pendiente = 1;
+      mem[t].set(srv[k], junta);
+      await idb(t, 'readwrite', s => s.put(junta));
+      await basePoner(t, srv[k], srv);    // lo del servidor ya está incluido
+      estadoSync.juntadas = (estadoSync.juntadas || 0) + 1;
+    }
+  }
+  return true;
 }
 
 export async function leerUltimaSync() {
@@ -326,6 +389,7 @@ async function vaciarLocal(salvoDesde = null) {
     mem[t] = new Map(guardar.map(f => [f[clave(t)], f]));
   }
   for (const t of TABLAS) await metaPoner('cursor_' + t, null);
+  await idb('_base', 'readwrite', s => s.clear());
 }
 
 let reiniciando = false;
@@ -384,7 +448,7 @@ export async function restaurarCopia(copia) {
       if (t === 'ajustes') fila.user_id = usuarioId;
       sinNulos(t, fila);                 // sin null en columnas obligatorias
       fila.editado_en = ahora;           // la copia manda sobre lo que haya ahora
-      fila._pendiente = 1;
+      fila._pendiente = 1; fila._sinFusion = 1;
       mem[t].set(fila[clave(t)], fila);
       await idb(t, 'readwrite', s => s.put(fila));
       n++;

@@ -81,21 +81,28 @@ export function filaDeLichess(g, yo) {
   const nombre = c => g.players?.[c]?.user?.name || (g.players?.[c]?.aiLevel ? `Stockfish nivel ${g.players[c].aiLevel}` : 'Anónimo');
   const color = nombre('white').toLowerCase() === n ? 'white' : nombre('black').toLowerCase() === n ? 'black' : null;
   const rival = color ? nombre(color === 'white' ? 'black' : 'white') : null;
-  const pgn = g.pgn ? leerUna(g.pgn).cuerpo : jugadasAPgn(g.moves);
+  const resultado = g.winner === 'white' ? '1-0' : g.winner === 'black' ? '0-1' : ['draw', 'stalemate'].includes(g.status) ? '1/2-1/2' : null;
+  // Si Lichess manda el análisis del ordenador (comentarios y variantes en el PGN), la partida
+  // se guarda limpia (solo las jugadas) y el análisis va aparte, en «analisisL», para leerlo
+  const cuerpo = g.pgn ? leerUna(g.pgn).cuerpo : '';
+  const conAnalisis = /[{(]/.test(cuerpo);
+  const pgn = cuerpo && !conAnalisis ? cuerpo : jugadasAPgn(g.moves, resultado);
+  const yoA = color && g.players?.[color]?.analysis, elA = color && g.players?.[color === 'white' ? 'black' : 'white']?.analysis;
   return {
     origen: 'lichess', lichess_id: g.id, pgn,
     fecha: g.createdAt ? new Date(g.createdAt).toISOString().slice(0, 10) : null,
     color, rival,
-    resultado: g.winner === 'white' ? '1-0' : g.winner === 'black' ? '0-1' : ['draw', 'stalemate'].includes(g.status) ? '1/2-1/2' : null,
+    resultado,
     apertura: g.opening?.name || null,
     ritmo: RITMO_LICHESS[g.speed] || null,
     elo_propio: color ? g.players[color]?.rating || null : null,
     elo_rival: color ? g.players[color === 'white' ? 'black' : 'white']?.rating || null : null,
     rated: !!g.rated,
     jugadas: (g.moves || '').split(' ').filter(Boolean).length,
+    analisisL: conAnalisis ? { texto: g.pgn, prec: yoA?.accuracy != null ? { yo: yoA.accuracy, rival: elA?.accuracy ?? null } : null } : null,
   };
 }
-const jugadasAPgn = moves => (moves || '').split(' ').filter(Boolean).map((m, i) => (i % 2 ? m : `${i / 2 + 1}. ${m}`)).join(' ') + ' *';
+const jugadasAPgn = (moves, res) => (moves || '').split(' ').filter(Boolean).map((m, i) => (i % 2 ? m : `${i / 2 + 1}. ${m}`)).join(' ') + ' ' + (res || '*');
 
 // Resultado desde tu lado
 export function miResultado(p) {
@@ -308,12 +315,10 @@ export function analizar(p, ms, ej, rep) {
 // ---------------------------------------------------------------------
 //  RESUMEN: resultados y errores que más se repiten
 // ---------------------------------------------------------------------
-export function resumen(partidas, momentos, nombreApertura) {
+// (lo de cada apertura lo cuenta la app en «Tus aperturas: cómo te va»)
+export function resumen(partidas, momentos) {
   const cuenta = l => ({ n: l.length, v: l.filter(p => miResultado(p) === 'victoria').length, t: l.filter(p => miResultado(p) === 'tablas').length, d: l.filter(p => miResultado(p) === 'derrota').length });
   const porColor = { white: cuenta(partidas.filter(p => p.color === 'white')), black: cuenta(partidas.filter(p => p.color === 'black')) };
-  const grupos = new Map();
-  for (const p of partidas) { const k = nombreApertura(p) || 'Sin apertura'; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(p); }
-  const porApertura = [...grupos].map(([k, l]) => ({ nombre: k, ...cuenta(l) })).sort((a, b) => b.n - a.n);
   const errores = new Map();
   for (const m of momentos.filter(m => m.tipo === 'error' && m.concepto_id)) errores.set(m.concepto_id, (errores.get(m.concepto_id) || 0) + 1);
   const repetidos = [...errores].map(([id, n]) => ({ id, n })).sort((a, b) => b.n - a.n).slice(0, 6);
@@ -322,6 +327,6 @@ export function resumen(partidas, momentos, nombreApertura) {
   const porTipo = Object.keys(TIPOS_ERROR).map(k => { const n = conTipo.filter(m => m.tipo_error === k).length; return { tipo: k, n, pct: conTipo.length ? Math.round(n / conTipo.length * 100) : 0 }; })
     .filter(x => x.n).sort((a, b) => b.n - a.n);
   const errTotal = momentos.filter(m => m.tipo === 'error').length;
-  return { total: cuenta(partidas), porColor, porApertura, repetidos, porTipo, conTipo: conTipo.length, sinTipo: errTotal - conTipo.length,
+  return { total: cuenta(partidas), porColor, repetidos, porTipo, conTipo: conTipo.length, sinTipo: errTotal - conTipo.length,
     sinConcepto: momentos.filter(m => m.tipo === 'error' && !m.concepto_id).length };
 }

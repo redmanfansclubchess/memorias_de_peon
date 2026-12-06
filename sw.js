@@ -2,9 +2,9 @@
 //  MdP · sw.js — guarda la app en el dispositivo para usarla sin conexión.
 //  Al publicar una versión nueva, cambia VERSION para que se actualice.
 // =====================================================================
-const VERSION = 'mdp-6.2.0';
+const VERSION = 'mdp-6.3.0';
 const APP = [
-  './', './index.html', './css/mdp.css', './js/app.js', './js/datos.js', './js/tablero.js', './js/biblioteca.js', './js/repaso.js', './js/repertorio.js', './js/partidas.js', './js/comentar.js', './js/fuentes.js',
+  './', './index.html', './css/mdp.css', './js/app.js', './js/datos.js', './js/fusion.js', './js/tablero.js', './js/biblioteca.js', './js/repaso.js', './js/repertorio.js', './js/partidas.js', './js/comentar.js', './js/fuentes.js',
   './manifest.json', './favicon-32.png', './favicon-192.png', './apple-touch-icon.png',
 ];
 // Versiones FIJAS (las probadas). Actualizar una librería es un cambio aparte, con sus pruebas.
