@@ -11,6 +11,8 @@ import { conFuentes } from './fuentes.js';
 export const FEN_INICIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const COLORES = { G: 'green', R: 'red', B: 'blue', Y: 'yellow' };
 const LETRA = { green: 'G', red: 'R', blue: 'B', yellow: 'Y' };
+// Lo que significa cada color de flecha (tu código al preparar las líneas)
+const COLORES_FLECHA = [['green', 'g', 'jugada'], ['yellow', 'y', 'amenaza'], ['blue', 'b', 'defensa'], ['red', 'r', 'ataque o cambio']];
 const FIGURAS = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘' };
 
 let notacion = 'letras';
@@ -315,6 +317,21 @@ export function lineasAPgn(lineas, cabeceras = {}) {
 // ---------------------------------------------------------------------
 // El botón de Lichess va al final, lejos de las flechas (con el dedo se pulsaba sin querer).
 // Con botonLichess: false, la vista lo pone en su fila de acciones y llama a abrirLichess().
+// Botones para recorrer las jugadas. En el móvil, ◀ ▶ grandes (los que más se usan) e inicio y
+// final más estrechos en los extremos; la jugada, encima. Iconos propios (no los emojis del sistema).
+const ICO_NAV = {
+  ini: '<path d="M6 5v14M18 6l-7 6 7 6"/>', ant: '<path d="M15 5l-7 7 7 7"/>',
+  sig: '<path d="M9 5l7 7-7 7"/>', fin: '<path d="M18 5v14M6 6l7 6-7 6"/>',
+};
+const icoNav = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO_NAV[k]}</svg>`;
+const navJugadas = (extra = '') => `<div class="nav-jug">
+      <button data-ir="ini" class="nav-ext" aria-label="Inicio">${icoNav('ini')}</button>
+      <button data-ir="ant" class="nav-paso" aria-label="Anterior">${icoNav('ant')}</button>
+      <span class="ply-txt"></span>
+      <button data-ir="sig" class="nav-paso" aria-label="Siguiente">${icoNav('sig')}</button>
+      <button data-ir="fin" class="nav-ext" aria-label="Final">${icoNav('fin')}</button>${extra}
+    </div>`;
+
 export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInicial = 0, alMover = () => {}, pgnLichess = null, idLichess = null, botonLichess = true, alColumna = null, critico = null, errores = null } = {}) {
   // En pantalla estrecha: tablero, flechas, comentario y jugadas, uno debajo de otro.
   // En pantalla ancha (CSS + encajarAlto): el tablero a la izquierda y «.v-lado» a la derecha,
@@ -323,13 +340,7 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
   contenedor.innerHTML = `<div class="visor-in">
     <div class="tablero"></div>
     <div class="v-lado">
-      <div class="nav-jug">
-        <button data-ir="ini" aria-label="Inicio">⏮</button>
-        <button data-ir="ant" aria-label="Anterior">◀</button>
-        <span class="ply-txt"></span>
-        <button data-ir="sig" aria-label="Siguiente">▶</button>
-        <button data-ir="fin" aria-label="Final">⏭</button>
-      </div>
+      ${navJugadas()}
       <div class="comentario-jug"></div>
       <div class="lista-jug"></div>
       <div class="v-extra"></div>
@@ -461,15 +472,13 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     </div>
     <div class="herr herr-dibujar" hidden>
       <span class="pinceles">
-        <button data-pincel="green" class="pincel g on" aria-label="Verde"></button>
-        <button data-pincel="red" class="pincel r" aria-label="Rojo"></button>
-        <button data-pincel="blue" class="pincel b" aria-label="Azul"></button>
-        <button data-pincel="yellow" class="pincel y" aria-label="Amarillo"></button>
+        ${COLORES_FLECHA.map(([b, k, n]) => `<button data-pincel="${b}" class="pincel ${k}${b === 'green' ? ' on' : ''}" aria-label="${n}" title="${n}"></button>`).join('')}
       </span>
       <button data-acc="deshacer" class="chip" aria-label="Deshacer el último dibujo" title="Deshacer">↶ Deshacer</button>
       <button data-acc="limpiar" class="chip">Borrar todo</button>
       <p class="ayuda">Toca la casilla de salida y la de llegada para una flecha; dos veces la misma casilla, para un círculo. Repetir una flecha o un círculo lo quita; ↶ deshace el último dibujo.</p>
     </div>
+    ${leyendaFlechas()}
     <div class="herr herr-posicion" hidden>
       <div class="paleta cg-wrap"></div>
       <div class="fila-btn">
@@ -482,14 +491,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     </div>
     <div class="ed-tablero"><div class="ed-tablero-in">
     <div class="tablero"></div>
-    <div class="nav-jug">
-      <button data-ir="ini" aria-label="Inicio">⏮</button>
-      <button data-ir="ant" aria-label="Anterior">◀</button>
-      <span class="ply-txt"></span>
-      <button data-ir="sig" aria-label="Siguiente">▶</button>
-      <button data-ir="fin" aria-label="Final">⏭</button>
-      <button data-acc="girar" aria-label="Girar tablero">⟲</button>
-    </div>
+    ${navJugadas('<button data-acc="girar" class="nav-girar" aria-label="Girar tablero">⟲</button>')}
     </div></div>
     <div class="ed-abajo">
     <label class="campo-com">Comentario <small>(también es la pista en el repaso)</small>
@@ -763,6 +765,19 @@ export function efecto(tipo) {
 }
 const sonidoDe = san => efecto(/x/.test(san || '') ? 'capturar' : 'mover');
 
+// Leyenda pequeña y discreta; se pliega y se despliega con un toque (y se recuerda)
+export function leyendaFlechas() {
+  let plegada = false; try { plegada = localStorage.getItem('mdp-leyenda') === '0'; } catch {}
+  return `<p class="leyenda-flechas${plegada ? ' plegada' : ''}"><button type="button" aria-label="Mostrar u ocultar la leyenda de colores">
+    ${COLORES_FLECHA.map(([, k, n]) => `<span><i class="${k}"></i><em>${n}</em></span>`).join('')}</button></p>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('.leyenda-flechas button'); if (!b) return;
+  const p = b.parentElement, plegar = !p.classList.contains('plegada');
+  document.querySelectorAll('.leyenda-flechas').forEach(x => x.classList.toggle('plegada', plegar));
+  try { localStorage.setItem('mdp-leyenda', plegar ? '0' : '1'); } catch {}
+});
+
 export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pedirPromocion, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {} } = {}) {
   contenedor.innerHTML = `<div class="tablero"></div>`;
   const turnoEn = ply => colorDe(fenDe(ej, ply));
@@ -820,9 +835,14 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   };
   let sonado = ply;   // la posición inicial no suena
   const flechaBuena = () => { const s = ej.jugadas[ply]; return { orig: s.uci.slice(0, 2), dest: s.uci.slice(2, 4), brush: 'green' }; };
+  // Tus flechas de una posición (las que dibujaste al preparar la línea)
+  const formasEn = k => (k > 0 ? ej.jugadas[k - 1].formas : ej.formas0) || [];
+  // Al entrenar, tus flechas no se ven mientras piensas (la pintas tú en la cabeza):
+  // salen después, como corrección, junto con tu comentario. Aprendiendo, siempre a la vista.
+  let ideas = [];
   function avanzar() {
     if (ply >= ultima) {
-      terminado = true; ponerPosicion();
+      terminado = true; ponerPosicion(ideas);
       if (!perdidas) setTimeout(() => efecto('fin'), 250);
       alTerminar({ errores, perdidas });
       return;
@@ -831,17 +851,16 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
       ponerPosicion(ply ? ej.jugadas[ply - 1].formas || [] : ej.formas0 || []);
       return;
     }
-    if (turnoEn(ply) !== color) {        // juega el rival
-      ponerPosicion();
-      espera = setTimeout(() => { ply++; const jr = ej.jugadas[ply - 1]; ponerPosicion(jr.formas || []); alRival(etiquetaJugada(ej, ply), (jr.comentario || '').trim()); avanzar(); }, 550);
+    if (turnoEn(ply) !== color) {        // juega el rival (si acabas de acertar y hay flechas, da tiempo a verlas)
+      const pausa = ideas.length ? 1600 : 550;
+      ponerPosicion(ideas); ideas = [];
+      espera = setTimeout(() => { ply++; const jr = ej.jugadas[ply - 1]; ponerPosicion(aprender ? jr.formas || [] : []); alRival(etiquetaJugada(ej, ply), (jr.comentario || '').trim()); avanzar(); }, pausa);
       return;
     }
-    intentos = 0;
-    // Lo que dibujaste en la jugada del rival se queda en el tablero mientras piensas
-    const delRival = ply > inicio && turnoEn(ply - 1) !== color ? (ej.jugadas[ply - 1].formas || []) : [];
-    if (aprender) { ponerPosicion([...delRival, flechaBuena()]); alTurno({ ply, comentario: ej.jugadas[ply].comentario || '' }); }
+    intentos = 0; ideas = [];
+    if (aprender) { ponerPosicion([...(ply > inicio ? formasEn(ply) : []), flechaBuena()]); alTurno({ ply, comentario: ej.jugadas[ply].comentario || '' }); }
     else {
-      ponerPosicion(delRival);
+      ponerPosicion([]);                 // tablero limpio mientras piensas
       // Al repetir para practicar: tu comentario de cada jugada se ve sin pedir pista
       if (verIdeas) alTurno({ ply, comentario: (ej.jugadas[ply].comentario || '').trim() || (ply === inicio ? (ply ? ej.jugadas[ply - 1].comentario : ej.comentario0) || '' : '').trim() });
     }
@@ -856,9 +875,10 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
       promotion = sol.uci.length > 4 ? sol.uci[4] : (pedirPromocion ? await pedirPromocion(color) : 'q');
     intentos++;
     if (orig + dest + (promotion || '') === sol.uci || (!promotion && orig + dest === sol.uci.slice(0, 4))) {
+      if (!aprender) ideas = [...formasEn(ply), ...(sol.formas || [])];   // acertaste: ahora sí, tus flechas
       ply++;
-      alJugada({ ok: true, ply });
-      ponerPosicion(sol.formas || []);
+      alJugada({ ok: true, ply, comentario: (sol.comentario || '').trim() });
+      ponerPosicion(ideas);
       avanzar();
       return;
     }
@@ -880,10 +900,20 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   function ensenar() {
     const sol = ej.jugadas[ply];
     perdidas++;
+    const tuyas = formasEn(ply);
     ply++;
-    ponerPosicion([{ orig: sol.uci.slice(0, 2), dest: sol.uci.slice(2, 4), brush: 'green' }]);
-    alJugada({ ok: false, perdida: true, ply, jugada: etiquetaJugada(ej, ply) });
-    espera = setTimeout(avanzar, 1200);
+    ponerPosicion([...tuyas, { orig: sol.uci.slice(0, 2), dest: sol.uci.slice(2, 4), brush: 'green' }]);   // la buena, con tus flechas
+    alJugada({ ok: false, perdida: true, ply, jugada: etiquetaJugada(ej, ply), comentario: (sol.comentario || '').trim() });
+    espera = setTimeout(avanzar, tuyas.length ? 2000 : 1200);
+  }
+  // Pista en el tablero, por escalones: 1) la pieza que hay que mover; 2) tus flechas de esta
+  // posición (o, si no dibujaste ninguna, la flecha de la jugada)
+  function pistaTablero(nivel) {
+    if (terminado || ply >= ultima || ply < ver || turnoEn(ply) !== color) return 0;
+    const s = ej.jugadas[ply], pieza = { orig: s.uci.slice(0, 2), brush: 'green' }, tuyas = formasEn(ply);
+    if (nivel <= 1) { api.setAutoShapes([pieza]); return 1; }
+    api.setAutoShapes(tuyas.length ? [...tuyas, pieza] : [pieza, flechaBuena()]);
+    return tuyas.length ? 2 : 3;   // 3: no tenías flechas, se ve la jugada
   }
   // La pista es texto: tu comentario de esa jugada o de la anterior del rival; nunca la jugada.
   function pista() {
@@ -917,7 +947,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     cerrar: () => { clearTimeout(espera); document.removeEventListener('keydown', tecla); cerrar(); },
     verSiguiente, verHastaPregunta,
     viendo: () => ply < ver && !terminado,
-    pista,
+    pista, pistaTablero,
     ply: () => ply,
     total: () => ultima,
     noLoSe() {
