@@ -778,7 +778,7 @@ document.addEventListener('click', e => {
   try { localStorage.setItem('mdp-leyenda', plegar ? '0' : '1'); } catch {}
 });
 
-export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pedirPromocion, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {} } = {}) {
+export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pausaInicio = 550, pedirPromocion, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {} } = {}) {
   contenedor.innerHTML = `<div class="tablero"></div>`;
   const turnoEn = ply => colorDe(fenDe(ej, ply));
   const ultima = Math.min(fin, ej.jugadas.length);   // hasta dónde se entrena
@@ -840,6 +840,9 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   // Al entrenar, tus flechas no se ven mientras piensas (la pintas tú en la cabeza):
   // salen después, como corrección, junto con tu comentario. Aprendiendo, siempre a la vista.
   let ideas = [];
+  // Si empieza con la jugada del rival (ejercicio que arranca en su pregunta), primero se ve la
+  // posición quieta un momento y después la jugada, delante de ti: así sabes qué acaba de pasar
+  const plyInicio = ply;
   function avanzar() {
     if (ply >= ultima) {
       terminado = true; ponerPosicion(ideas);
@@ -852,7 +855,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
       return;
     }
     if (turnoEn(ply) !== color) {        // juega el rival (si acabas de acertar y hay flechas, da tiempo a verlas)
-      const pausa = ideas.length ? 1600 : 550;
+      const pausa = ideas.length ? 1600 : ply === plyInicio ? pausaInicio : 550;
       ponerPosicion(ideas); ideas = [];
       espera = setTimeout(() => { ply++; const jr = ej.jugadas[ply - 1]; ponerPosicion(aprender ? jr.formas || [] : []); alRival(etiquetaJugada(ej, ply), (jr.comentario || '').trim()); avanzar(); }, pausa);
       return;

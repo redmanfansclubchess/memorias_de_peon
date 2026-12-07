@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, leyendaFlechas, escapar as esc } from './tablero.js';
 
-export const VERSION = '6.4.1 (Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
+export const VERSION = '6.4.2 (Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -185,6 +185,9 @@ function grupoEjemplo(e) {
   if (!g) return 6;
   return g[1] + ((g[1] === 2 || g[1] === 3) && /cuidado/.test(t) ? 0.5 : 0);
 }
+// Un ejercicio se muestra siempre en su pregunta (la posición en la que te toca, con la última
+// jugada del rival marcada); lo que aún no tiene pregunta, desde el principio.
+const plyDeVista = (e, ej) => (e?.es_ejercicio && ej?.jugadas.length ? Math.max(0, Math.min(e.ply_pregunta || 0, ej.jugadas.length - 1)) : 0);
 const ejemplosDe = id => D.lista('ejemplos').filter(e => e.concepto_id === id).sort((a, b) => grupoEjemplo(a) - grupoEjemplo(b) || ordenar(a, b));
 function relacionados(id) {
   return D.lista('enlaces_conceptos')
@@ -773,6 +776,7 @@ function vConcepto(v, id, q = new URLSearchParams()) {
           <div class="visor" data-ej="${e.id}"></div>
           <div class="ej-acciones">
             <span class="fila-rev">${botonRevisada(e)}</span>
+            ${e.es_ejercicio ? '' : `<span class="ins-sinpreg">Sin pregunta</span><a class="btn peq" href="#/ejemplo/${e.id}?pregunta=1">Elegir la pregunta</a>`}
             ${e.es_ejercicio ? `<a class="btn peq primario" href="#/repaso?ejemplo=${e.id}&volver=${encodeURIComponent(`#/concepto/${id}?ej=${e.id}`)}">▶ Practicar</a>
             <span class="ej-rep">${[3, 5, 10].map(n => `<a class="btn peq" href="#/repaso?ejemplo=${e.id}&rep=${n}&volver=${encodeURIComponent(`#/concepto/${id}?ej=${e.id}`)}" title="Repetir ${n} veces seguidas (práctica, no cuenta)">×${n}</a>`).join('')}</span>` : ''}
             <button type="button" class="enlace-acc ej-lichess" data-lichess-ej="${e.id}">Analizar en Lichess ↗</button>
@@ -810,7 +814,8 @@ function vConcepto(v, id, q = new URLSearchParams()) {
   v.querySelectorAll('.visor').forEach(el => {
     const e = D.obtener('ejemplos', el.dataset.ej);
     try {
-      const vis = crearVisor(el, dePgn(e.pgn || (e.fen_inicial ? `[FEN "${e.fen_inicial}"]` : '')), { orientacion: e.orientacion, botonLichess: false });
+      const ejV = dePgn(e.pgn || (e.fen_inicial ? `[FEN "${e.fen_inicial}"]` : ''));
+      const vis = crearVisor(el, ejV, { orientacion: e.orientacion, botonLichess: false, ply: plyDeVista(e, ejV) });
       limpiezas.push(vis.cerrar);
       v.querySelector(`[data-lichess-ej="${e.id}"]`)?.addEventListener('click', () => vis.abrirLichess());
     } catch (err) {
@@ -1144,7 +1149,7 @@ function vEjemplo(v, id, q) {
   // Copia de otro ejemplo: todo igual que el original, pero aún sin guardar
   const original = nuevo && q.get('copia') ? D.obtener('ejemplos', q.get('copia')) : null;
   const fila = original ? { ...Object.fromEntries(Object.entries(original).filter(([k]) => !k.startsWith('_') && !['id', 'editado_en', 'actualizado_en', 'creado_en', 'borrado_en', 'revisada_en', 'orden'].includes(k))), titulo: `${original.titulo || 'Ejemplo'} (copia)` }
-    : nuevo ? { concepto_id: q.get('concepto'), titulo: '', orientacion: 'white' } : D.obtener('ejemplos', id);
+    : nuevo ? { concepto_id: q.get('concepto'), titulo: '', orientacion: 'white', es_ejercicio: true } : D.obtener('ejemplos', id);
   if (!fila || !D.obtener('conceptos', fila.concepto_id)) return ir('#/conceptos');
   const concepto = D.obtener('conceptos', fila.concepto_id);
   // Desde otra pantalla («Crear ejemplo desde aquí») llega un borrador con la posición
@@ -1276,6 +1281,13 @@ function vEjemplo(v, id, q) {
     && v.querySelector('#ej-ejercicio').checked === !!original.es_ejercicio && Math.min(pregunta, Math.max(0, ej.jugadas.length - 1)) === (original.ply_pregunta || 0)
     && (v.querySelector('#ej-enunciado').value.trim() || null) === (original.enunciado || null);
   protegerSalida(v, () => cambios || !!original, () => (copiaIgual() ? AVISO_COPIA : null));
+  // «Elegir la pregunta» (desde la ficha): se marca como ejercicio y se abre la parte de la pregunta
+  if (q.get('pregunta') === '1' && !fila.es_ejercicio) {
+    const casilla = v.querySelector('#ej-ejercicio');
+    casilla.checked = true; casilla.dispatchEvent(new Event('change'));
+    aviso('Ve con el tablero a la jugada que será la pregunta y pulsa «Marcar … como pregunta»');
+    requestAnimationFrame(() => v.querySelector('#ej-panel')?.scrollIntoView({ block: 'center' }));
+  }
   if (original) v.querySelector('.ej-cab').insertAdjacentHTML('afterend', `<p class="aviso-copia">Es una <b>copia</b> de «${esc(original.titulo || 'Ejemplo')}». Cambia lo que quieras (por ejemplo, la respuesta del rival) y guárdala. Si no cambias nada, no se guarda.</p>`);
   v.querySelector('#guardar').addEventListener('click', async () => {
     const err = ed.confirmar();
@@ -2605,7 +2617,7 @@ function vImprimir(v, _id, q) {
       ${c.explicacion ? `<div class="md">${md(c.explicacion)}</div>` : ''}
       ${ejs.map((e, i) => {
         let ej; try { ej = dePgn(e.pgn || `[FEN "${e.fen_inicial}"]`); } catch (err) { return ''; }
-        return `<div class="p-ej">${diagrama(ej, { orientacion: e.orientacion })}
+        return `<div class="p-ej">${diagrama(ej, { orientacion: e.orientacion, ply: plyDeVista(e, ej) })}
           <div class="p-ej-txt"><b>${esc(e.titulo || 'Ejemplo ' + (i + 1))}</b>
           ${ej.comentario0 ? `<p>${F.conFuentes(ej.comentario0)}</p>` : ''}
           ${ej.jugadas.length ? `<p class="p-jug">${textoJugadas(ej)}</p>` : `<p class="p-turno">Juegan ${ej.fen0.split(' ')[1] === 'b' ? 'negras' : 'blancas'}</p>`}</div></div>`;
@@ -2744,7 +2756,7 @@ function abrirTermino(k, mapa = terminos()) {
   const c = t.ficha && D.obtener('conceptos', t.ficha);
   const e = c && ejemplosDe(c.id)[0];
   let dg = '';
-  if (e) { try { dg = diagrama(dePgn(e.pgn || `[FEN "${e.fen_inicial}"]`), { orientacion: e.orientacion }); } catch (err) { dg = ''; } }
+  if (e) { try { const ejG = dePgn(e.pgn || `[FEN "${e.fen_inicial}"]`); dg = diagrama(ejG, { orientacion: e.orientacion, ply: plyDeVista(e, ejG) }); } catch (err) { dg = ''; } }
   const d = document.createElement('div');
   d.className = 'modal hoja-abajo';
   d.innerHTML = `<div class="modal-caja termino">
@@ -2992,7 +3004,7 @@ function vCuaderno(v, _id, q) {
       const sus = ejemplosDe(c.id).filter(e => !e.borrado_en && pasa(e));
       const ver = pasa(c) || sus.length;
       return ver ? fila(`#/concepto/${c.id}`, c.titulo, `${ejemplosDe(c.id).length} ${ejemplosDe(c.id).length === 1 ? 'ejemplo' : 'ejemplos'}`, c, veces('concepto', c.id))
-        + sus.map(e => fila(`#/concepto/${c.id}`, e.titulo || 'Ejemplo', e.es_ejercicio ? 'Ejercicio' : 'Para leer', e, veces('ejemplo', e.id), ' cu-sub')).join('') : '';
+        + sus.map(e => fila(`#/concepto/${c.id}`, e.titulo || 'Ejemplo', e.es_ejercicio ? 'Ejercicio' : 'Sin pregunta todavía', e, veces('ejemplo', e.id), ' cu-sub')).join('') : '';
     }).join('');
     return filas ? `<details class="cu-grupo"${f !== 'todo' ? ' open' : ''}><summary><b>${esc(b.nombre)}</b><small>${l.length} ${l.length === 1 ? 'ficha' : 'fichas'} · ${l.filter(c => c.revisada_en).length} revisadas</small></summary><div class="lista">${filas}</div></details>` : '';
   }).join('');
@@ -3019,7 +3031,7 @@ function vCuaderno(v, _id, q) {
     <div class="cu-cifras">
       <a href="#/conceptos"><b>${fichas.length}</b><span>fichas</span></a>
       <a href="#/cuaderno-lista/ejercicios${f === 'todo' ? '' : '?f=' + f}"><b>${ejerc.length}</b><span>ejercicios</span></a>
-      <a href="#/cuaderno-lista/lectura${f === 'todo' ? '' : '?f=' + f}"><b>${lectura.length}</b><span>ejemplos para leer</span></a>
+      <a href="#/cuaderno-lista/lectura${f === 'todo' ? '' : '?f=' + f}"><b>${lectura.length}</b><span>sin pregunta todavía</span></a>
       <a href="#/repertorio"><b>${lineas.filter(([, l]) => l.tipo === 'principal').length}</b><span>líneas principales</span></a>
       <a href="#/repertorio"><b>${lineas.filter(([, l]) => l.tipo !== 'principal').length}</b><span>respuestas y trampas</span></a>
       <a href="#/partidas"><b>${mias.length}</b><span>partidas tuyas</span></a>
@@ -3048,11 +3060,11 @@ function vCuaderno(v, _id, q) {
     ${clases.length ? `<div class="lista">${clases.filter(k => f !== 'nuevo' || esNuevo(k)).map(k => `<a class="fila-c" href="#/clase/${k.id}"><span class="fila-txt"><b>${esc(k.titulo || 'Clase')}</b><small>${fechaLarga(k.fecha)} · ${ejemplosDeClase(k.id).length} ejemplos · ${partidasDeClase(k.id).length} partidas</small></span>${ico('flecha', 'peq')}</a>`).join('')}</div>` : '<p class="nada peq">Aún no tienes clases.</p>'}`;
 }
 
-// Listas de Mi cuaderno: todos los ejercicios (o los ejemplos para leer, o los momentos de tus
+// Listas de Mi cuaderno: todos los ejercicios (o los ejemplos aún sin pregunta, o los momentos de tus
 // partidas) en una sola lista, una línea cada uno, con el motivo delante («Clavada · Clásica ·
 // …») y en el orden de Conceptos. Buscador (sin tildes ni plurales: «clavadas», «clásicas»),
 // el filtro de Mi cuaderno y una barra a la derecha para recorrer la lista con el dedo.
-const LISTAS_CU = { ejercicios: 'Ejercicios', lectura: 'Ejemplos para leer', momentos: 'Momentos de partidas' };
+const LISTAS_CU = { ejercicios: 'Ejercicios', lectura: 'Sin pregunta todavía', momentos: 'Momentos de partidas' };
 function filasCuaderno(tipo) {
   const fichas = fichasDeTrabajo();
   // Orden de Conceptos: bloque, tema, ficha
@@ -3886,7 +3898,8 @@ async function vRepaso(v, _id, q) {
   // seguir: la línea pasa del tope recomendado (10 / 8 jugadas). Al llegar al tope se pregunta si
   // terminar o seguir; lo que cuenta es hasta el tope (resPrevio), lo de después es práctica.
   function pintarEntreno(op) {
-    const { ej, color, inicio = 0, fin = Infinity, ver = 0, aprender = false, etiqueta = '', pregunta, extras = [], nota = '', pie = '', css = 'var(--acento)', alFinal = () => {}, seguir = 0, resPrevio = null } = op;
+    const { ej, color, inicio = 0, fin = Infinity, ver = 0, aprender = false, etiqueta = '', pregunta, extras = [], nota = '', pie = '', css = 'var(--acento)', alFinal = () => {}, seguir = 0, resPrevio = null, anunciarRival = false } = op;
+    let anunciado = !anunciarRival;
     let ciegas = false, ocultadas = false;
     const falladas = new Set(), limpias = new Set();   // índices de tus jugadas: falladas y acertadas a la primera
     const hasta = Math.min(fin, ej.jugadas.length);
@@ -3944,7 +3957,7 @@ async function vRepaso(v, _id, q) {
       v.querySelector('#rep-prog').textContent = total <= 1 ? '' : hechas >= total ? `${total} de ${total} jugadas tuyas` : `${aprender ? 'Aprendiendo · ' : ''}Tu jugada ${hechas + 1} de ${total}`;
     };
     const entreno = crearEntrenoLinea(v.querySelector('.rep-tablero'), ej, {
-      color, inicio, fin, ver, aprender, pedirPromocion, verIdeas: !!sesion[i]._rep,
+      color, inicio, fin, ver, aprender, pedirPromocion, verIdeas: !!sesion[i]._rep, pausaInicio: anunciarRival ? 1400 : 550,
       alVer: (jugada, comentario, ultima) => {   // cómo se llega a la pregunta, jugada a jugada, a tu ritmo
         v.querySelector('#rep-pistas').innerHTML = comentario ? `<p class="pista-rep rival"><b>${esc(jugada)}</b> ${F.conFuentes(comentario)}</p>` : '';
         if (ultima) {
@@ -3959,6 +3972,7 @@ async function vRepaso(v, _id, q) {
       },
       alRival: (jugada, comentario) => {   // la respuesta del rival y su porqué (tu comentario en esa jugada); tu idea de antes sigue
         if (ciegas) avisar(`El rival juega ${jugada}`);
+        if (!anunciado) { anunciado = true; avisar(`${color === 'white' ? 'Las negras juegan' : 'Las blancas juegan'} ${jugada}. Ahora tú: ¿cuál es la mejor jugada?`); }
         const caja = v.querySelector('#rep-pistas');
         caja.querySelectorAll('.pista-rep.rival, .pista-rep:not(.idea)').forEach(x => x.remove());
         if (comentario) caja.insertAdjacentHTML('beforeend', `<p class="pista-rep rival"><b>${esc(jugada)}</b> ${F.conFuentes(comentario)}</p>`);
@@ -4032,6 +4046,7 @@ async function vRepaso(v, _id, q) {
     });
     cerrarTablero = entreno.cerrar;
     prog();
+    if (!anunciado) avisar(`Mira la posición: ${color === 'white' ? 'juegan las negras' : 'juegan las blancas'}…`);
     // Pista por escalones: 1) tu comentario y la pieza que hay que mover; 2) tus flechas de esta
     // posición (o la jugada, si no dibujaste ninguna); después, la idea de la ficha
     v.querySelector('#rep-pista').addEventListener('click', () => {
@@ -4089,7 +4104,7 @@ async function vRepaso(v, _id, q) {
       : jugarAntes ? `<b>Juegas con ${color === 'white' ? 'blancas' : 'negras'}.</b> ${esc(c.titulo)}: juega desde el principio; la app mueve las del rival y, al llegar a la pregunta, busca la mejor jugada.`
       : `<b>${juegan(color)}.</b> ${esc(c.titulo)}: ¿cuál es la mejor jugada?`;
     pintarEntreno({
-      ej, color, inicio: desde, pregunta, css,
+      ej, color, inicio: desde, pregunta, css, anunciarRival: desde < preg && !jugarAntes,
       extras: [['Idea', c.principio]],
       pie: `Ficha: <a href="#/concepto/${c.id}">${esc(c.titulo)}</a>${fila.titulo ? ' · ' + esc(fila.titulo) : ''}${tambienEn(t)}${masEnLichess(c)}${etiquetasClase(fila)}${enlacePartidaEj(fila.id)}`,
     });

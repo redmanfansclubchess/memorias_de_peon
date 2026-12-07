@@ -1756,3 +1756,7 @@ html, body, button, a, .tablero, .nav-jug { touch-action: manipulation; }
   .nav-jug .nav-ext, .nav-jug .nav-girar { width: 52px; flex: none; }
   .nav-jug .nav-ext { opacity: .8; }
 }
+/* 6.4.2 · Ejemplo aún sin pregunta: pendiente de convertir en ejercicio */
+.ins-sinpreg { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: color-mix(in srgb, #e0a63a 18%, transparent); color: #8a5a10; border: 1px solid color-mix(in srgb, #e0a63a 55%, transparent); }
+[data-tema="oscuro"] .ins-sinpreg { color: #f1c56d; }
