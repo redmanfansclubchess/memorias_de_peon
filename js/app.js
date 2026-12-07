@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, leyendaFlechas, escapar as esc } from './tablero.js';
 
-export const VERSION = '6.4.0 (Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
+export const VERSION = '6.4.1 (Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -336,15 +336,18 @@ const RUTAS = {
 //  cerrando la ventana) con cambios sin guardar, la app pregunta antes.
 //  Guardar o borrar ponen editando = false, así que no preguntan.
 // ---------------------------------------------------------------------
-let hayCambios = null, hashActual = location.hash;
+let hayCambios = null, textoSalida = null, hashActual = location.hash;
 const estadoCampos = v => [...v.querySelectorAll('input, textarea, select')]
   .filter(x => x.type !== 'search' && x.type !== 'file' && !x.closest('.editor'))
   .map(x => (x.type === 'checkbox' || x.type === 'radio' ? x.checked : x.value)).join('\u0001');
 // Se llama al final de montar el editor; «extra» añade cambios que no son campos (el tablero)
-function protegerSalida(v, extra = () => false) {
+// texto: lo que se pregunta al salir sin guardar (si la pantalla necesita decir algo más concreto)
+function protegerSalida(v, extra = () => false, texto = null) {
   const inicial = estadoCampos(v);
   hayCambios = () => extra() || estadoCampos(v) !== inicial;
+  textoSalida = texto;
 }
+const preguntaSalida = () => (textoSalida && textoSalida()) || 'Tienes cambios sin guardar. ¿Salir sin guardar?';
 const conCambios = () => editando && !!hayCambios && hayCambios();
 
 function pintar(conservarScroll) {
@@ -352,7 +355,7 @@ function pintar(conservarScroll) {
   const scroll = window.scrollY;
   limpiar();
   editando = false;
-  hayCambios = null;
+  hayCambios = null; textoSalida = null;
   hashActual = location.hash;
   const [ruta, q] = (location.hash.slice(2) || 'inicio').split('?');
   const [nombre, id] = ruta.split('/');
@@ -461,7 +464,7 @@ function saludo() {
 const insigniaRevisada = x => (x?.revisada_en ? `<span class="ins-rev" title="Revisada el ${fechaLarga(x.revisada_en)}">${ico('check', 'peq')} Revisada · ${fechaCorta(x.revisada_en)}</span>` : '');
 const botonRevisada = x => (x?.revisada_en
   ? `<span class="barra-rev">${insigniaRevisada(x)}<button type="button" class="btn-lichess peq" data-rev="quitar" data-rid="${x.id}">Quitar</button></span>`
-  : `<button type="button" class="btn peq btn-rev" data-rev="marcar" data-rid="${x.id}">${ico('check', 'peq')} Marcar revisada</button>`);
+  : `<button type="button" class="btn peq btn-rev" data-rev="marcar" data-rid="${x.id}"><span class="rev-circ" aria-hidden="true"></span> Marcar revisada</button>`);
 function montarRevisada(v, x, guardar, repintar) {
   v.querySelectorAll(`[data-rev][data-rid="${x.id}"]`).forEach(b => b.addEventListener('click', async () => {
     if (b.dataset.rev === 'quitar' && !confirm('¿Quitar la marca de revisada?')) return;
@@ -610,11 +613,14 @@ function vConceptos(v, _id, q) {
 // ---------------------------------------------------------------------
 //  BLOQUE: sus temas (plegables) y fichas
 // ---------------------------------------------------------------------
+// Dentro de cada bloque, los accesos de Conceptos siguen a mano (en una fila discreta)
+const accesosConceptos = () => `<nav class="accesos-c"><a href="#/biblioteca">${ico('libro', 'peq')} Biblioteca</a><a href="#/cuaderno">${ico('bandeja', 'peq')} Mi cuaderno</a><a href="#/catalogo">Bloques</a></nav>`;
 function vBloque(v, id, q = new URLSearchParams()) {
   if (id === 'bandeja') {
     const lista = conceptos().filter(c => !c.bloque_id).sort(ordenar);
     v.innerHTML = `
       <div class="cab-vista"><a href="#/conceptos" class="btn-ico">${ico('atras')}</a><h1>Bandeja</h1></div>
+      ${accesosConceptos()}
       <p class="intro">Fichas aún sin clasificar. Ábrelas y elige su bloque cuando tengas un rato.</p>
       ${lista.length ? `<div class="lista">${lista.map(filaConcepto).join('')}</div>` : '<p class="nada">La bandeja está vacía.</p>'}
       <a class="btn flotante" href="#/editar/nuevo?bloque=bandeja" aria-label="Nueva ficha">${ico('mas')}</a>`;
@@ -640,6 +646,7 @@ function vBloque(v, id, q = new URLSearchParams()) {
       <a href="#/conceptos" class="btn-ico">${ico('atras')}</a>
       <span class="bl-ico">${ico(b.icono)}</span><h1>${esc(b.nombre)}</h1>
     </div>
+    ${accesosConceptos()}
     ${b.descripcion ? `<p class="intro">${esc(b.descripcion)}</p>` : ''}
     ${temas.map(t => grupo(t, todas.filter(c => c.bloque_id === t.id))).join('')}
     ${sueltas.length || !temas.length ? grupo({ id: 'suelto-' + id, nombre: temas.length ? 'Sin tema' : 'Fichas' }, sueltas).replace(`?bloque=suelto-${id}`, `?bloque=${id}`) : ''}
@@ -764,7 +771,12 @@ function vConcepto(v, id, q = new URLSearchParams()) {
             <button class="btn-ico peq" data-dup="${e.id}" aria-label="Duplicar ejemplo" title="Duplicar (para otra respuesta del rival)">${ico('copiar')}</button>
             <a href="#/ejemplo/${e.id}" class="btn-ico peq" aria-label="Editar ejemplo">${ico('editar')}</a></div>
           <div class="visor" data-ej="${e.id}"></div>
-          <div class="fila-rev">${botonRevisada(e)}</div>
+          <div class="ej-acciones">
+            <span class="fila-rev">${botonRevisada(e)}</span>
+            ${e.es_ejercicio ? `<a class="btn peq primario" href="#/repaso?ejemplo=${e.id}&volver=${encodeURIComponent(`#/concepto/${id}?ej=${e.id}`)}">▶ Practicar</a>
+            <span class="ej-rep">${[3, 5, 10].map(n => `<a class="btn peq" href="#/repaso?ejemplo=${e.id}&rep=${n}&volver=${encodeURIComponent(`#/concepto/${id}?ej=${e.id}`)}" title="Repetir ${n} veces seguidas (práctica, no cuenta)">×${n}</a>`).join('')}</span>` : ''}
+            <button type="button" class="enlace-acc ej-lichess" data-lichess-ej="${e.id}">Analizar en Lichess ↗</button>
+          </div>
           ${clasesDe(e).length || partidaDeEjemplo(e.id) ? `<div class="ej-enlaces">${etiquetasClase(e)}${enlacePartidaEj(e.id)}</div>` : ''}
         </div>`).join('')}
       <a class="btn anadir-ej" href="#/ejemplo/nuevo?concepto=${id}">${ico('mas')} Añadir ejemplo en el tablero</a>
@@ -782,15 +794,8 @@ function vConcepto(v, id, q = new URLSearchParams()) {
   // Duplicar: copia el ejemplo y abre la copia, para cambiar la respuesta del rival
   montarRevisada(v, c, x => D.guardar('conceptos', x), () => vConcepto(v, id));
   for (const e of ejemplos) montarRevisada(v, e, x => D.guardar('ejemplos', x), () => vConcepto(v, id));
-  v.querySelectorAll('[data-dup]').forEach(bt => bt.addEventListener('click', async () => {
-    const o = D.obtener('ejemplos', bt.dataset.dup);
-    if (!o) return;
-    const copia = Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('_') && !['id', 'editado_en', 'actualizado_en', 'creado_en', 'borrado_en'].includes(k)));
-    copia.titulo = `${o.titulo || 'Ejemplo'} (copia)`;
-    const nueva = await D.guardar('ejemplos', copia);
-    aviso('Ejemplo duplicado. Cambia la respuesta del rival y guarda.');
-    ir('#/ejemplo/' + nueva.id);
-  }));
+  // Duplicar: la copia se abre en el editor y solo se guarda si la cambias (así no hay repetidos)
+  v.querySelectorAll('[data-dup]').forEach(bt => bt.addEventListener('click', () => ir(`#/ejemplo/nuevo?concepto=${id}&copia=${bt.dataset.dup}`)));
   v.querySelector('#completar')?.addEventListener('click', async () => {
     const it = itBiblio;
     c.principio = c.principio || it.principio;
@@ -805,8 +810,9 @@ function vConcepto(v, id, q = new URLSearchParams()) {
   v.querySelectorAll('.visor').forEach(el => {
     const e = D.obtener('ejemplos', el.dataset.ej);
     try {
-      const vis = crearVisor(el, dePgn(e.pgn || (e.fen_inicial ? `[FEN "${e.fen_inicial}"]` : '')), { orientacion: e.orientacion });
+      const vis = crearVisor(el, dePgn(e.pgn || (e.fen_inicial ? `[FEN "${e.fen_inicial}"]` : '')), { orientacion: e.orientacion, botonLichess: false });
       limpiezas.push(vis.cerrar);
+      v.querySelector(`[data-lichess-ej="${e.id}"]`)?.addEventListener('click', () => vis.abrirLichess());
     } catch (err) {
       console.error(err);
       el.innerHTML = '<p class="error">No se pudo dibujar este ejemplo.</p>';
@@ -1135,26 +1141,29 @@ const AYUDA_PEGAR = 'FEN: la posición (en Lichess, tablero de análisis o edito
 function vEjemplo(v, id, q) {
   editando = true;
   const nuevo = id === 'nuevo';
-  const fila = nuevo ? { concepto_id: q.get('concepto'), titulo: '', orientacion: 'white' } : D.obtener('ejemplos', id);
+  // Copia de otro ejemplo: todo igual que el original, pero aún sin guardar
+  const original = nuevo && q.get('copia') ? D.obtener('ejemplos', q.get('copia')) : null;
+  const fila = original ? { ...Object.fromEntries(Object.entries(original).filter(([k]) => !k.startsWith('_') && !['id', 'editado_en', 'actualizado_en', 'creado_en', 'borrado_en', 'revisada_en', 'orden'].includes(k))), titulo: `${original.titulo || 'Ejemplo'} (copia)` }
+    : nuevo ? { concepto_id: q.get('concepto'), titulo: '', orientacion: 'white' } : D.obtener('ejemplos', id);
   if (!fila || !D.obtener('conceptos', fila.concepto_id)) return ir('#/conceptos');
   const concepto = D.obtener('conceptos', fila.concepto_id);
   // Desde otra pantalla («Crear ejemplo desde aquí») llega un borrador con la posición
   const borrador = nuevo && q.get('borrador') === '1' ? sessionStorage.getItem('mdp-borrador-ejemplo') : null;
   if (borrador) { sessionStorage.removeItem('mdp-borrador-ejemplo'); fila.orientacion = sessionStorage.getItem('mdp-borrador-color') || 'white'; }
-  const ej = borrador ? dePgn(borrador) : nuevo ? ejemploVacio() : dePgn(fila.pgn || `[FEN "${fila.fen_inicial}"]`);
+  const ej = borrador ? dePgn(borrador) : nuevo && !original ? ejemploVacio() : dePgn(fila.pgn || `[FEN "${fila.fen_inicial}"]`);
   let cambios = !!borrador, orientacion = fila.orientacion || 'white';
   // Clases en las que se vio: la marca [%clase …] va en el PGN, pero aquí se elige con casillas
-  const clasesIni = nuevo ? [q.get('clase')].filter(Boolean) : idsClase(fila.pgn);
+  const clasesIni = nuevo && !original ? [q.get('clase')].filter(Boolean) : idsClase(fila.pgn);
   const sinMarca = t => String(t || '').replace(/\s*\[%clase\s+[^\]]*\]/g, '').trim();
   ej.comentario0 = sinMarca(ej.comentario0); ej.jugadas.forEach(j => { j.comentario = sinMarca(j.comentario); });
   let pregunta = fila.ply_pregunta || 0;   // jugada que es la pregunta del ejercicio (índice desde 0)
   // Si hay jugadas antes de la pregunta: de serie, empezar directamente en ella (como los puzzles de
   // Lichess); o, si lo eliges, jugarlas desde el principio
-  let desdeInicio = !nuevo && fila.desde_inicio === true;
+  let desdeInicio = (!nuevo || !!original) && fila.desde_inicio === true;
   v.innerHTML = `
     <div class="cab-vista ej-cab">
       <a href="#/concepto/${concepto.id}" class="btn-ico" aria-label="Volver" id="volver">${ico('atras')}</a>
-      <div class="ej-tit"><h1>${nuevo ? 'Nuevo ejemplo' : 'Ejemplo'}</h1><small>${esc(concepto.titulo)}</small></div>
+      <div class="ej-tit"><h1>${original ? 'Copia del ejemplo' : nuevo ? 'Nuevo ejemplo' : 'Ejemplo'}</h1><small>${esc(concepto.titulo)}</small></div>
       <button class="btn-ico" id="ampliar" aria-label="Ampliar">${ico('ampliar')}</button>
       <button class="btn primario peq" id="guardar">Guardar</button>
     </div>
@@ -1261,10 +1270,17 @@ function vEjemplo(v, id, q) {
   v.querySelector('#ej-titulo').addEventListener('input', () => { cambios = true; });
   v.querySelectorAll('[name=sel-clase]').forEach(i => i.addEventListener('change', () => { cambios = true; }));
   v.querySelector('#ej-ejercicio').addEventListener('change', e => { cambios = true; v.querySelector('#ej-panel').hidden = !e.target.checked; ed.repintar(); });
-  protegerSalida(v, () => cambios);
+  // Una copia sin cambios no se guarda: al salir se avisa y, si guardas, también
+  const AVISO_COPIA = 'La copia no tiene cambios: es igual que el original. Si sales ahora, no se guarda (así no tendrás ejemplos repetidos).\n\n¿Salir sin guardar? (Cancelar: seguir editando)';
+  const copiaIgual = () => original && conMarcasClase(aPgn(ej), clasesElegidas(v)) === original.pgn
+    && v.querySelector('#ej-ejercicio').checked === !!original.es_ejercicio && Math.min(pregunta, Math.max(0, ej.jugadas.length - 1)) === (original.ply_pregunta || 0)
+    && (v.querySelector('#ej-enunciado').value.trim() || null) === (original.enunciado || null);
+  protegerSalida(v, () => cambios || !!original, () => (copiaIgual() ? AVISO_COPIA : null));
+  if (original) v.querySelector('.ej-cab').insertAdjacentHTML('afterend', `<p class="aviso-copia">Es una <b>copia</b> de «${esc(original.titulo || 'Ejemplo')}». Cambia lo que quieras (por ejemplo, la respuesta del rival) y guárdala. Si no cambias nada, no se guarda.</p>`);
   v.querySelector('#guardar').addEventListener('click', async () => {
     const err = ed.confirmar();
     if (err) return alert(err);
+    if (copiaIgual()) { if (confirm(AVISO_COPIA)) { editando = false; ir('#/concepto/' + concepto.id); } return; }
     const comoEjercicio = v.querySelector('#ej-ejercicio').checked;
     if (comoEjercicio && !ej.jugadas.length) return alert('Para usarlo como ejercicio, juega en el tablero al menos la jugada que será la pregunta.');
     Object.assign(fila, {
@@ -3069,19 +3085,24 @@ const variantes = w => [...new Set([w, w.replace(/es$/, ''), w.replace(/s$/, '')
 const encajaBusqueda = (texto, q) => { const t = norm(texto); return norm(q).split(/\s+/).filter(Boolean).every(w => variantes(w).some(x => t.includes(x))); };
 function vCuadernoLista(v, tipo, q) {
   if (!LISTAS_CU[tipo]) return ir('#/cuaderno');
-  const { f, veces, pasa, chips } = estadoCuaderno(q);
+  const { f, veces, pasa } = estadoCuaderno(q);
   const todas = filasCuaderno(tipo).filter(r => pasa(r.x));
+  // Una línea por ejercicio: número, motivo, nombre y, en columnas fijas, [5×] practicada y ✓ revisada
+  const estado = r => { const n = veces(r.tipo, r.x.id);
+    return `<span class="cl-est"><span>${n ? `<i class="cl-px" title="Practicada ${n} ${n === 1 ? 'vez' : 'veces'}">${n}×</i>` : ''}</span><span>${r.x.revisada_en ? `<i class="cl-ok" title="Revisada el ${esc(fechaLarga(r.x.revisada_en))}">${ico('check', 'peq')}</i>` : ''}</span></span>`; };
   const enlace = k => `#/cuaderno-lista/${tipo}${k === 'todo' ? '' : '?f=' + k}`;
   v.innerHTML = `
     <div class="cab-vista"><a href="#/cuaderno${f === 'todo' ? '' : '?f=' + f}" class="btn-ico" aria-label="Volver">${ico('atras')}</a><h1>${LISTAS_CU[tipo]}</h1><span class="cl-cuenta" id="cl-cuenta"></span></div>
     <label class="buscador">${ico('buscar')}<input type="search" id="cl-buscar" placeholder="Buscar: clavada, mates, mi apertura, clásica…" value="${esc(q.get('q') || '')}"></label>
     <nav class="segmento cu-filtros">${FILTROS_CU.map(([k, t]) => `<a href="${enlace(k)}" class="${k === f ? 'on' : ''}">${t}</a>`).join('')}</nav>
-    <div class="lista cl-lista" id="cl-lista">${todas.map((r, i) => `<a class="fila-c cl-fila" href="${r.href}" data-i="${i}"><span class="fila-txt"><span class="cl-t"><b>${esc(r.motivo)}</b> · ${esc(r.titulo)}</span>${chips(r.x, veces(r.tipo, r.x.id), false)}</span>${ico('flecha', 'peq')}</a>`).join('')}</div>
+    <p class="cl-leyenda"><span><i class="cl-px">5×</i> practicada 5 veces</span><span><i class="cl-ok">${ico('check', 'peq')}</i> revisada</span></p>
+    <div class="lista cl-lista" id="cl-lista">${todas.map((r, i) => `<a class="cl-fila" href="${r.href}" data-i="${i}"><span class="cl-n"></span><span class="cl-t"><b>${esc(r.motivo)}</b> · ${esc(r.titulo)}</span>${estado(r)}${ico('flecha', 'peq')}</a>`).join('')}</div>
     <p class="nada peq" id="cl-nada" hidden>Nada con esta búsqueda.</p>
     <div class="cl-carril" id="cl-carril" hidden><span class="cl-pomo"></span><span class="cl-burbuja" hidden></span></div>`;
   const filas = [...v.querySelectorAll('.cl-fila')];
   const cuenta = () => {
     const vis = filas.filter(x => !x.hidden), rev = vis.filter(x => todas[+x.dataset.i].x.revisada_en).length;
+    vis.forEach((x, k) => { x.querySelector('.cl-n').textContent = k + 1; });   // numeradas según lo que ves
     v.querySelector('#cl-cuenta').textContent = `${vis.length} · ${rev} ${rev === 1 ? 'revisado' : 'revisados'}`;
     v.querySelector('#cl-nada').hidden = !!vis.length;
     carril.actualizar();
@@ -6981,11 +7002,11 @@ async function arrancar() {
     const a = e.target.closest('a[href^="#/"]');
     if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || new URL(a.href).hash !== location.hash) return;
     e.preventDefault();
-    if (conCambios() && !confirm('Tienes cambios sin guardar. ¿Salir sin guardar?')) return;
+    if (conCambios() && !confirm(preguntaSalida())) return;
     pintar();
   });
   window.addEventListener('hashchange', () => {
-    if (conCambios() && !confirm('Tienes cambios sin guardar. ¿Salir sin guardar?')) {
+    if (conCambios() && !confirm(preguntaSalida())) {
       history.replaceState(null, '', hashActual);   // te quedas donde estabas, con lo escrito
       return;
     }
