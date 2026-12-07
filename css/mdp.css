@@ -1760,3 +1760,18 @@ html, body, button, a, .tablero, .nav-jug { touch-action: manipulation; }
 .ins-sinpreg { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
   background: color-mix(in srgb, #e0a63a 18%, transparent); color: #8a5a10; border: 1px solid color-mix(in srgb, #e0a63a 55%, transparent); }
 [data-tema="oscuro"] .ins-sinpreg { color: #f1c56d; }
+
+/* ===== 6.4.3 · Otra jugada buena ===== */
+.rep-aviso.bien { color: var(--bien); font-weight: 700; }
+.lista-jug .lj-alt, .p-jug .lj-alt { color: var(--suave); font-size: .92em; padding: 2px 4px; }
+.visor-caja.con-columna .lista-jug .lj-alt { grid-column: 1 / -1; padding: 3px 10px 5px; font-style: italic; }
+.rep-otra { margin: 6px 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--bien) 10%, var(--papel)); border: 1px solid color-mix(in srgb, var(--bien) 35%, var(--linea)); }
+.ed-alt { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
+.ed-alt:empty { display: none; }
+.ed-alt-una { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; }
+.ed-alt .alt-mas { border-style: dashed; }
+.ed-alt-modo { width: 100%; padding: 10px 12px; border-radius: 10px; border: 2px solid var(--bien); background: color-mix(in srgb, var(--bien) 8%, var(--papel)); }
+.ed-alt-modo p { margin: 0 0 6px; font-size: 14px; }
+.ed-alt-modo p b { display: block; margin-bottom: 2px; }
+.ed-alt-modo .ed-alt-sec { font-weight: 700; }
+.ed-alt-modo .fila-btn { margin-top: 4px; }

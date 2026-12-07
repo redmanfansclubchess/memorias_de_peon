@@ -65,6 +65,20 @@ function comentarioPgn(texto, formas) {
   return t ? ` { ${t} }` : '';
 }
 
+// «Otras jugadas buenas» de un ejercicio: cada una es una variante del PGN en lugar de su jugada,
+// con «!» en su primera jugada (así se distingue de cualquier otra variante, que se ignora).
+// En el ejemplo: ej.jugadas[k].alt = [[jugadas de la variante], …]
+function secuenciaPgn(jugadas, turno, num, buena) {
+  let txt = '';
+  jugadas.forEach((j, i) => {
+    if (turno === 'w') txt += ` ${num}.`;
+    else if (i === 0 || jugadas[i - 1].comentario || jugadas[i - 1].formas?.length) txt += ` ${num}...`;
+    txt += ` ${j.san}${buena && i === 0 ? '!' : ''}` + comentarioPgn(j.comentario, j.formas || []);
+    if (turno === 'b') num++;
+    turno = turno === 'w' ? 'b' : 'w';
+  });
+  return txt;
+}
 export function aPgn(ej) {
   let pgn = '';
   if (ej.fen0 !== FEN_INICIAL) pgn += `[SetUp "1"]\n[FEN "${ej.fen0}"]\n\n`;
@@ -73,9 +87,11 @@ export function aPgn(ej) {
   let num = parseInt(partes[5] || '1', 10) || 1;
   let cuerpo = comentarioPgn(ej.comentario0, ej.formas0).trim();
   ej.jugadas.forEach((j, i) => {
+    const previa = ej.jugadas[i - 1];
     if (turno === 'w') cuerpo += ` ${num}.`;
-    else if (i === 0 || ej.jugadas[i - 1].comentario || ej.jugadas[i - 1].formas.length) cuerpo += ` ${num}...`;
+    else if (i === 0 || previa.comentario || previa.formas.length || previa.alt?.length) cuerpo += ` ${num}...`;
     cuerpo += ` ${j.san}` + comentarioPgn(j.comentario, j.formas);
+    for (const v of j.alt || []) if (v.length) cuerpo += ` (${secuenciaPgn(v, turno, num, true).trim()})`;
     if (turno === 'b') num++;
     turno = turno === 'w' ? 'b' : 'w';
   });
@@ -89,12 +105,17 @@ export function dePgn(pgn) {
   const cuerpo = pgn.replace(/\[[A-Za-z]+\s+"[^"]*"\]/g, ' ');
   const chess = new Chess(ej.fen0);
   let i = 0, nivel = 0;
+  let vari = null;   // variante que se está leyendo (primer nivel): { k, chess, jugadas, buena }
   while (i < cuerpo.length) {
     const c = cuerpo[i];
     if (c === '{') {
       const fin = cuerpo.indexOf('}', i);
       const bruto = cuerpo.slice(i + 1, fin < 0 ? cuerpo.length : fin);
       i = fin < 0 ? cuerpo.length : fin + 1;
+      if (nivel === 1 && vari?.jugadas.length) {
+        const { formas, texto } = leerFormas(bruto), d = vari.jugadas[vari.jugadas.length - 1];
+        d.comentario = [d.comentario, texto].filter(Boolean).join(' '); d.formas.push(...formas);
+      }
       if (nivel > 0) continue;
       const { formas, texto } = leerFormas(bruto);
       const destino = ej.jugadas.length ? ej.jugadas[ej.jugadas.length - 1] : null;
@@ -102,13 +123,38 @@ export function dePgn(pgn) {
       else { ej.comentario0 = [ej.comentario0, texto].filter(Boolean).join(' '); ej.formas0.push(...formas); }
       continue;
     }
-    if (c === '(') { nivel++; i++; continue; }
-    if (c === ')') { nivel = Math.max(0, nivel - 1); i++; continue; }
+    if (c === '(') {
+      nivel++; i++;
+      if (nivel === 1 && ej.jugadas.length) {
+        const k = ej.jugadas.length - 1;
+        vari = { k, chess: new Chess(k ? ej.jugadas[k - 1].fen : ej.fen0), jugadas: [], buena: false, rota: false };
+      }
+      continue;
+    }
+    if (c === ')') {
+      if (nivel === 1 && vari) {
+        if (vari.buena && vari.jugadas.length && !vari.rota) (ej.jugadas[vari.k].alt ||= []).push(vari.jugadas);
+        vari = null;
+      }
+      nivel = Math.max(0, nivel - 1); i++; continue;
+    }
     if (/\s/.test(c)) { i++; continue; }
     let fin = i;
     while (fin < cuerpo.length && !/[\s{}()]/.test(cuerpo[fin])) fin++;
     const tok = cuerpo.slice(i, fin);
     i = fin;
+    if (nivel === 1 && vari && !vari.rota) {
+      const lv = tok.replace(/^\d+\.+/, '');
+      if (/^\$(1|3)$/.test(lv) && vari.jugadas.length === 1) { vari.buena = true; continue; }
+      const sinSigno = lv.replace(/[!?]+$/, '');
+      if (!sinSigno || /^\$\d+$/.test(sinSigno) || /^(1-0|0-1|1\/2-1\/2|\*)$/.test(sinSigno)) continue;
+      let mv = null;
+      try { mv = vari.chess.move(sinSigno); } catch (e) { try { mv = vari.chess.move(deEspanol(sinSigno)); } catch (e2) { mv = null; } }
+      if (!mv) { vari.rota = true; continue; }
+      if (!vari.jugadas.length && /^[^!?]*!!?$/.test(lv)) vari.buena = true;
+      vari.jugadas.push({ san: mv.san, uci: mv.from + mv.to + (mv.promotion || ''), fen: vari.chess.fen(), comentario: '', formas: [] });
+      continue;
+    }
     if (nivel > 0) continue;
     const limpio = tok.replace(/^\d+\.+/, '').replace(/[!?]+$/, '');
     if (!limpio || /^\$\d+$/.test(limpio) || /^(1-0|0-1|1\/2-1\/2|\*)$/.test(limpio)) continue;
@@ -201,6 +247,10 @@ const RE_CRITICO = /\[%critico\s+([^\]\s]+)\]/;
 export const criticosDe = texto => [...String(texto || '').matchAll(/\[%critico\s+([^\]\s]+)\]/g)].map(m => m[1]);   // puede haber varios
 // errores: { índice de jugada: 'i' | 'm' | 'b' } (imprecisión, error, error grave), como los colorea Lichess
 const SIGNO_ERROR = { i: '?!', m: '?', b: '??' }, NOMBRE_ERROR = { i: 'Imprecisión', m: 'Error', b: 'Error grave' };
+const textoSecuencia = (jugadas, turno, num) => jugadas.map((j, i) => {
+  const t = (turno === 'w') === (i % 2 === 0) ? 'w' : 'b', n = num + Math.floor((i + (turno === 'b' ? 1 : 0)) / 2);
+  return (t === 'w' ? `${n}. ` : i === 0 ? `${n}… ` : '') + verSan(j.san);
+}).join(' ');
 function listaJugadas(ej, actual, marcas = null, errores = null) {
   if (!ej.jugadas.length) return '';
   const p = ej.fen0.split(' ');
@@ -212,8 +262,11 @@ function listaJugadas(ej, actual, marcas = null, errores = null) {
     const previa = marcas?.previas && i < marcas.pregunta;
     const ev = errores?.[i], rival = ev?.[0] === 'r', grav = rival ? ev.slice(1) : ev;
     html += `<button class="jug${actual === i + 1 ? ' on' : ''}${preg ? ' preg' : ''}${previa ? ' previa' : ''}${ev ? (rival ? ' ev-r' : ' ev-' + ev) : ''}" data-ply="${i + 1}"${preg ? ` title="${marcas ? 'La pregunta del ejercicio' : 'Momento crítico'}"` : ev ? ` title="${rival ? 'Error de tu rival: tu oportunidad' : NOMBRE_ERROR[grav]} (Lichess)"` : ''}>${preg ? '<i>?</i>' : ''}${verSan(j.san)}${ev ? `<sup>${SIGNO_ERROR[grav]}</sup>` : ''}</button>`;
+    // Otras jugadas buenas, como en Lichess: (8… Rxd8 9. Dxb4 Cxb4)
+    for (const v of j.alt || []) html += `<span class="lj-alt" title="También buena">(${textoSecuencia(v, turno, num)})</span>`;
     if (turno === 'b') num++;
     turno = turno === 'w' ? 'b' : 'w';
+    if ((j.alt || []).length && turno === 'b' && i + 1 < ej.jugadas.length) html += `<span class="jnum">${num}…</span><span class="jhueco"></span>`;
   });
   return html;
 }
@@ -461,7 +514,7 @@ export function validarFen(fen) {
 //  sugerir(fenAntes, uci, san, previa) → texto: si se pasa (al comentar una partida), aparece
 //  «Sugerir comentario» cuando hay una jugada y la app tiene algo que decir de ella.
 //  lichess: botón «Analizar en Lichess» abajo, lejos de las flechas, en la jugada que ves.
-export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar = () => {}, alPly = () => {}, pedirPromocion, marcas = () => null, sugerir = null, lichess = true }) {
+export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar = () => {}, alPly = () => {}, pedirPromocion, marcas = () => null, sugerir = null, lichess = true, alternativas = false }) {
   contenedor.innerHTML = `
    <div class="ed-rejilla">
     <div class="ed-arriba">
@@ -499,12 +552,16 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     </label>
     ${sugerir ? '<button type="button" data-acc="sugerir" class="chip sugerir" hidden title="La app explica la idea de la jugada: desarrollo, ruptura, clavada, ataque al rey…">✎ Sugerir comentario</button>' : ''}
     <div class="lista-jug"></div>
+    <div class="ed-alt"></div>
     <button data-acc="cortar" class="chip peligro" hidden>Borrar desde aquí</button>
     ${lichess ? '<button type="button" data-acc="lichess" class="btn-lichess">Analizar en Lichess ↗</button>' : ''}
     </div>
    </div>`;
 
   let modo = 'jugar', ply = ej.jugadas.length, pincel = 'green', origen = null, sugerencia = '';
+  // «Otra jugada buena»: se juega en el tablero, en lugar de la jugada k, con su continuación
+  let alt = null;   // { k, jugadas: [], p: cuántas de ellas se ven }
+  const fenAlt = () => (alt.p ? alt.jugadas[alt.p - 1].fen : fenDe(ej, alt.k));
   const textoSugerido = () => {
     const j = ej.jugadas[ply - 1], previa = ply > 1 ? ej.jugadas[ply - 2] : null;
     try { return sugerir(previa ? previa.fen : ej.fen0, j.uci, j.san, previa) || ''; } catch { return ''; }
@@ -581,7 +638,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
   }
 
   async function mover(orig, dest) {
-    const chess = new Chess(fenDe(ej, ply));
+    const chess = new Chess(alt ? fenAlt() : fenDe(ej, ply));
     const pieza = chess.get(orig);
     let promotion;
     if (pieza && pieza.type === 'p' && (dest[1] === '8' || dest[1] === '1')) {
@@ -590,6 +647,13 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     }
     let m;
     try { m = chess.move({ from: orig, to: dest, promotion }); } catch (e) { refrescar(); return; }
+    if (alt) {
+      if (!alt.p && m.san === ej.jugadas[alt.k].san) { alert('Esa es la jugada de tu ejercicio: haz la otra que también es buena.'); refrescar(); return; }
+      alt.jugadas.splice(alt.p);
+      alt.jugadas.push({ san: m.san, uci: m.from + m.to + (m.promotion || ''), fen: chess.fen(), comentario: '', formas: [] });
+      alt.p++;
+      refrescar(); return;
+    }
     const sig = ej.jugadas[ply];
     if (sig && sig.san === m.san) { ply++; refrescar(); return; }
     ej.jugadas.splice(ply);
@@ -600,6 +664,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
   }
 
   function refrescar() {
+    if (alt) return refrescarAlt();
     const fen = fenDe(ej, ply);
     const j = ply ? ej.jugadas[ply - 1] : null;
     if (modo === 'posicion') {
@@ -629,6 +694,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     $('.lista-jug').innerHTML = listaJugadas(ej, ply, marcas());
     $('.nav-jug').querySelectorAll('[data-ir]').forEach(b => (b.disabled = modo === 'posicion'));
     $('[data-acc="cortar"]').hidden = modo === 'posicion' || ply >= ej.jugadas.length;
+    pintarAlternativas();
     $('[data-acc="deshacer"]').disabled = !historial.length;
     alPly(ply);
     $('[data-acc="turno"]').textContent = turnoPos === 'w' ? 'Juegan blancas' : 'Juegan negras';
@@ -640,6 +706,35 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     ajustar();
   }
 
+  // Las otras jugadas buenas de la jugada que viene, y el botón para añadir una
+  function pintarAlternativas() {
+    const caja = $('.ed-alt');
+    // solo en ejercicios, y en las jugadas de quien resuelve (desde la pregunta)
+    const pq = Math.min(marcas()?.pregunta ?? 0, Math.max(0, ej.jugadas.length - 1));
+    const tuya = ply >= pq && colorDe(fenDe(ej, ply)) === colorDe(fenDe(ej, pq));
+    const sig = alternativas && modo === 'jugar' && tuya && ply < ej.jugadas.length ? ej.jugadas[ply] : null;
+    const base = fenDe(ej, ply).split(' ');
+    caja.innerHTML = sig ? `${(sig.alt || []).map((v, n) => `<span class="ed-alt-una"><span>También buena: <b>${esc(textoSecuencia(v, base[1], +base[5]))}</b></span><button type="button" class="chip" data-acc="alt-quitar" data-n="${n}">Quitar</button></span>`).join('')}
+      <button type="button" class="chip alt-mas" data-acc="alt-nueva">＋ Otra jugada buena en lugar de ${esc(etiquetaJugada(ej, ply + 1))}</button>` : '';
+  }
+  function refrescarAlt() {
+    const fen = fenAlt(), chess = new Chess(fen), turn = colorDe(fen), j = alt.p ? alt.jugadas[alt.p - 1] : null;
+    api.set({ fen, turnColor: turn, lastMove: j ? [j.uci.slice(0, 2), j.uci.slice(2, 4)] : undefined, check: chess.inCheck() ? turn : false,
+      movable: { free: false, color: turn, dests: destinos(chess), showDests: true, events: { after: mover } }, draggable: { enabled: true } });
+    api.setAutoShapes([]);
+    const base = fenDe(ej, alt.k).split(' ');
+    $('.ply-txt').textContent = j ? 'Otra buena: ' + textoSecuencia(alt.jugadas.slice(0, alt.p), base[1], +base[5]).split(' ').slice(-2).join(' ') : `En lugar de ${etiquetaJugada(ej, alt.k + 1)}`;
+    const com = $('.com'); if (document.activeElement !== com) com.value = j ? j.comentario : '';
+    $('.campo-com').hidden = !j;
+    $('.lista-jug').innerHTML = listaJugadas(ej, alt.k, marcas());
+    $('.ed-alt').innerHTML = `<div class="ed-alt-modo"><p><b>Otra jugada buena en lugar de ${esc(etiquetaJugada(ej, alt.k + 1))}</b>
+      Hazla en el tablero y sigue con su continuación (también las del rival) hasta donde quieras que llegue el ejercicio.</p>
+      ${alt.jugadas.length ? `<p class="ed-alt-sec">${esc(textoSecuencia(alt.jugadas, base[1], +base[5]))}</p>` : ''}
+      <div class="fila-btn"><button type="button" class="btn primario peq" data-acc="alt-hecho"${alt.jugadas.length ? '' : ' disabled'}>Guardar esta jugada buena</button><button type="button" class="btn peq" data-acc="alt-cancelar">Cancelar</button></div></div>`;
+    $('[data-acc="cortar"]').hidden = true;
+    contenedor.querySelectorAll('.modos button').forEach(b => { b.disabled = true; });
+    ajustar();
+  }
   function pintarPaleta() {
     const pal = $('.paleta');
     const piezas = [...PIEZAS, ...PIEZAS.map(p => p.toLowerCase())];
@@ -662,6 +757,20 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
   contenedor.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (alt) {   // mientras se graba otra jugada buena: solo sus botones y moverse por ella
+      const a = b.dataset.acc, ir = b.dataset.ir;
+      if (a === 'alt-cancelar') alt = null;
+      else if (a === 'alt-hecho' && alt.jugadas.length) {
+        (ej.jugadas[alt.k].alt ||= []).push(alt.jugadas); ply = alt.k; alt = null; alCambiar(ej);
+      }
+      else if (ir === 'ant' || ir === 'ini') alt.p = ir === 'ini' ? 0 : Math.max(0, alt.p - 1);
+      else if (ir === 'sig' || ir === 'fin') alt.p = ir === 'fin' ? alt.jugadas.length : Math.min(alt.jugadas.length, alt.p + 1);
+      else if (a === 'girar') { orientacion = orientacion === 'white' ? 'black' : 'white'; api.set({ orientation: orientacion }); }
+      if (!alt) contenedor.querySelectorAll('.modos button').forEach(x => { x.disabled = false; });
+      refrescar(); return;
+    }
+    if (b.dataset.acc === 'alt-nueva' && ply < ej.jugadas.length) { alt = { k: ply, jugadas: [], p: 0 }; refrescar(); return; }
+    if (b.dataset.acc === 'alt-quitar') { ej.jugadas[ply].alt.splice(+b.dataset.n, 1); if (!ej.jugadas[ply].alt.length) delete ej.jugadas[ply].alt; alCambiar(ej); refrescar(); return; }
     if (b.dataset.modo && b.dataset.modo !== modo) {
       if (b.dataset.modo === 'posicion' && ej.jugadas.length &&
           !confirm('Al cambiar la posición inicial se borrarán las jugadas de este ejemplo. ¿Seguir?')) return;
@@ -697,6 +806,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
   });
 
   $('.com').addEventListener('input', e => {
+    if (alt) { if (alt.p) alt.jugadas[alt.p - 1].comentario = e.target.value; return; }
     if (ply) ej.jugadas[ply - 1].comentario = e.target.value; else ej.comentario0 = e.target.value;
     $('.lista-jug').innerHTML = listaJugadas(ej, ply, marcas());
     alCambiar(ej);
@@ -781,7 +891,7 @@ document.addEventListener('click', e => {
 export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pausaInicio = 550, pedirPromocion, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {} } = {}) {
   contenedor.innerHTML = `<div class="tablero"></div>`;
   const turnoEn = ply => colorDe(fenDe(ej, ply));
-  const ultima = Math.min(fin, ej.jugadas.length);   // hasta dónde se entrena
+  let ultima = Math.min(fin, ej.jugadas.length);   // hasta dónde se entrena
   let ply = Math.max(0, Math.min(inicio, ultima)), intentos = 0, errores = 0, perdidas = 0, terminado = false, espera = null;
   const { api, cerrar } = montar(contenedor.querySelector('.tablero'), {
     fen: fenDe(ej, ply), orientation: color, turnColor: turnoEn(ply),
@@ -877,7 +987,22 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     if (pieza && pieza.type === 'p' && (dest[1] === '8' || dest[1] === '1'))
       promotion = sol.uci.length > 4 ? sol.uci[4] : (pedirPromocion ? await pedirPromocion(color) : 'q');
     intentos++;
-    if (orig + dest + (promotion || '') === sol.uci || (!promotion && orig + dest === sol.uci.slice(0, 4))) {
+    const es = uci => orig + dest + (promotion || '') === uci || (!promotion && orig + dest === uci.slice(0, 4));
+    // ¿Otra jugada buena? Cuenta igual, y el ejercicio sigue por su continuación
+    const otra = !es(sol.uci) && (sol.alt || []).find(v => es(v[0].uci));
+    if (otra) {
+      const k = ply, base = fenDe(ej, k).split(' ');
+      const asiSeguia = textoSecuencia(ej.jugadas.slice(k, Math.max(ultima, k + 1)), base[1], +base[5]);
+      ej = { ...ej, jugadas: [...ej.jugadas.slice(0, k), ...otra] };   // a partir de aquí, la línea de la otra
+      ultima = ej.jugadas.length;
+      if (!aprender) ideas = [...formasEn(k), ...(otra[0].formas || [])];
+      ply++;
+      alJugada({ ok: true, alternativa: true, ply, sigue: otra.length > 1, asiSeguia, comentario: (otra[0].comentario || '').trim() });
+      ponerPosicion(ideas);
+      avanzar();
+      return;
+    }
+    if (es(sol.uci)) {
       if (!aprender) ideas = [...formasEn(ply), ...(sol.formas || [])];   // acertaste: ahora sí, tus flechas
       ply++;
       alJugada({ ok: true, ply, comentario: (sol.comentario || '').trim() });
@@ -1001,9 +1126,10 @@ export function textoJugadas(ej) {
   let turno = p[1], num = parseInt(p[5], 10) || 1, html = '';
   ej.jugadas.forEach((j, i) => {
     if (turno === 'w') html += `<b>${num}.</b>`;
-    else if (i === 0 || ej.jugadas[i - 1].comentario) html += `<b>${num}…</b>`;
+    else if (i === 0 || ej.jugadas[i - 1].comentario || ej.jugadas[i - 1].alt?.length) html += `<b>${num}…</b>`;
     html += `${esc(verSan(j.san))} `;
     if (j.comentario) html += `<i>${conFuentes(j.comentario)}</i> `;
+    for (const v of j.alt || []) html += `<span class="lj-alt">(${esc(textoSecuencia(v, turno, num))})</span> `;
     if (turno === 'b') num++;
     turno = turno === 'w' ? 'b' : 'w';
   });
