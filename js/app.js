@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, leyendaFlechas, escapar as esc } from './tablero.js';
 
-export const VERSION = '6.4.3 (Otra jugada buena: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación; al practicar cuentan igual y se ven entre paréntesis como en Lichess. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
+export const VERSION = '6.4.4 (Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -1214,6 +1214,7 @@ function vEjemplo(v, id, q) {
       : '<p class="nota">Juega primero las jugadas en el tablero (modo Jugar).</p>';
     v.querySelector('#ej-enunciado').placeholder = `Juegan ${ladoEn(p)}. ${concepto.titulo}: ¿cuál es la mejor jugada?`;
     const n = plyActual ?? ed?.ply() ?? 0;
+    if (ed?.enVariante?.()) { btn.disabled = true; btn.textContent = 'La pregunta se marca en la línea principal'; return; }
     btn.disabled = !n || n - 1 === p;
     btn.textContent = !n ? 'Para cambiar la pregunta, toca su jugada en la lista' : n - 1 === p ? `✓ ${etiquetaJ(ej, n - 1)} es la pregunta` : `Marcar ${etiquetaJ(ej, n - 1)} como pregunta`;
   };
@@ -3952,7 +3953,6 @@ async function vRepaso(v, _id, q) {
       v.querySelector('#rep-ciegas span').textContent = si ? 'Ver piezas' : 'A ciegas';
       v.querySelector('#rep-ciegas-txt')?.remove();
     };
-    let otraNota = '';
     const avisar = (txt, cls) => { const x = v.querySelector('#rep-aviso'); x.textContent = txt; x.className = 'rep-aviso ' + (cls || ''); x.hidden = !txt; };
     const prog = () => {   // cuenta solo tus jugadas
       const hechas = total - mias(Math.max(desdeTuyas, Math.min(entreno.ply(), ej.jugadas.length)));
@@ -3979,7 +3979,7 @@ async function vRepaso(v, _id, q) {
         caja.querySelectorAll('.pista-rep.rival, .pista-rep:not(.idea)').forEach(x => x.remove());
         if (comentario) caja.insertAdjacentHTML('beforeend', `<p class="pista-rep rival"><b>${esc(jugada)}</b> ${F.conFuentes(comentario)}</p>`);
       },
-      alJugada: ({ ok, otraVez, perdida, jugada, comentario, ply: p, alternativa, sigue, asiSeguia }) => {
+      alJugada: ({ ok, otraVez, perdida, jugada, comentario, ply: p, alternativa, sigue }) => {
         if (!otraVez) nivelPista = 0;
         if (!aprender) {
           if (otraVez) falladas.add(p);
@@ -3990,10 +3990,7 @@ async function vRepaso(v, _id, q) {
           v.querySelector('#rep-pistas').innerHTML = comentario && !aprender ? `<p class="pista-rep idea"><b>Tu idea:</b> ${F.conFuentes(comentario)}</p>` : '';
         }
         if (aprender && otraVez) return avisar('Esa no: juega la de la flecha.', 'mal');
-        if (alternativa) {   // otra jugada buena: acierto igual; si no tiene continuación, se ve cómo seguía la otra
-          otraNota = sigue ? '' : asiSeguia;
-          avisar(sigue ? '¡También buena! Seguimos por esta línea.' : '¡También buena!', 'bien');
-        }
+        if (alternativa) avisar(sigue ? '¡También buena! Sigue: el rival contesta.' : '¡También buena!', 'bien');   // otra jugada buena: acierto igual, y se sigue por ella
         else if (ok) avisar(entreno.ply() < entreno.total() ? '¡Bien! Sigue: el rival contesta.' : '');
         else if (otraVez) avisar('No es esa. Te queda un intento.', 'mal');
         else if (perdida) avisar(`La buena era ${jugada}. Seguimos.`, 'mal');
@@ -4031,7 +4028,6 @@ async function vRepaso(v, _id, q) {
         avisar('');
         const fin = v.querySelector('#rep-fin');
         fin.innerHTML = `<p class="rep-resultado ${res}">${texto}</p>
-          ${otraNota ? `<p class="rep-otra">Tu jugada también era buena. Así seguía la otra: <b>${esc(otraNota)}</b></p>` : ''}
           <p class="p-jug rep-linea-txt">${textoJugadas(ej)}</p>
           ${nota ? `<p class="comentario-jug">${F.conFuentes(nota)}</p>` : ''}
           ${pie ? `<p class="nota">${pie}</p>` : ''}`;

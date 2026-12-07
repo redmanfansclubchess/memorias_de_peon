@@ -247,11 +247,21 @@ const RE_CRITICO = /\[%critico\s+([^\]\s]+)\]/;
 export const criticosDe = texto => [...String(texto || '').matchAll(/\[%critico\s+([^\]\s]+)\]/g)].map(m => m[1]);   // puede haber varios
 // errores: { índice de jugada: 'i' | 'm' | 'b' } (imprecisión, error, error grave), como los colorea Lichess
 const SIGNO_ERROR = { i: '?!', m: '?', b: '??' }, NOMBRE_ERROR = { i: 'Imprecisión', m: 'Error', b: 'Error grave' };
-const textoSecuencia = (jugadas, turno, num) => jugadas.map((j, i) => {
-  const t = (turno === 'w') === (i % 2 === 0) ? 'w' : 'b', n = num + Math.floor((i + (turno === 'b' ? 1 : 0)) / 2);
-  return (t === 'w' ? `${n}. ` : i === 0 ? `${n}… ` : '') + verSan(j.san);
-}).join(' ');
-function listaJugadas(ej, actual, marcas = null, errores = null) {
+// Número de la jugada i de una secuencia que empieza con «turno» en la jugada «num»: «9.», «8…» o nada
+const numSec = (i, turno, num) => {
+  const n = num + Math.floor((i + (turno === 'b' ? 1 : 0)) / 2);
+  return (turno === 'w') === (i % 2 === 0) ? `${n}.` : i === 0 ? `${n}…` : '';
+};
+const textoSecuencia = (jugadas, turno, num) => jugadas.map((j, i) => (numSec(i, turno, num) ? numSec(i, turno, num) + ' ' : '') + verSan(j.san)).join(' ');
+// La línea que se ve: la principal o, con vari = { k, n }, la de la otra jugada buena
+// ej.jugadas[k].alt[n] (las jugadas de antes son las mismas: comentarios y flechas compartidos)
+export function lineaDe(ej, vari) {
+  const v = vari && ej.jugadas[vari.k]?.alt?.[vari.n];
+  return v ? { ...ej, jugadas: [...ej.jugadas.slice(0, vari.k), ...v] } : ej;
+}
+//  vari (opcional): la otra jugada buena que se está viendo; actual es entonces el ply en esa línea.
+//  Las otras jugadas buenas salen entre paréntesis, como en Lichess, y se pueden tocar.
+function listaJugadas(ej, actual, marcas = null, errores = null, vari = null) {
   if (!ej.jugadas.length) return '';
   const p = ej.fen0.split(' ');
   let turno = p[1], num = parseInt(p[5], 10) || 1, html = '';
@@ -261,15 +271,53 @@ function listaJugadas(ej, actual, marcas = null, errores = null) {
     const preg = (marcas && marcas.pregunta === i) || (!marcas && i > 0 && RE_CRITICO.test(ej.jugadas[i - 1].comentario || '')) || (!marcas && i === 0 && RE_CRITICO.test(ej.comentario0 || ''));
     const previa = marcas?.previas && i < marcas.pregunta;
     const ev = errores?.[i], rival = ev?.[0] === 'r', grav = rival ? ev.slice(1) : ev;
-    html += `<button class="jug${actual === i + 1 ? ' on' : ''}${preg ? ' preg' : ''}${previa ? ' previa' : ''}${ev ? (rival ? ' ev-r' : ' ev-' + ev) : ''}" data-ply="${i + 1}"${preg ? ` title="${marcas ? 'La pregunta del ejercicio' : 'Momento crítico'}"` : ev ? ` title="${rival ? 'Error de tu rival: tu oportunidad' : NOMBRE_ERROR[grav]} (Lichess)"` : ''}>${preg ? '<i>?</i>' : ''}${verSan(j.san)}${ev ? `<sup>${SIGNO_ERROR[grav]}</sup>` : ''}</button>`;
+    html += `<button class="jug${!vari && actual === i + 1 ? ' on' : ''}${preg ? ' preg' : ''}${previa ? ' previa' : ''}${ev ? (rival ? ' ev-r' : ' ev-' + ev) : ''}" data-ply="${i + 1}"${preg ? ` title="${marcas ? 'La pregunta del ejercicio' : 'Momento crítico'}"` : ev ? ` title="${rival ? 'Error de tu rival: tu oportunidad' : NOMBRE_ERROR[grav]} (Lichess)"` : ''}>${preg ? '<i>?</i>' : ''}${verSan(j.san)}${ev ? `<sup>${SIGNO_ERROR[grav]}</sup>` : ''}</button>`;
     // Otras jugadas buenas, como en Lichess: (8… Rxd8 9. Dxb4 Cxb4)
-    for (const v of j.alt || []) html += `<span class="lj-alt" title="También buena">(${textoSecuencia(v, turno, num)})</span>`;
+    let hay = false;
+    (j.alt || []).forEach((v, n) => {
+      const esta = vari && vari.k === i && vari.n === n;
+      if (!v.length && !esta) return;
+      hay = true;
+      html += `<span class="lj-alt${esta ? ' activa' : ''}" title="También buena">(${v.length ? v.map((x, m) => {
+        const nn = numSec(m, turno, num);
+        return `${nn ? `<span class="alt-num">${nn}</span>` : ''}<button class="jug alt${esta && actual === i + m + 1 ? ' on' : ''}" data-alt="${i}.${n}" data-ply="${i + m + 1}">${verSan(x.san)}</button>`;
+      }).join(' ') : '<span class="alt-num">…</span>'})</span>`;
+    });
     if (turno === 'b') num++;
     turno = turno === 'w' ? 'b' : 'w';
-    if ((j.alt || []).length && turno === 'b' && i + 1 < ej.jugadas.length) html += `<span class="jnum">${num}…</span><span class="jhueco"></span>`;
+    if (hay && turno === 'b' && i + 1 < ej.jugadas.length) html += `<span class="jnum">${num}…</span><span class="jhueco"></span>`;
   });
   return html;
 }
+
+// ---------------------------------------------------------------------
+//  Teclado (como en Lichess): ← → jugada anterior y siguiente; ↑ ↓ (o Inicio y Fin) al principio y al
+//  final. Manda el tablero que tocaste el último; si no, el único de la página, o el que está en el
+//  centro de la pantalla (en una ficha con varios). ↑ ↓ solo con un tablero elegido, para no
+//  quitarle a la página el desplazamiento.
+// ---------------------------------------------------------------------
+const navegables = new Set();
+let navActivo = null;
+function registrarTeclas(contenedor, paso) {
+  const r = { contenedor, paso };
+  navegables.add(r);
+  const marcar = () => { navActivo = r; };
+  contenedor.addEventListener('pointerdown', marcar, true);
+  return () => { navegables.delete(r); if (navActivo === r) navActivo = null; contenedor.removeEventListener('pointerdown', marcar, true); };
+}
+if (typeof document !== 'undefined') document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const dir = { ArrowLeft: 'ant', ArrowRight: 'sig', ArrowUp: 'ini', ArrowDown: 'fin', Home: 'ini', End: 'fin' }[e.key];
+  if (!dir || e.target.closest?.('input, textarea, select, [contenteditable], dialog')) return;
+  for (const r of [...navegables]) if (!r.contenedor.isConnected) navegables.delete(r);
+  const visibles = [...navegables].filter(r => r.contenedor.offsetParent);
+  let r = navActivo && visibles.includes(navActivo) ? navActivo : null;
+  const elegido = !!r || visibles.length === 1;
+  if (!r) r = visibles.length === 1 ? visibles[0] : visibles.find(x => { const b = x.contenedor.getBoundingClientRect(); return b.top < innerHeight / 2 && b.bottom > innerHeight / 2; });
+  if (!r || (!elegido && (e.key === 'ArrowUp' || e.key === 'ArrowDown'))) return;
+  e.preventDefault();
+  r.paso(dir);
+});
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -400,6 +448,8 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
       ${botonLichess ? '<button type="button" class="btn-lichess" data-lichess>Analizar en Lichess ↗</button>' : ''}
     </div></div>`;
   let ply = Math.max(0, Math.min(plyInicial, ej.jugadas.length));
+  let vari = null;   // viendo otra jugada buena ({ k, n }), al tocarla en la lista
+  const L = () => lineaDe(ej, vari);
   const nav = contenedor.querySelector('.nav-jug'), ladoCol = contenedor.querySelector('.v-lado');
   const { api, cerrar } = montar(contenedor.querySelector('.tablero'), {
     viewOnly: true, orientation: orientacion, fen: ej.fen0,
@@ -415,11 +465,11 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     if (on && lj.scrollHeight > lj.clientHeight) lj.scrollTop = Math.max(0, on.offsetTop - lj.offsetTop - lj.clientHeight / 2);
   }
   function pintar() {
-    const fen = fenDe(ej, ply);
-    const j = ply ? ej.jugadas[ply - 1] : null;
+    const l = L(), fen = fenDe(l, ply);
+    const j = ply ? l.jugadas[ply - 1] : null;
     api.set({ fen, lastMove: j ? [j.uci.slice(0, 2), j.uci.slice(2, 4)] : undefined, check: new Chess(fen).inCheck() ? colorDe(fen) : false });
-    api.setAutoShapes(formasDe(ej, ply));
-    contenedor.querySelector('.ply-txt').textContent = ply ? etiquetaJugada(ej, ply) : (ej.jugadas.length ? 'Posición inicial' : '');
+    api.setAutoShapes(formasDe(l, ply));
+    contenedor.querySelector('.ply-txt').textContent = (vari ? 'Otra buena · ' : '') + (ply ? etiquetaJugada(l, ply) : (ej.jugadas.length ? 'Posición inicial' : ''));
     const com = ply ? j.comentario : ej.comentario0;
     const cc = contenedor.querySelector('.comentario-jug');
     const ids = criticosDe(com), texto = conFuentes(com);
@@ -427,7 +477,7 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     cc.classList.toggle('con-critico', ids.length > 0);
     cc.hidden = !texto && !ids.length;
     const lj = contenedor.querySelector('.lista-jug');
-    lj.innerHTML = listaJugadas(ej, ply, null, errores);
+    lj.innerHTML = listaJugadas(ej, ply, null, errores, vari);
     contenedor.querySelector('.nav-jug').hidden = !ej.jugadas.length;
     centrarLista();
     alMover(ply);
@@ -435,20 +485,26 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
   contenedor.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.hasAttribute('data-lichess')) return abrirEnLichess(ej, ply, { pgn: pgnLichess, id: idLichess, color: orientacion });
-    if (b.dataset.ply) ply = +b.dataset.ply;
-    const ir = b.dataset.ir;
-    if (ir === 'ini') ply = 0;
-    if (ir === 'ant') ply = Math.max(0, ply - 1);
-    if (ir === 'sig') ply = Math.min(ej.jugadas.length, ply + 1);
-    if (ir === 'fin') ply = ej.jugadas.length;
+    if (b.hasAttribute('data-lichess')) return abrirEnLichess(vari ? L() : ej, ply, { pgn: vari ? null : pgnLichess, id: vari ? null : idLichess, color: orientacion });
+    if (b.dataset.ir) return paso(b.dataset.ir);
+    if (b.dataset.alt) { const [k, n] = b.dataset.alt.split('.').map(Number); vari = { k, n }; ply = +b.dataset.ply; }
+    else if (b.dataset.ply) { vari = null; ply = +b.dataset.ply; }
     pintar();
   });
+  // Botones y teclado; retroceder hasta antes de la otra jugada buena vuelve a la principal
+  function paso(dir) {
+    if (dir === 'ini') { vari = null; ply = 0; }
+    if (dir === 'ant') { ply = Math.max(0, ply - 1); if (vari && ply <= vari.k) vari = null; }
+    if (dir === 'sig') ply = Math.min(L().jugadas.length, ply + 1);
+    if (dir === 'fin') ply = L().jugadas.length;
+    pintar();
+  }
+  const soltarTeclas = registrarTeclas(contenedor, paso);
   pintar();
-  return { cerrar, ply: () => ply, ir(n) { ply = Math.max(0, Math.min(n, ej.jugadas.length)); pintar(); },
+  return { cerrar: () => { soltarTeclas(); cerrar(); }, ply: () => ply, ir(n) { vari = null; ply = Math.max(0, Math.min(n, ej.jugadas.length)); pintar(); },
     marcarErrores(m) { errores = m; pintar(); },
     extra: contenedor.querySelector('.v-extra'),
-    abrirLichess: () => abrirEnLichess(ej, ply, { pgn: pgnLichess, id: idLichess, color: orientacion }) };
+    abrirLichess: () => abrirEnLichess(vari ? L() : ej, ply, { pgn: vari ? null : pgnLichess, id: vari ? null : idLichess, color: orientacion }) };
 }
 
 // ---------------------------------------------------------------------
@@ -559,12 +615,19 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
    </div>`;
 
   let modo = 'jugar', ply = ej.jugadas.length, pincel = 'green', origen = null, sugerencia = '';
-  // «Otra jugada buena»: se juega en el tablero, en lugar de la jugada k, con su continuación
-  let alt = null;   // { k, jugadas: [], p: cuántas de ellas se ven }
-  const fenAlt = () => (alt.p ? alt.jugadas[alt.p - 1].fen : fenDe(ej, alt.k));
+  // «Otra jugada buena»: vari = { k, n } es la línea de ej.jugadas[k].alt[n], que sustituye a la
+  // jugada k. Se edita igual que la principal (jugar, comentar, dibujar); L() es la línea que se ve.
+  let vari = null;
+  const L = () => lineaDe(ej, vari);
+  const altDe = x => ej.jugadas[x.k]?.alt?.[x.n];
+  const cambio = () => alCambiar(ej);
+  function limpiarAlt() {   // una jugada buena sin jugadas no se guarda
+    ej.jugadas.forEach(j => { if (j.alt) { j.alt = j.alt.filter(v => v.length); if (!j.alt.length) delete j.alt; } });
+  }
+  function aPrincipal() { vari = null; limpiarAlt(); }
   const textoSugerido = () => {
-    const j = ej.jugadas[ply - 1], previa = ply > 1 ? ej.jugadas[ply - 2] : null;
-    try { return sugerir(previa ? previa.fen : ej.fen0, j.uci, j.san, previa) || ''; } catch { return ''; }
+    const l = L(), j = l.jugadas[ply - 1], previa = ply > 1 ? l.jugadas[ply - 2] : null;
+    try { return sugerir(previa ? previa.fen : l.fen0, j.uci, j.san, previa) || ''; } catch { return ''; }
   };
   let herramienta = 'K', turnoPos = colorDe(ej.fen0) === 'white' ? 'w' : 'b';
   const $ = s => contenedor.querySelector(s);
@@ -594,27 +657,31 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
 
   // Cada cambio de dibujo guarda cómo estaba antes, para poder deshacerlo
   const historial = [];
-  const recordar = () => { historial.push({ p: ply, antes: formasDe(ej, ply).map(x => ({ ...x })) }); if (historial.length > 100) historial.shift(); };
+  const recordar = () => {
+    const lista = formasDe(L(), ply);
+    historial.push({ lista, antes: lista.map(x => ({ ...x })), p: ply, vari: vari && { ...vari } });
+    if (historial.length > 100) historial.shift();
+  };
   function deshacer() {
     while (historial.length) {
       const h = historial.pop();
-      if (h.p > ej.jugadas.length) continue;   // esa jugada ya no existe
-      const lista = formasDe(ej, h.p);
-      lista.length = 0; lista.push(...h.antes);
-      ply = h.p;
-      alCambiar(ej);
+      if (h.vari && !altDe(h.vari)) continue;            // esa jugada buena ya no existe
+      if (h.p > lineaDe(ej, h.vari).jugadas.length) continue;   // esa jugada ya no existe
+      h.lista.length = 0; h.lista.push(...h.antes);
+      vari = h.vari; ply = h.p;
+      cambio();
       return;
     }
   }
 
   function alternarForma(f) {
     recordar();
-    const lista = formasDe(ej, ply);
+    const lista = formasDe(L(), ply);
     const k = lista.findIndex(x => x.orig === f.orig && x.dest === f.dest);
     if (k >= 0 && lista[k].brush === f.brush) lista.splice(k, 1);
     else if (k >= 0) lista[k].brush = f.brush;
     else lista.push({ orig: f.orig, dest: f.dest, brush: f.brush });
-    alCambiar(ej);
+    cambio();
   }
 
   function tocar(casilla) {
@@ -638,7 +705,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
   }
 
   async function mover(orig, dest) {
-    const chess = new Chess(alt ? fenAlt() : fenDe(ej, ply));
+    const chess = new Chess(fenDe(L(), ply));
     const pieza = chess.get(orig);
     let promotion;
     if (pieza && pieza.type === 'p' && (dest[1] === '8' || dest[1] === '1')) {
@@ -647,26 +714,34 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     }
     let m;
     try { m = chess.move({ from: orig, to: dest, promotion }); } catch (e) { refrescar(); return; }
-    if (alt) {
-      if (!alt.p && m.san === ej.jugadas[alt.k].san) { alert('Esa es la jugada de tu ejercicio: haz la otra que también es buena.'); refrescar(); return; }
-      alt.jugadas.splice(alt.p);
-      alt.jugadas.push({ san: m.san, uci: m.from + m.to + (m.promotion || ''), fen: chess.fen(), comentario: '', formas: [] });
-      alt.p++;
-      refrescar(); return;
+    const nueva = { san: m.san, uci: m.from + m.to + (m.promotion || ''), fen: chess.fen(), comentario: '', formas: [] };
+    if (vari) {   // en otra jugada buena: se juega en ella, igual que en la principal
+      const v = altDe(vari), i = ply - vari.k;
+      if (i === 0 && m.san === ej.jugadas[vari.k].san) { alert('Esa es la jugada de la línea principal: haz la otra que también es buena.'); refrescar(); return; }
+      const ya = i === 0 ? ej.jugadas[vari.k].alt.findIndex((w, x) => x !== vari.n && w[0]?.san === m.san) : -1;
+      if (ya >= 0) {   // esa otra jugada buena ya estaba: vas a ella (sin repetirla)
+        const k = vari.k, guardada = ej.jugadas[k].alt[ya];
+        aPrincipal(); vari = { k, n: ej.jugadas[k].alt.indexOf(guardada) }; ply++; refrescar(); return;
+      }
+      if (v[i] && v[i].san === m.san) { ply++; refrescar(); return; }
+      v.splice(i); v.push(nueva); ply++;
+      cambio(); refrescar(); return;
     }
     const sig = ej.jugadas[ply];
     if (sig && sig.san === m.san) { ply++; refrescar(); return; }
+    const n = (sig?.alt || []).findIndex(v => v[0]?.san === m.san);   // es otra jugada buena ya guardada: vas a ella
+    if (n >= 0) { vari = { k: ply, n }; ply++; refrescar(); return; }
     ej.jugadas.splice(ply);
-    ej.jugadas.push({ san: m.san, uci: m.from + m.to + (m.promotion || ''), fen: chess.fen(), comentario: '', formas: [] });
+    ej.jugadas.push(nueva);
     ply++;
-    alCambiar(ej);
+    cambio();
     refrescar();
   }
 
   function refrescar() {
-    if (alt) return refrescarAlt();
-    const fen = fenDe(ej, ply);
-    const j = ply ? ej.jugadas[ply - 1] : null;
+    const l = L();
+    const fen = fenDe(l, ply);
+    const j = ply ? l.jugadas[ply - 1] : null;
     if (modo === 'posicion') {
       api.set({ movable: { free: true, color: 'both', showDests: false, events: {} }, draggable: { enabled: true, deleteOnDropOff: true }, lastMove: undefined, check: false });
       api.setAutoShapes([]);
@@ -681,24 +756,26 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
           : { free: false, color: undefined, dests: new Map() },
         draggable: { enabled: modo === 'jugar' },
       });
-      const formas = formasDe(ej, ply).slice();
+      const formas = formasDe(l, ply).slice();
       if (origen) formas.push({ orig: origen, brush: 'paleGrey' });
       api.setAutoShapes(formas);
     }
-    $('.ply-txt').textContent = ply ? etiquetaJugada(ej, ply) : 'Posición inicial';
+    $('.ply-txt').textContent = vari && ply <= vari.k ? `En lugar de ${etiquetaJugada(ej, vari.k + 1)}`
+      : (vari ? 'Otra buena · ' : '') + (ply ? etiquetaJugada(l, ply) : 'Posición inicial');
     const com = $('.com');
-    if (document.activeElement !== com) com.value = (ply ? j.comentario : ej.comentario0) || '';
-    $('.campo-com').hidden = modo === 'posicion';
+    if (document.activeElement !== com) com.value = (ply ? j.comentario : l.comentario0) || '';
+    $('.campo-com').hidden = modo === 'posicion' || (vari && ply <= vari.k);
     const bs = $('[data-acc="sugerir"]');
     if (bs) { sugerencia = modo === 'jugar' && ply ? textoSugerido() : ''; bs.hidden = !sugerencia || (j.comentario || '').includes(sugerencia); }
-    $('.lista-jug').innerHTML = listaJugadas(ej, ply, marcas());
+    $('.lista-jug').innerHTML = listaJugadas(ej, ply, marcas(), null, vari, true);
     $('.nav-jug').querySelectorAll('[data-ir]').forEach(b => (b.disabled = modo === 'posicion'));
-    $('[data-acc="cortar"]').hidden = modo === 'posicion' || ply >= ej.jugadas.length;
+    $('[data-acc="cortar"]').hidden = modo === 'posicion' || ply >= l.jugadas.length;
     pintarAlternativas();
     $('[data-acc="deshacer"]').disabled = !historial.length;
     alPly(ply);
     $('[data-acc="turno"]').textContent = turnoPos === 'w' ? 'Juegan blancas' : 'Juegan negras';
     contenedor.querySelectorAll('.modos button').forEach(b => b.classList.toggle('on', b.dataset.modo === modo));
+    $('[data-modo="posicion"]').disabled = !!vari;   // la posición inicial se cambia desde la línea principal
     contenedor.querySelectorAll('.pincel').forEach(b => b.classList.toggle('on', b.dataset.pincel === pincel));
     $('.herr-dibujar').hidden = modo !== 'dibujar';
     $('.herr-posicion').hidden = modo !== 'posicion';
@@ -706,34 +783,24 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     ajustar();
   }
 
-  // Las otras jugadas buenas de la jugada que viene, y el botón para añadir una
+  // Dentro de otra jugada buena: qué es y cómo quitarla. En la línea principal, en una jugada
+  // tuya de ejercicio: sus otras jugadas buenas (con «Quitar») y el botón para añadir otra.
   function pintarAlternativas() {
     const caja = $('.ed-alt');
-    // solo en ejercicios, y en las jugadas de quien resuelve (desde la pregunta)
+    if (vari) {
+      const v = altDe(vari);
+      caja.innerHTML = `<div class="ed-alt-modo"><p><b>Otra jugada buena en lugar de ${esc(etiquetaJugada(ej, vari.k + 1))}</b>
+        ${v.length ? 'Sigue en el tablero con la continuación (tus jugadas y las del rival). Comenta y dibuja igual que en la principal; se guarda con «Guardar». Para volver a la línea principal, toca una de sus jugadas en la lista.'
+          : 'Hazla en el tablero y sigue con su continuación (tus jugadas y las del rival), como en la línea principal.'}</p>
+        <button type="button" class="chip peligro" data-acc="alt-quitar">Quitar esta jugada buena</button></div>`;
+      return;
+    }
     const pq = Math.min(marcas()?.pregunta ?? 0, Math.max(0, ej.jugadas.length - 1));
     const tuya = ply >= pq && colorDe(fenDe(ej, ply)) === colorDe(fenDe(ej, pq));
     const sig = alternativas && modo === 'jugar' && tuya && ply < ej.jugadas.length ? ej.jugadas[ply] : null;
     const base = fenDe(ej, ply).split(' ');
     caja.innerHTML = sig ? `${(sig.alt || []).map((v, n) => `<span class="ed-alt-una"><span>También buena: <b>${esc(textoSecuencia(v, base[1], +base[5]))}</b></span><button type="button" class="chip" data-acc="alt-quitar" data-n="${n}">Quitar</button></span>`).join('')}
       <button type="button" class="chip alt-mas" data-acc="alt-nueva">＋ Otra jugada buena en lugar de ${esc(etiquetaJugada(ej, ply + 1))}</button>` : '';
-  }
-  function refrescarAlt() {
-    const fen = fenAlt(), chess = new Chess(fen), turn = colorDe(fen), j = alt.p ? alt.jugadas[alt.p - 1] : null;
-    api.set({ fen, turnColor: turn, lastMove: j ? [j.uci.slice(0, 2), j.uci.slice(2, 4)] : undefined, check: chess.inCheck() ? turn : false,
-      movable: { free: false, color: turn, dests: destinos(chess), showDests: true, events: { after: mover } }, draggable: { enabled: true } });
-    api.setAutoShapes([]);
-    const base = fenDe(ej, alt.k).split(' ');
-    $('.ply-txt').textContent = j ? 'Otra buena: ' + textoSecuencia(alt.jugadas.slice(0, alt.p), base[1], +base[5]).split(' ').slice(-2).join(' ') : `En lugar de ${etiquetaJugada(ej, alt.k + 1)}`;
-    const com = $('.com'); if (document.activeElement !== com) com.value = j ? j.comentario : '';
-    $('.campo-com').hidden = !j;
-    $('.lista-jug').innerHTML = listaJugadas(ej, alt.k, marcas());
-    $('.ed-alt').innerHTML = `<div class="ed-alt-modo"><p><b>Otra jugada buena en lugar de ${esc(etiquetaJugada(ej, alt.k + 1))}</b>
-      Hazla en el tablero y sigue con su continuación (también las del rival) hasta donde quieras que llegue el ejercicio.</p>
-      ${alt.jugadas.length ? `<p class="ed-alt-sec">${esc(textoSecuencia(alt.jugadas, base[1], +base[5]))}</p>` : ''}
-      <div class="fila-btn"><button type="button" class="btn primario peq" data-acc="alt-hecho"${alt.jugadas.length ? '' : ' disabled'}>Guardar esta jugada buena</button><button type="button" class="btn peq" data-acc="alt-cancelar">Cancelar</button></div></div>`;
-    $('[data-acc="cortar"]').hidden = true;
-    contenedor.querySelectorAll('.modos button').forEach(b => { b.disabled = true; });
-    ajustar();
   }
   function pintarPaleta() {
     const pal = $('.paleta');
@@ -754,23 +821,38 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     return null;
   }
 
+  // Moverse por las jugadas (botones, lista o teclado). Retroceder hasta antes de la otra
+  // jugada buena vuelve a la línea principal, como en Lichess.
+  function ir(dir) {
+    if (modo === 'posicion') return;
+    if (dir === 'ini') { aPrincipal(); ply = 0; }
+    if (dir === 'ant') { ply = Math.max(0, ply - 1); if (vari && ply < vari.k + (altDe(vari).length ? 1 : 0)) aPrincipal(); }
+    if (dir === 'sig') ply = Math.min(L().jugadas.length, ply + 1);
+    if (dir === 'fin') ply = L().jugadas.length;
+    refrescar();
+  }
+  const soltarTeclas = registrarTeclas(contenedor, ir);
+
   contenedor.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (alt) {   // mientras se graba otra jugada buena: solo sus botones y moverse por ella
-      const a = b.dataset.acc, ir = b.dataset.ir;
-      if (a === 'alt-cancelar') alt = null;
-      else if (a === 'alt-hecho' && alt.jugadas.length) {
-        (ej.jugadas[alt.k].alt ||= []).push(alt.jugadas); ply = alt.k; alt = null; alCambiar(ej);
-      }
-      else if (ir === 'ant' || ir === 'ini') alt.p = ir === 'ini' ? 0 : Math.max(0, alt.p - 1);
-      else if (ir === 'sig' || ir === 'fin') alt.p = ir === 'fin' ? alt.jugadas.length : Math.min(alt.jugadas.length, alt.p + 1);
-      else if (a === 'girar') { orientacion = orientacion === 'white' ? 'black' : 'white'; api.set({ orientation: orientacion }); }
-      if (!alt) contenedor.querySelectorAll('.modos button').forEach(x => { x.disabled = false; });
+    const acc = b.dataset.acc;
+    if (b.dataset.ir) return ir(b.dataset.ir);
+    if (acc === 'alt-nueva' && !vari && ply < ej.jugadas.length) {
+      const j = ej.jugadas[ply];
+      (j.alt ||= []).push([]);
+      vari = { k: ply, n: j.alt.length - 1 };
+      modo = 'jugar'; origen = null;
       refrescar(); return;
     }
-    if (b.dataset.acc === 'alt-nueva' && ply < ej.jugadas.length) { alt = { k: ply, jugadas: [], p: 0 }; refrescar(); return; }
-    if (b.dataset.acc === 'alt-quitar') { ej.jugadas[ply].alt.splice(+b.dataset.n, 1); if (!ej.jugadas[ply].alt.length) delete ej.jugadas[ply].alt; alCambiar(ej); refrescar(); return; }
+    if (acc === 'alt-quitar') {
+      const x = vari || { k: ply, n: +b.dataset.n }, v = altDe(x);
+      if (v?.length && !confirm(`¿Quitar la jugada buena ${textoSecuencia(v.slice(0, 1), fenDe(ej, x.k).split(' ')[1], +fenDe(ej, x.k).split(' ')[5])} y su continuación?`)) return;
+      ej.jugadas[x.k].alt.splice(x.n, 1);
+      aPrincipal(); ply = x.k;
+      if (v?.length) cambio();
+      refrescar(); return;
+    }
     if (b.dataset.modo && b.dataset.modo !== modo) {
       if (b.dataset.modo === 'posicion' && ej.jugadas.length &&
           !confirm('Al cambiar la posición inicial se borrarán las jugadas de este ejemplo. ¿Seguir?')) return;
@@ -778,48 +860,50 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
         const err = salirDePosicion();
         if (err) { alert(err); return; }
       }
-      if (b.dataset.modo === 'posicion') { ply = 0; turnoPos = ej.fen0.split(' ')[1] === 'b' ? 'b' : 'w'; api.set({ fen: ej.fen0 }); }
+      if (b.dataset.modo === 'posicion') { aPrincipal(); ply = 0; turnoPos = ej.fen0.split(' ')[1] === 'b' ? 'b' : 'w'; api.set({ fen: ej.fen0 }); }
       modo = b.dataset.modo; origen = null;
     }
     if (b.dataset.pincel) pincel = b.dataset.pincel;
     if (b.dataset.pieza) herramienta = herramienta === b.dataset.pieza ? null : b.dataset.pieza;
-    if (b.dataset.ply) ply = +b.dataset.ply;
-    const ir = b.dataset.ir;
-    if (ir === 'ini') ply = 0;
-    if (ir === 'ant') ply = Math.max(0, ply - 1);
-    if (ir === 'sig') ply = Math.min(ej.jugadas.length, ply + 1);
-    if (ir === 'fin') ply = ej.jugadas.length;
-    const acc = b.dataset.acc;
+    if (b.dataset.alt) { const [k, n] = b.dataset.alt.split('.').map(Number); if (!vari || vari.k !== k || vari.n !== n) { aPrincipal(); vari = altDe({ k, n }) ? { k, n } : null; } ply = +b.dataset.ply; }
+    else if (b.dataset.ply) { aPrincipal(); ply = +b.dataset.ply; }
+    const l = L();
     if (acc === 'girar') { orientacion = orientacion === 'white' ? 'black' : 'white'; api.set({ orientation: orientacion }); alCambiar(ej, orientacion); }
-    if (acc === 'limpiar' && formasDe(ej, ply).length) { recordar(); formasDe(ej, ply).length = 0; alCambiar(ej); }
+    if (acc === 'limpiar' && formasDe(l, ply).length) { recordar(); formasDe(l, ply).length = 0; cambio(); }
     if (acc === 'deshacer') deshacer();
     if (acc === 'sugerir' && ply && sugerencia) {
-      const j = ej.jugadas[ply - 1];
-      if (!(j.comentario || '').includes(sugerencia)) { j.comentario = [j.comentario, sugerencia].filter(Boolean).join(' '); $('.com').value = j.comentario; alCambiar(ej); }
+      const j = l.jugadas[ply - 1];
+      if (!(j.comentario || '').includes(sugerencia)) { j.comentario = [j.comentario, sugerencia].filter(Boolean).join(' '); $('.com').value = j.comentario; cambio(); }
     }
-    if (acc === 'lichess') abrirEnLichess(ej, ply, { color: orientacion });
+    if (acc === 'lichess') abrirEnLichess(l, ply, { color: orientacion });
     if (acc === 'turno') { turnoPos = turnoPos === 'w' ? 'b' : 'w'; }
     if (acc === 'inicial') { api.set({ fen: FEN_INICIAL }); turnoPos = 'w'; }
     if (acc === 'vaciar') { api.set({ fen: '8/8/8/8/8/8/8/8' }); }
-    if (acc === 'cortar' && confirm('¿Borrar las jugadas que vienen después de esta posición?')) { ej.jugadas.splice(ply); alCambiar(ej); }
+    if (acc === 'cortar' && confirm('¿Borrar las jugadas que vienen después de esta posición?')) {
+      if (vari) { altDe(vari).splice(Math.max(0, ply - vari.k)); if (!altDe(vari).length) { const k = vari.k; aPrincipal(); ply = k; } }
+      else ej.jugadas.splice(ply);
+      cambio();
+    }
     refrescar();
   });
 
   $('.com').addEventListener('input', e => {
-    if (alt) { if (alt.p) alt.jugadas[alt.p - 1].comentario = e.target.value; return; }
-    if (ply) ej.jugadas[ply - 1].comentario = e.target.value; else ej.comentario0 = e.target.value;
-    $('.lista-jug').innerHTML = listaJugadas(ej, ply, marcas());
-    alCambiar(ej);
+    const l = L();
+    if (vari && ply <= vari.k) return;
+    if (ply) l.jugadas[ply - 1].comentario = e.target.value; else ej.comentario0 = e.target.value;
+    $('.lista-jug').innerHTML = listaJugadas(ej, ply, marcas(), null, vari, true);
+    cambio();
   });
 
   refrescar();
   return {
-    cerrar: () => { window.removeEventListener('resize', ajustar); window.visualViewport?.removeEventListener('resize', ajustar); cerrar(); },
+    cerrar: () => { soltarTeclas(); window.removeEventListener('resize', ajustar); window.visualViewport?.removeEventListener('resize', ajustar); cerrar(); },
     ajustar,
-    // Antes de guardar: si estás en «Posición», se valida y se fija.
-    confirmar() { return modo === 'posicion' ? salirDePosicion() : null; },
+    // Antes de guardar: si estás en «Posición», se valida y se fija; las jugadas buenas vacías no se guardan.
+    confirmar() { limpiarAlt(); if (vari && !altDe(vari)) { vari = null; refrescar(); } return modo === 'posicion' ? salirDePosicion() : null; },
     orientacion: () => orientacion,
     ply: () => ply,
+    enVariante: () => !!vari,
     repintar: refrescar,   // p. ej., al cambiar la pregunta del ejercicio
   };
 }
@@ -991,13 +1075,12 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     // ¿Otra jugada buena? Cuenta igual, y el ejercicio sigue por su continuación
     const otra = !es(sol.uci) && (sol.alt || []).find(v => es(v[0].uci));
     if (otra) {
-      const k = ply, base = fenDe(ej, k).split(' ');
-      const asiSeguia = textoSecuencia(ej.jugadas.slice(k, Math.max(ultima, k + 1)), base[1], +base[5]);
+ const k = ply;
       ej = { ...ej, jugadas: [...ej.jugadas.slice(0, k), ...otra] };   // a partir de aquí, la línea de la otra
       ultima = ej.jugadas.length;
       if (!aprender) ideas = [...formasEn(k), ...(otra[0].formas || [])];
       ply++;
-      alJugada({ ok: true, alternativa: true, ply, sigue: otra.length > 1, asiSeguia, comentario: (otra[0].comentario || '').trim() });
+      alJugada({ ok: true, alternativa: true, ply, sigue: otra.length > 1, comentario: (otra[0].comentario || '').trim() });
       ponerPosicion(ideas);
       avanzar();
       return;
