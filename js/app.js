@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, leyendaFlechas, escapar as esc } from './tablero.js';
 
-export const VERSION = '6.5.0 (Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
+export const VERSION = '6.5.1 (Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -380,14 +380,20 @@ function nombrePantalla(hash, vista = null) {
   const h = vista?.querySelector('.cab-vista h1, h1.ficha-tit, h1');
   return (h?.textContent || '').trim() || 'Volver';
 }
+// Pantallas «de paso» (practicar, editar, importar): no cuentan en el camino de volver
+const DE_PASO = ['repaso', 'ejemplo', 'editar', 'editar-apertura', 'editar-linea', 'editar-partida', 'editar-modelo', 'comentar-partida', 'editar-libro', 'editar-indice', 'importar-partidas', 'importar-lineas', 'momento'];
+const rutaDe = h => (h.slice(2) || 'inicio').split(/[/?]/)[0];
+// Adónde ir al terminar en una pantalla de paso: la anterior del camino o, si no hay, la de siempre
+const volverTras = defecto => camino[camino.length - 2]?.hash || defecto;
 function anotarCamino(h) {
   const actual = camino[camino.length - 1], previa = camino[camino.length - 2];
   if (actual) actual.scroll = window.scrollY;
-  const [n] = (h.slice(2) || 'inicio').split(/[/?]/);
+  const n = rutaDe(h);
   deVuelta = null;
   if (desdeBarra && SECCIONES.includes(n)) camino = [{ hash: h }];          // pestaña de abajo: camino nuevo
   else if (actual && actual.hash.split('?')[0] === h.split('?')[0]) actual.hash = h;   // la misma pantalla (repintada, o con otro filtro)
   else if (previa && previa.hash === h) { const dejada = camino.pop(); deVuelta = { scroll: previa.scroll || 0, desde: dejada.hash }; }
+  else if (actual && DE_PASO.includes(rutaDe(actual.hash))) camino[camino.length - 1] = { hash: h };   // la de paso no se queda en el camino
   else camino.push({ hash: h });
   desdeBarra = false;
   guardarCamino();
@@ -401,9 +407,15 @@ function cambiarDireccion(h) {
 }
 // La flecha de volver de la pantalla: a la anterior del camino, con su nombre
 function ponerVolver(vista) {
-  const a = vista.querySelector('.cab-vista > a.btn-ico:first-child');
-  if (!a || /Cancelar/i.test(a.getAttribute('aria-label') || '') || (a.getAttribute('href') || '').startsWith('javascript')) return;
   const previa = camino[camino.length - 2];
+  let a = vista.querySelector('.cab-vista > a.btn-ico:first-child');
+  if (!a && previa && !DE_PASO.includes(rutaDe(location.hash || '#/inicio'))) {   // la pantalla no tiene «volver», pero vienes de otra
+    a = document.createElement('a');
+    let cab = vista.querySelector(':scope > .cab-vista, :scope > .inicio > .cab-vista');
+    if (!cab) { cab = document.createElement('div'); cab.className = 'cab-vista'; vista.prepend(cab); }
+    cab.prepend(a);
+  }
+  if (!a || /Cancelar/i.test(a.getAttribute('aria-label') || '') || (a.getAttribute('href') || '').startsWith('javascript')) return;
   const destino = previa ? previa.hash : a.getAttribute('href');
   a.setAttribute('href', destino);
   a.className = 'volver';
@@ -1423,13 +1435,14 @@ function vEjemplo(v, id, q) {
     await D.guardar('ejemplos', fila);
     editando = false;
     aviso('Ejemplo guardado');
-    ir('#/concepto/' + concepto.id);
+    ir(nuevo ? '#/concepto/' + concepto.id : volverTras('#/concepto/' + concepto.id));
   });
   v.querySelector('#borrar')?.addEventListener('click', async () => {
     if (!confirm('¿Borrar este ejemplo?')) return;
     await D.borrar('ejemplos', fila.id);
     editando = false;
-    ir('#/concepto/' + concepto.id);
+    const antes = volverTras('#/concepto/' + concepto.id);
+    ir(antes.startsWith('#/ej/') ? '#/concepto/' + concepto.id : antes);
   });
 }
 
@@ -4381,10 +4394,11 @@ async function vRepaso(v, _id, q) {
           const ln = lineaDeTarjeta(t);
           if (ln) return `<a class="fila-c" href="#/linea/${ln.a.id}?l=${ln.l.id}"><span class="res-punto ${resultados[k]}"></span><span class="fila-txt"><b>${esc(ln.l.nombre || tipoLinea(ln.a, ln.l))}</b><small>${esc(ln.a.nombre)} · ${tipoLinea(ln.a, ln.l)}</small></span>${ico('flecha', 'peq')}</a>`;
           const c = fichaDeTarjeta(t);
-          return `<a class="fila-c" href="#/concepto/${c.id}"><span class="res-punto ${resultados[k]}"></span><span class="fila-txt"><b>${esc(c.titulo)}</b><small>${t.tipo === 'ejemplo' ? 'Ejercicio en el tablero' : 'Tarjeta de concepto'}</small></span>${ico('flecha', 'peq')}</a>`;
+          return `<a class="fila-c" href="${t.tipo === 'ejemplo' ? '#/ej/' + t.ref_id : '#/concepto/' + c.id}"><span class="res-punto ${resultados[k]}"></span><span class="fila-txt"><b>${esc(c.titulo)}</b><small>${t.tipo === 'ejemplo' ? 'Ejercicio en el tablero' : 'Tarjeta de concepto'}</small></span>${ico('flecha', 'peq')}</a>`;
         }).join('')}</div>
         <div class="botones rep-accion">
-          <a class="btn primario" href="${salida}">${apertura ? 'Volver a la apertura' : ficha ? 'Volver a la ficha' : 'Volver a Inicio'}</a>
+          <a class="btn primario" href="${salida}">${salida === '#/inicio' ? 'Volver a Inicio' : '‹ Volver'}</a>
+          ${soloEjemplo ? `<a class="btn" href="#/repaso?ejemplo=${encodeURIComponent(soloEjemplo)}${repetir ? '&rep=' + repetir : ''}${volver ? '&volver=' + encodeURIComponent(volver) : ''}&otra=${Date.now()}">↻ Repetir</a>` : ''}
           ${ficha ? `<a class="btn" href="#/repaso?ficha=${ficha.id}&otra=${Date.now()}">Practicarla otra vez</a>` : !apertura && quedan ? `<a class="btn" href="#/repaso?n=5">Otra ronda rápida</a>` : ''}
         </div>
       </div>`;
