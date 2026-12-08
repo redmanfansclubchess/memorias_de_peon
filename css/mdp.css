@@ -1777,3 +1777,99 @@ html, body, button, a, .tablero, .nav-jug { touch-action: manipulation; }
 .ed-alt-modo { width: 100%; padding: 10px 12px; border-radius: 10px; border: 2px solid var(--bien); background: color-mix(in srgb, var(--bien) 8%, var(--papel)); }
 .ed-alt-modo p { margin: 0 0 8px; font-size: 14px; }
 .ed-alt-modo p b { display: block; margin-bottom: 2px; }
+
+/* ===== 6.5.0 · Colores de sección, volver, tarjetas de ejercicio limpias ===== */
+/* Colores de sección (para moverse por la app): cada uno con su versión para el modo oscuro.
+   Los de tema (Táctica, Finales…) son los de cada bloque, en su franja de abajo. */
+:root { --s-in: var(--acento); --s-co: #198a7a; --s-re: #2f6fb5; --s-pa: #c2456e; --s-cl: #6d5bd0; --s-en: #c98a12; }
+:root[data-tema="oscuro"] { --s-co: #4cc2ae; --s-re: #7aaeea; --s-pa: #ee86a8; --s-cl: #a99af2; --s-en: #e9b450; }
+@media (prefers-color-scheme: dark) { :root[data-tema="auto"] { --s-co: #4cc2ae; --s-re: #7aaeea; --s-pa: #ee86a8; --s-cl: #a99af2; --s-en: #e9b450; } }
+.barra a.on { color: var(--c, var(--acento)); }
+.con-sec .cab-vista h1::after { content: ""; display: block; width: 44px; height: 3px; border-radius: 2px; background: var(--sec); margin-top: 5px; }
+h1.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Volver adonde estabas: «‹ Ejercicios» */
+a.volver { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 15px 0 9px; border-radius: 20px; background: var(--papel); box-shadow: var(--sombra);
+  border: 1px solid var(--linea); color: var(--acento); font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap; max-width: 62vw; flex: none; }
+a.volver span { overflow: hidden; text-overflow: ellipsis; }
+a.volver .ico { width: 18px; height: 18px; stroke-width: 2.4; }
+.cab-vista:has(> a.volver) { flex-wrap: wrap; row-gap: 10px; }
+.cab-vista:has(> a.volver) > h1 { order: 3; flex: 1 1 100%; min-width: 0; }   /* el título, en su fila, debajo de «‹ …» */
+/* Al volver, lo que vienes de ver se ilumina un momento (el marrón clarito de la app) */
+@keyframes destello { 0%, 35% { background-color: color-mix(in srgb, var(--acento) 22%, var(--papel)); } 100% { background-color: transparent; } }
+.destello { animation: destello 2.2s ease-out; }
+.tarjeta.destello { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 45%, transparent), var(--sombra); transition: box-shadow 1.6s 1s; }
+
+/* Revisada: un toque la marca y otro la quita */
+.btn-rev-ok { border-color: var(--ok); color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--papel)); }
+.btn-rev-ok .ico { width: 15px; height: 15px; stroke-width: 2.4; }
+
+/* Ruta de la ficha: Conceptos › Táctica */
+.ruta-c { font-size: 13.5px; color: var(--suave); margin: 2px 0 8px; }
+.ruta-c a { color: var(--acento); font-weight: 600; text-decoration: none; }
+
+/* Mi cuaderno: botones iguales, franja de su sección arriba */
+.cu-cifras { grid-template-columns: repeat(3, 1fr) !important; gap: 10px; }
+.cu-cifras > a.cu-boton { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; min-height: 112px;
+  padding: 16px 11px 11px; border-radius: 14px; background: var(--papel); border: 1px solid var(--linea); box-shadow: var(--sombra); overflow: hidden; }
+.cu-boton::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 7px; background: var(--c); }
+.cu-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: color-mix(in srgb, var(--c) 15%, transparent); color: var(--c); flex: none; }
+.cu-ico .ico { width: 20px; height: 20px; }
+.cu-txt { display: flex; flex-direction: column; gap: 2px; margin-top: auto; }
+.cu-cifras .cu-txt b { font: 600 24px/1 var(--serif); }
+.cu-cifras .cu-txt span { font-size: 13px; font-weight: 600; color: var(--texto); line-height: 1.2; }
+@media (min-width: 700px) {
+  .cu-cifras > a.cu-boton { flex-direction: row; align-items: center; min-height: 0; padding: 18px 16px 14px; gap: 12px; }
+  .cu-ico { width: 42px; height: 42px; } .cu-ico .ico { width: 24px; height: 24px; }
+  .cu-txt { margin: 0; }
+}
+.cu-colores { margin: -4px 0 10px; font-size: 13px; color: var(--suave); }
+.cu-colores summary { display: inline-block; cursor: pointer; list-style: none; padding: 2px 10px; border: 1px solid var(--linea); border-radius: 999px; font-size: 12.5px; }
+.cu-colores summary::-webkit-details-marker { display: none; }
+.cu-colores p { margin: 8px 0 0; line-height: 1.6; }
+.cu-colores p span { white-space: nowrap; color: var(--texto); }
+.cu-colores p span i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin: 0 3px 0 4px; vertical-align: -1px; }
+
+/* Conceptos: el color del tema en la franja de abajo, en todos los tamaños */
+.bloque::before { inset: auto 0 0 0 !important; width: auto !important; height: 7px !important; }
+.bloque { padding-bottom: 17px; }
+@media (max-width: 1023px) { .bloque { padding: 11px 14px 15px 14px; } }
+
+/* Entrenar: las casillas llevan arriba el color de la sección a la que llevan */
+.ent-bloque.mdp { --c: var(--s-co); } .ent-bloque.lineas { --c: var(--s-re); } .ent-bloque.partidas { --c: var(--s-pa); }
+[data-tema="oscuro"] .ent-bloque.lineas { --c: var(--s-re); } [data-tema="oscuro"] .ent-bloque.partidas { --c: var(--s-pa); }
+@media (max-width: 1023px) { .ent-bloque::before { inset: 0 0 auto 0 !important; width: auto !important; height: 7px !important; } .ent-bloque { padding: 18px 14px 13px 14px; } }
+
+/* Inicio: sus dos franjas, con el mismo grosor que las demás */
+.dia { border-top-width: 7px; }
+.repaso-hoy { border-left-width: 7px; }
+
+/* Tarjeta de ejercicio limpia (igual en la ficha y en su pantalla) */
+.tarjeta.ej-limpia { position: relative; display: flex; flex-direction: column; border-bottom: 7px solid var(--c); }
+.ej-limpia .ej-cab b { font-size: 16px; line-height: 1.3; }
+.ej-num { color: var(--suave); font: 600 13px var(--sans); margin-right: 6px; }
+.ej-limpia .visor-caja.recogido .v-lado { display: none; }
+.ej-limpia .visor-caja .tablero { cursor: pointer; }
+.toca-ver { margin: 6px 0 0; font-size: 12px; color: var(--suave); text-align: center; }
+.toca-ver .tv-cerrar, .ej-limpia:has(.visor-caja:not(.recogido)) .toca-ver .tv-abrir { display: none; }
+.ej-limpia:has(.visor-caja:not(.recogido)) .toca-ver .tv-cerrar { display: inline; }
+.ej-preg { margin: 8px 0 2px; font-size: 15px; }
+.ej-preg b { color: var(--acento); }
+.ej-limpia .ej-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.ej-limpia .ej-acc2 { margin-top: 6px; }
+.ej-limpia .ej-acc2 .ej-lichess { margin-left: auto; font-size: 12.5px; color: var(--suave); font-weight: 500; padding: 4px 0; }
+.ej-limpia .ej-acciones:not(.ej-acc2) { margin-top: auto; padding-top: 8px; }
+.ej-limpia .ej-enlaces { margin-top: 8px; }
+@media (min-width: 900px) {
+  .ejemplos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: stretch; }
+  .ejemplos .tarjeta { margin: 0; }
+  .ejemplos .anadir-ej { grid-column: 1 / -1; }
+}
+.ej-solo { max-width: 560px; margin: 0 auto; }
+.ej-solo .tarjeta { margin: 0; }
+.ej-tema { max-width: 560px; margin: 0 auto 10px; }
+.pastilla-tema { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px 3px 9px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  background: color-mix(in srgb, var(--c) 14%, var(--papel)); color: color-mix(in srgb, var(--c) 78%, var(--texto)); }
+.pastilla-tema i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.ver-todos { max-width: 560px; margin: 14px auto 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; color: inherit; }
+.ver-todos b { display: block; } .ver-todos small { color: var(--suave); }

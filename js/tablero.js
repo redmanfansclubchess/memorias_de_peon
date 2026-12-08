@@ -231,7 +231,13 @@ function montar(el, config, ajuste = null) {
     marco = requestAnimationFrame(() => api.redrawAll());
   });
   ro.observe(el);
-  return { api, cerrar: () => { quitarAjuste(); cancelAnimationFrame(marco); ro.disconnect(); api.destroy(); } };
+  // Medir dónde está el tablero justo al tocarlo: en el móvil la página se recoloca (la barra
+  // de arriba se encoge, sale el teclado, aparece un aviso…) sin que el tablero lo sepa, y
+  // marcaría la casilla que antes había bajo el dedo
+  const medir = () => api.state?.dom?.bounds?.clear?.();
+  el.addEventListener('touchstart', medir, { capture: true, passive: true });
+  el.addEventListener('mousedown', medir, true);
+  return { api, cerrar: () => { quitarAjuste(); cancelAnimationFrame(marco); ro.disconnect(); el.removeEventListener('touchstart', medir, { capture: true }); el.removeEventListener('mousedown', medir, true); api.destroy(); } };
 }
 
 export function etiquetaJugada(ej, ply) {
@@ -433,7 +439,7 @@ const navJugadas = (extra = '') => `<div class="nav-jug">
       <button data-ir="fin" class="nav-ext" aria-label="Final">${icoNav('fin')}</button>${extra}
     </div>`;
 
-export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInicial = 0, alMover = () => {}, pgnLichess = null, idLichess = null, botonLichess = true, alColumna = null, critico = null, errores = null } = {}) {
+export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInicial = 0, alMover = () => {}, pgnLichess = null, idLichess = null, botonLichess = true, alColumna = null, critico = null, errores = null, plegable = false } = {}) {
   // En pantalla estrecha: tablero, flechas, comentario y jugadas, uno debajo de otro.
   // En pantalla ancha (CSS + encajarAlto): el tablero a la izquierda y «.v-lado» a la derecha,
   // con las jugadas arriba (se desplazan dentro), el comentario y las flechas abajo.
@@ -449,6 +455,10 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     </div></div>`;
   let ply = Math.max(0, Math.min(plyInicial, ej.jugadas.length));
   let vari = null;   // viendo otra jugada buena ({ k, n }), al tocarla en la lista
+  // Plegable (tarjetas de ejercicio): recogido, solo el tablero en la pregunta, sin flechas
+  // (son la pista); tocar el tablero despliega las jugadas y volver a tocarlo las recoge
+  let recogido = plegable;
+  contenedor.classList.toggle('recogido', recogido);
   const L = () => lineaDe(ej, vari);
   const nav = contenedor.querySelector('.nav-jug'), ladoCol = contenedor.querySelector('.v-lado');
   const { api, cerrar } = montar(contenedor.querySelector('.tablero'), {
@@ -468,7 +478,7 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     const l = L(), fen = fenDe(l, ply);
     const j = ply ? l.jugadas[ply - 1] : null;
     api.set({ fen, lastMove: j ? [j.uci.slice(0, 2), j.uci.slice(2, 4)] : undefined, check: new Chess(fen).inCheck() ? colorDe(fen) : false });
-    api.setAutoShapes(formasDe(l, ply));
+    api.setAutoShapes(recogido ? [] : formasDe(l, ply));
     contenedor.querySelector('.ply-txt').textContent = (vari ? 'Otra buena · ' : '') + (ply ? etiquetaJugada(l, ply) : (ej.jugadas.length ? 'Posición inicial' : ''));
     const com = ply ? j.comentario : ej.comentario0;
     const cc = contenedor.querySelector('.comentario-jug');
@@ -499,7 +509,14 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     if (dir === 'fin') ply = L().jugadas.length;
     pintar();
   }
-  const soltarTeclas = registrarTeclas(contenedor, paso);
+  const soltarTeclas = registrarTeclas(contenedor, d => { if (!recogido) paso(d); });
+  if (plegable) contenedor.querySelector('.tablero').addEventListener('click', () => {
+    recogido = !recogido;
+    contenedor.classList.toggle('recogido', recogido);
+    if (recogido) { vari = null; ply = Math.max(0, Math.min(plyInicial, ej.jugadas.length)); }
+    pintar();
+    window.dispatchEvent(new Event('resize'));   // el tablero se reajusta a lo que ocupa ahora
+  });
   pintar();
   return { cerrar: () => { soltarTeclas(); cerrar(); }, ply: () => ply, ir(n) { vari = null; ply = Math.max(0, Math.min(n, ej.jugadas.length)); pintar(); },
     marcarErrores(m) { errores = m; pintar(); },
@@ -1031,8 +1048,9 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   const flechaBuena = () => { const s = ej.jugadas[ply]; return { orig: s.uci.slice(0, 2), dest: s.uci.slice(2, 4), brush: 'green' }; };
   // Tus flechas de una posición (las que dibujaste al preparar la línea)
   const formasEn = k => (k > 0 ? ej.jugadas[k - 1].formas : ej.formas0) || [];
-  // Al entrenar, tus flechas no se ven mientras piensas (la pintas tú en la cabeza):
-  // salen después, como corrección, junto con tu comentario. Aprendiendo, siempre a la vista.
+  // Al entrenar, los dibujos de tu posición son tu pista: no se ven mientras piensas (salvo si la
+  // pides) y, una vez movido, ya no salen. Mientras piensa el rival se ven los dibujos de su
+  // posición, y al mover él se quitan. Aprendiendo, siempre a la vista.
   let ideas = [];
   // Si empieza con la jugada del rival (ejercicio que arranca en su pregunta), primero se ve la
   // posición quieta un momento y después la jugada, delante de ti: así sabes qué acaba de pasar
@@ -1078,7 +1096,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
  const k = ply;
       ej = { ...ej, jugadas: [...ej.jugadas.slice(0, k), ...otra] };   // a partir de aquí, la línea de la otra
       ultima = ej.jugadas.length;
-      if (!aprender) ideas = [...formasEn(k), ...(otra[0].formas || [])];
+      if (!aprender) ideas = otra[0].formas || [];   // ya moviste: la pista se va; solo los dibujos del rival
       ply++;
       alJugada({ ok: true, alternativa: true, ply, sigue: otra.length > 1, comentario: (otra[0].comentario || '').trim() });
       ponerPosicion(ideas);
@@ -1086,7 +1104,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
       return;
     }
     if (es(sol.uci)) {
-      if (!aprender) ideas = [...formasEn(ply), ...(sol.formas || [])];   // acertaste: ahora sí, tus flechas
+      if (!aprender) ideas = sol.formas || [];   // ya moviste: la pista se va; mientras piensa el rival, sus dibujos
       ply++;
       alJugada({ ok: true, ply, comentario: (sol.comentario || '').trim() });
       ponerPosicion(ideas);
