@@ -1901,3 +1901,12 @@ a.volver .ico { width: 18px; height: 18px; stroke-width: 2.4; }
 .campo-pista { font-size: 13px; color: var(--suave); font-weight: 600; }
 .campo-pista textarea { margin-top: 4px; }
 .campo-com .com-tit, .campo-pista .com-tit { color: var(--texto); }
+
+/* ===== 6.7.0 · Todos los puzzles en Ejercicios; «También en» ===== */
+/* P (partida tuya) o M (partida modelo): una letra pequeña en un circulito del color de Partidas */
+.ej-orig { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; margin-right: 5px; vertical-align: 1px;
+  font: 700 9.5px/1 var(--sans); font-style: normal; color: #fff; background: var(--s-pa); }
+.ej-de { margin: -2px 0 6px; font-size: 12.5px; color: var(--suave); }
+.ej-de a { color: var(--acento); font-weight: 600; text-decoration: none; }
+.sel-tambien .tambien-buscar { width: 100%; margin: 6px 0; }
+.sel-tambien .sel-clases-lista { max-height: 260px; overflow-y: auto; }

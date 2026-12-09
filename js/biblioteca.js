@@ -1138,7 +1138,7 @@ Ejemplos: el Gambito de rey, el Evans o el Gambito de dama (que en realidad no e
 
   // ------------------------------------------------ Trampas típicas
   {
-    id: 'ape-pastor', bloque: 'Aperturas', tema: 'Trampas típicas',
+    id: 'ape-pastor', bloque: 'Aperturas', tema: 'Celadas típicas',
     titulo: 'Mate del pastor', en: 'Scholar’s mate', lichess: 'mateIn1', alias: ['pastor'],
     def: 'Mate en cuatro jugadas con dama y alfil sobre f7.',
     principio: 'Contra el mate del pastor, defiende f7 y desarróllate con tempo.',
@@ -1148,7 +1148,7 @@ Ejemplos: el Gambito de rey, el Evans o el Gambito de dama (que en realidad no e
     pista: 'Juega 1.e4 e5 2.Bc4 Nc6 3.Qh5 y prueba la defensa …g6 seguida de …Nf6.',
   },
   {
-    id: 'ape-loco', bloque: 'Aperturas', tema: 'Trampas típicas',
+    id: 'ape-loco', bloque: 'Aperturas', tema: 'Celadas típicas',
     titulo: 'Mate del loco', en: 'Fool’s mate', lichess: 'mateIn1', alias: [],
     def: 'El mate más rápido posible: 1.f3 e5 2.g4 Qh4#.',
     principio: 'Los peones f y g protegen a tu rey: no los muevas a la ligera.',
@@ -1157,11 +1157,11 @@ Ejemplos: el Gambito de rey, el Evans o el Gambito de dama (que en realidad no e
     pista: 'Juega 1.f3 e5 2.g4 y marca con una flecha la diagonal por la que llega el mate.',
   },
   {
-    id: 'ape-legal', bloque: 'Aperturas', tema: 'Trampas típicas',
-    titulo: 'Mate de Légal', en: 'Légal’s mate', lichess: 'opening', alias: ['trampa de legal'],
+    id: 'ape-legal', bloque: 'Aperturas', tema: 'Celadas típicas',
+    titulo: 'Mate de Légal', en: 'Légal’s mate', lichess: 'opening', alias: ['trampa de legal', 'celada de legal'],
     def: 'Sacrificio de dama tras una clavada que no es real, con mate de tres piezas menores.',
     principio: 'Una clavada sobre la dama no es absoluta: la pieza «clavada» se puede mover.',
-    explicacion: `Trampa clásica: **1.e4 e5 2.Nf3 d6 3.Bc4 Bg4 4.Nc3 g6? 5.Nxe5! Bxd1?? 6.Bxf7+ Ke7 7.Nd5#**.
+    explicacion: `Celada clásica: **1.e4 e5 2.Nf3 d6 3.Bc4 Bg4 4.Nc3 g6? 5.Nxe5! Bxd1?? 6.Bxf7+ Ke7 7.Nd5#**.
 - Las negras creen que el caballo de f3 está clavado, pero la clavada es **relativa** (detrás está la dama, no el rey): el caballo se mueve y entrega la dama.
 - Si las negras capturan la dama, llega el mate con tres piezas menores.
 - Lección: **una clavada relativa no impide moverse** si lo que se gana compensa.`,
@@ -1264,7 +1264,7 @@ La clave es hacerlo **en el momento justo**, antes de que la primera ventaja des
     id: 'tec-ahogado', bloque: 'Técnica', tema: 'Defensa de posiciones peores',
     titulo: 'Ahogado', en: 'Stalemate', lichess: 'defensiveMove', alias: ['rey ahogado'],
     def: 'El bando que mueve no tiene jugadas legales y no está en jaque: la partida es tablas.',
-    principio: 'Sin jugadas y sin jaque: tablas. Para el que pierde, una salvación; para el que gana, una trampa.',
+    principio: 'Sin jugadas y sin jaque: tablas. Para el que pierde, una salvación; para el que gana, una celada.',
     explicacion: `Una posición es de **ahogado** cuando el bando al que le toca mover **no tiene ninguna jugada legal y no está en jaque**. La partida termina en tablas.
 - **Para el que defiende**: buscar el ahogado (por ejemplo, sacrificando las últimas piezas que le quedan para que su rey no tenga jugadas) puede salvar una partida perdida.
 - **Para el que ataca**: con mucha ventaja hay que tener cuidado, sobre todo en los mates con dama; siempre deja al rey rival alguna jugada hasta el mate.`,

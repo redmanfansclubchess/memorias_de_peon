@@ -163,8 +163,8 @@ export const PASOS = [
     ayuda: 'Las jugadas de peón que abren el juego en esta apertura (por ejemplo …c5, …f6, f4 o d5). Escribe cuáles son y cuándo conviene hacerlas, tuyas y del rival.',
   },
   {
-    clave: 'trampas', titulo: 'Trampas',
-    ayuda: 'Guarda en el tablero al menos dos: una trampa que puedas tender y otra en la que no debes caer. Son de lo que más se recuerda y de lo que más puntos da.',
+    clave: 'trampas', titulo: 'Celadas',
+    ayuda: 'Guarda en el tablero al menos dos: una celada que puedas tender y otra en la que no debes caer. Son de lo que más se recuerda y de lo que más puntos da.',
     ir: a => `#/editar-linea/${a.id}?l=nueva&tipo=trampa`,
   },
   {
@@ -213,7 +213,7 @@ export function analizar(a, leer, ver = s => s) {
   r.estructura = [texto(a.estructura, 40), largo(a.estructura) ? 'Escrita' : 'Sin escribir'];
   r.planes = [texto(a.planes, 80), largo(a.planes) ? (largo(a.planes) < 80 ? 'Añade también el plan del rival' : 'Escritos') : 'Sin escribir'];
   r.rupturas = [texto(a.rupturas, 30), largo(a.rupturas) ? 'Escritas' : 'Sin escribir'];
-  r.trampas = trampas.length >= 2 ? ['hecho', `${trampas.length} trampas`] : trampas.length ? ['medio', '1 trampa; busca otra'] : ['falta', 'Ninguna todavía'];
+  r.trampas = trampas.length >= 2 ? ['hecho', `${trampas.length} celadas`] : trampas.length ? ['medio', '1 celada; busca otra'] : ['falta', 'Ninguna todavía'];
   r.tacticas = [texto(a.tacticas, 40), largo(a.tacticas) ? 'Escritas' : 'Sin escribir'];
   const np = (a.partidas_modelo || []).length;
   r.partidas = np >= 2 ? ['hecho', `${np} partidas`] : np ? ['medio', '1 partida; con 2 se ven mejor los planes'] : ['falta', 'Ninguna todavía'];
@@ -291,8 +291,8 @@ export function buscarTrampas(ramas, color, existentes = [], ver = s => s, { has
     res.push({
       ej: corta, error: e, tender, posible,
       juega: tender ? color : (color === 'white' ? 'black' : 'white'),
-      nombre: posible ? `${tender ? 'Posible trampa' : 'Posible error tuyo'}: ${etiquetaPly(r, e, ver)}${js[e].marca || ''} ${etiquetaPly(r, e + 1, ver)}`
-        : `${tender ? 'Trampa' : 'Cuidado'}: ${etiquetaPly(r, e, ver)}${js[e].marca} ${etiquetaPly(r, e + 1, ver)}`,
+      nombre: posible ? `${tender ? 'Posible celada' : 'Posible error tuyo'}: ${etiquetaPly(r, e, ver)}${js[e].marca || ''} ${etiquetaPly(r, e + 1, ver)}`
+        : `${tender ? 'Celada' : 'Cuidado'}: ${etiquetaPly(r, e, ver)}${js[e].marca} ${etiquetaPly(r, e + 1, ver)}`,
       nota: [js[e].comentario, js[e + 1].comentario].filter(Boolean).join(' ').trim().slice(0, 400) || null,
       cap: r.cap, capNombre: r.capNombre, partida: !!r.partida,
     });
