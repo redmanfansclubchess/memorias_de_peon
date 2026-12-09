@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, leyendaFlechas, escapar as esc } from './tablero.js';
 
-export const VERSION = '6.7.0 (En Ejercicios, todos tus puzzles: también los de tus partidas (P) y de partidas modelo (M), con su tarjeta, su editor y «Ver la partida»; un ejercicio puede estar «También en» otras fichas sin repetirse; «Celada» en vez de «trampa»; convertir una celada en ejercicio. Antes, 6.6.0: Ejercicios como los puzzles de Lichess: al empezar solo la pregunta; pista escrita y círculo en la pieza, y luego tus flechas o la de la jugada con su color; al mover, tu explicación (o la de la app, con palabras de ajedrez) y el porqué del rival; el editor dice en qué momento estás, qué escribes y qué dibujas; «Sugerir»; colores con significado (también los círculos). Antes, 6.5.1: Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
+export const VERSION = '6.8.0 (Cuaderno en la barra de abajo (Conceptos, en el menú de Inicio); cambiar la ficha principal de un ejercicio, o «Hacer principal» una de «También en». Antes, 6.7.0: En Ejercicios, todos tus puzzles: también los de tus partidas (P) y de partidas modelo (M), con su tarjeta, su editor y «Ver la partida»; un ejercicio puede estar «También en» otras fichas sin repetirse; «Celada» en vez de «trampa»; convertir una celada en ejercicio. Antes, 6.6.0: Ejercicios como los puzzles de Lichess: al empezar solo la pregunta; pista escrita y círculo en la pieza, y luego tus flechas o la de la jugada con su color; al mover, tu explicación (o la de la app, con palabras de ajedrez) y el porqué del rival; el editor dice en qué momento estás, qué escribes y qué dibujas; «Sugerir»; colores con significado (también los círculos). Antes, 6.5.1: Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -35,6 +35,7 @@ const P = {
   externo: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   flecha: 'M9 6l6 6-6 6',
   bandeja: 'M3 13h5l1 3h6l1-3h5M5 5h14l2 8v6H3v-6z',
+  cuaderno: 'M7 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7zM7 3v18M10 8h7M10 12h7M4 7h3M4 12h3M4 17h3',
   subir: 'M12 16V5M7 10l5-5 5 5M5 19h14',
   arriba: 'M6 15l6-6 6 6', abajo: 'M6 9l6 6 6-6',
   rayo: 'M13 2L4 14h7l-1 8 9-12h-7z',
@@ -247,7 +248,7 @@ function marco() {
     </header>
     <main id="vista"></main>
     <nav class="barra">
-      ${[['inicio', 'Inicio'], ['conceptos', 'Conceptos'], ['repertorio', 'Repertorio'], ['partidas', 'Partidas'], ['entrenar', 'Entrenar'], ['clases', 'Clases']]
+      ${[['inicio', 'Inicio'], ['cuaderno', 'Cuaderno'], ['repertorio', 'Repertorio'], ['partidas', 'Partidas'], ['entrenar', 'Entrenar'], ['clases', 'Clases']]
         .map(([r, t]) => `<a href="#/${r}" data-r="${r}" style="--c:var(--s-${{ conceptos: 'co', repertorio: 're', partidas: 'pa', entrenar: 'en', clases: 'cl' }[r] || 'in'})">${ico(r)}<span>${t}</span></a>`).join('')}
     </nav>`;
   document.getElementById('lupa').addEventListener('click', abrirBuscador);
@@ -368,7 +369,7 @@ const conCambios = () => editando && !!hayCambios && hayCambios();
 //  ilumina un momento. Las pestañas de abajo empiezan un camino nuevo. Sin camino (un enlace
 //  directo), la flecha va a su sitio de siempre.
 // ---------------------------------------------------------------------
-const SECCIONES = ['inicio', 'conceptos', 'repertorio', 'partidas', 'entrenar', 'clases'];
+const SECCIONES = ['inicio', 'cuaderno', 'repertorio', 'partidas', 'entrenar', 'clases'];
 let camino = (() => { try { return JSON.parse(sessionStorage.getItem('mdp-camino')) || []; } catch { return []; } })();
 let deVuelta = null, desdeBarra = false;
 const guardarCamino = () => { try { sessionStorage.setItem('mdp-camino', JSON.stringify(camino.slice(-40))); } catch { /* sin almacenamiento: solo en memoria */ } };
@@ -376,10 +377,10 @@ const guardarCamino = () => { try { sessionStorage.setItem('mdp-camino', JSON.st
 function nombrePantalla(hash, vista = null) {
   const [ruta] = (hash.slice(2) || 'inicio').split('?');
   const [n, id] = ruta.split('/');
-  const fijo = { inicio: 'Inicio', conceptos: 'Conceptos', repertorio: 'Repertorio', partidas: 'Partidas', entrenar: 'Entrenar', clases: 'Clases', cuaderno: 'Mi cuaderno',
+  const fijo = { inicio: 'Inicio', conceptos: 'Conceptos', repertorio: 'Repertorio', partidas: 'Partidas', entrenar: 'Entrenar', clases: 'Clases', cuaderno: 'Cuaderno',
     biblioteca: 'Biblioteca', modelos: 'Partidas modelo', catalogo: 'Bloques', glosario: 'Glosario', notas: 'Notas', rutina: 'Rutina', guia: 'Guía', libros: 'Libros', preguntas: 'Preguntas',
     ej: 'Ejercicio', ejm: 'Ejercicio', partida: 'Partida', momento: 'Momento', clase: 'Clase', apertura: 'Apertura', linea: 'Línea', repaso: 'Repaso', progreso: 'Mi progreso', woodpecker: 'Woodpecker' }[n];
-  if (n === 'cuaderno-lista') return LISTAS_CU[id] || 'Mi cuaderno';
+  if (n === 'cuaderno-lista') return LISTAS_CU[id] || 'Cuaderno';
   if (n === 'concepto') return D.obtener('conceptos', id)?.titulo || 'Ficha';
   if (n === 'bloque') return id === 'bandeja' ? 'Bandeja' : D.obtener('bloques', id)?.nombre || 'Conceptos';
   if (fijo) return fijo;
@@ -455,11 +456,13 @@ function pintar(conservarScroll) {
   viejo.replaceWith(vista);
   document.querySelectorAll('.barra a').forEach(a => {
     const r = a.dataset.r;
-    a.classList.toggle('on', r === nombre || (r === 'conceptos' && ['bloque', 'concepto', 'ej', 'ejm', 'editar', 'ejemplo', 'catalogo', 'imprimir', 'biblioteca'].includes(nombre))
+    a.classList.toggle('on', r === nombre || (r === 'cuaderno' && ['cuaderno-lista', 'conceptos', 'bloque', 'concepto', 'ej', 'ejm', 'editar', 'ejemplo', 'catalogo', 'imprimir', 'biblioteca'].includes(nombre))
       || (r === 'repertorio' && ['apertura', 'editar-apertura', 'linea', 'editar-linea', 'imprimir-repertorio', 'importar-lineas'].includes(nombre)) || (r === 'partidas' && ['modelos', 'editar-modelo', 'importar-partidas', 'partida', 'editar-partida', 'comentar-partida', 'momento', 'resumen-partidas'].includes(nombre)) || (r === 'clases' && ['clase', 'preguntas', 'pregunta'].includes(nombre)) || (r === 'entrenar' && ['repaso', 'progreso', 'tecnicas', 'woodpecker', 'revisar'].includes(nombre)) || (r === 'inicio' && ['notas', 'glosario', 'rutina', 'guia', 'libros', 'libro', 'editar-libro', 'capitulo', 'editar-indice'].includes(nombre)));
   });
   // El color de la sección en la que estás: rayita bajo el título (y el icono de la barra)
-  const sec = { conceptos: 'co', repertorio: 're', partidas: 'pa', entrenar: 'en', clases: 'cl' }[document.querySelector('.barra a.on')?.dataset.r];
+  // (las pantallas de Conceptos cuelgan del Cuaderno en la barra, pero su color es el de Conceptos)
+  const sec = ['conceptos', 'bloque', 'concepto', 'ej', 'ejm', 'editar', 'ejemplo', 'catalogo', 'biblioteca'].includes(nombre) ? 'co'
+    : { repertorio: 're', partidas: 'pa', entrenar: 'en', clases: 'cl' }[document.querySelector('.barra a.on')?.dataset.r];
   if (sec) { vista.classList.add('con-sec'); vista.style.setProperty('--sec', `var(--s-${sec})`); }
   vigilarPgn(vista);
   (RUTAS[nombre] || vInicio)(vista, id, new URLSearchParams(q || ''));
@@ -618,7 +621,7 @@ function vInicio(v) {
       </div>
       <nav class="atajos">
         <a href="#/biblioteca">${ico('libro')}<span>Biblioteca</span></a>
-        <a href="#/cuaderno">${ico('bandeja')}<span>Mi cuaderno</span></a>
+        <a href="#/conceptos">${ico('conceptos')}<span>Conceptos</span></a>
         <a href="#/preguntas">${ico('guia')}<span>Preguntas${sinResponder ? ' (' + sinResponder + ')' : ''}</span></a>
         <a href="#/rutina">${ico('rutina')}<span>Rutina</span></a>
         <a href="#/glosario">${ico('glosario')}<span>Glosario</span></a>
@@ -663,7 +666,6 @@ function vConceptos(v, _id, q) {
     <div class="cab-vista cab-conceptos"><h1>Conceptos</h1>
       <span class="cab-acc">
         <a class="btn peq" href="#/biblioteca">${ico('libro', 'peq')} Biblioteca</a>
-        <a class="btn peq" href="#/cuaderno">${ico('bandeja', 'peq')} Mi cuaderno</a>
         <a class="btn peq" href="#/catalogo">Bloques</a>
         <a class="btn-ico" href="#/imprimir" aria-label="Imprimir">${ico('imprimir')}</a>
       </span>
@@ -708,7 +710,7 @@ function vConceptos(v, _id, q) {
 //  BLOQUE: sus temas (plegables) y fichas
 // ---------------------------------------------------------------------
 // Dentro de cada bloque, los accesos de Conceptos siguen a mano (en una fila discreta)
-const accesosConceptos = () => `<nav class="accesos-c"><a href="#/biblioteca">${ico('libro', 'peq')} Biblioteca</a><a href="#/cuaderno">${ico('bandeja', 'peq')} Mi cuaderno</a><a href="#/catalogo">Bloques</a></nav>`;
+const accesosConceptos = () => `<nav class="accesos-c"><a href="#/biblioteca">${ico('libro', 'peq')} Biblioteca</a><a href="#/catalogo">Bloques</a></nav>`;
 function vBloque(v, id, q = new URLSearchParams()) {
   if (id === 'bandeja') {
     const lista = conceptos().filter(c => !c.bloque_id).sort(ordenar);
@@ -1352,6 +1354,8 @@ function vEjemplo(v, id, q) {
         <button type="button" class="btn peq" id="pg-cargar">Cargar en el tablero</button></details>
       <label class="form solo"><span>Título del ejemplo <small>opcional</small></span>
         <input id="ej-titulo" maxlength="120" placeholder="Bloqueo del peón aislado con el caballo" value="${esc(fila.titulo || '')}"></label>
+      <label class="form solo"><span>Ficha <small>donde va este ejemplo</small></span>
+        <select id="ej-ficha">${conceptos().sort((a, b) => a.titulo.localeCompare(b.titulo, 'es')).map(c => `<option value="${c.id}"${c.id === concepto.id ? ' selected' : ''}>${esc(c.titulo)}</option>`).join('')}</select></label>
       ${selectorClases(clasesIni)}
       ${selectorTambien(fila.otras_fichas || [], concepto.id)}
       <label class="check"><input type="checkbox" id="ej-ejercicio" ${fila.es_ejercicio ? 'checked' : ''}><span>Usar como ejercicio de repaso <small>— como un puzzle: tú juegas y la app contesta</small></span></label>
@@ -1449,7 +1453,7 @@ function vEjemplo(v, id, q) {
   limpiezas.push(() => document.body.classList.remove('enfoque'));
   v.querySelector('#ej-titulo').addEventListener('input', () => { cambios = true; });
   v.querySelectorAll('[name=sel-clase]').forEach(i => i.addEventListener('change', () => { cambios = true; }));
-  montarTambien(v, () => { cambios = true; });
+  montarTambien(v, () => { cambios = true; }, v.querySelector('#ej-ficha'));
   v.querySelector('#ej-ejercicio').addEventListener('change', e => { cambios = true; v.querySelector('#ej-panel').hidden = !e.target.checked; ed.repintar(); });
   // Una copia sin cambios no se guarda: al salir se avisa y, si guardas, también
   const AVISO_COPIA = 'La copia no tiene cambios: es igual que el original. Si sales ahora, no se guarda (así no tendrás ejemplos repetidos).\n\n¿Salir sin guardar? (Cancelar: seguir editando)';
@@ -1482,16 +1486,19 @@ function vEjemplo(v, id, q) {
       pgn: conMarcasClase(aPgn(ej), clasesElegidas(v)),
       orientacion,
     });
-    const otras = tambienElegidas(v, concepto.id);
+    // La ficha principal (se puede cambiar: el ejercicio se va con todo lo suyo)
+    const ficha = v.querySelector('#ej-ficha').value || concepto.id;
+    if (ficha !== fila.concepto_id) { fila.concepto_id = ficha; if (!nuevo) fila.orden = ejemplosDe(ficha).length; }
+    const otras = tambienElegidas(v, ficha);
     if (otras.length || fila.otras_fichas) fila.otras_fichas = otras;
     const pistas = Object.fromEntries(Object.entries(ej.pistas || {}).filter(([k, t]) => +k < ej.jugadas.length && String(t).trim()).map(([k, t]) => [k, String(t).trim()]));
     if (Object.keys(pistas).length || fila.pistas) fila.pistas = pistas;
-    if (nuevo) fila.orden = ejemplosDe(concepto.id).length;
+    if (nuevo) fila.orden = ejemplosDe(fila.concepto_id).length;
     if (fila.revisada_en) fila.revisada_en = R.hoyISO();
     await D.guardar('ejemplos', fila);
     editando = false;
     aviso('Ejemplo guardado');
-    ir(nuevo ? '#/concepto/' + concepto.id : volverTras('#/concepto/' + concepto.id));
+    ir(nuevo ? '#/concepto/' + fila.concepto_id : volverTras('#/concepto/' + fila.concepto_id));
   });
   v.querySelector('#borrar')?.addEventListener('click', async () => {
     if (!confirm('¿Borrar este ejemplo?')) return;
@@ -3210,7 +3217,7 @@ function vCuaderno(v, _id, q) {
   const revisables = [...fichas, ...ejs, ...lineas.map(([, l]) => l), ...momentos];
   const nRev = revisables.filter(x => x.revisada_en).length;
   v.innerHTML = `
-    <div class="cab-vista"><a href="#/inicio" class="btn-ico" aria-label="Volver">${ico('atras')}</a><h1>Mi cuaderno</h1></div>
+    <div class="cab-vista"><h1>Cuaderno</h1></div>
     <details class="cu-colores"><summary>ⓘ Colores</summary>
       <p>Cada parte de la app tiene su color, el mismo en la barra de abajo:
         <span style="--c:var(--s-co)"><i></i>Conceptos</span> <span style="--c:var(--s-re)"><i></i>Repertorio</span> <span style="--c:var(--s-pa)"><i></i>Partidas</span> <span style="--c:var(--s-cl)"><i></i>Clases</span> <span style="--c:var(--s-en)"><i></i>Entrenar</span>.
@@ -5588,21 +5595,41 @@ function selectorClases(ids) {
 }
 const clasesElegidas = v => [...v.querySelectorAll('[name=sel-clase]:checked')].map(i => i.value);
 // «También en»: otras fichas del mismo puzzle (otro motivo táctico). Es el mismo ejercicio.
+// La ficha principal se elige aparte (select); aquí, cada ficha marcada puede «Hacer principal».
 function selectorTambien(ids, principal) {
-  const fichas = conceptos().filter(c => c.id !== principal).sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
-  const elegidas = ids.map(i => D.obtener('conceptos', i)).filter(Boolean);
+  const fichas = conceptos().sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
+  const elegidas = ids.filter(i => i !== principal).map(i => D.obtener('conceptos', i)).filter(Boolean);
   return `<details class="sel-clases sel-tambien"${elegidas.length ? ' open' : ''}><summary>También en otras fichas <small>${elegidas.length ? elegidas.map(c => esc(c.titulo)).join(' · ') : 'ninguna'}</small></summary>
     <p class="nota">Si el puzzle tiene otro motivo (una enfilada, un doble ataque…), márcalo: sale también en esa ficha, sin repetirse.</p>
     <input type="search" class="tambien-buscar" placeholder="Busca la ficha…" autocomplete="off">
-    <div class="sel-clases-lista">${fichas.map(c => `<label class="check"><input type="checkbox" name="sel-tambien" value="${c.id}"${ids.includes(c.id) ? ' checked' : ''}><span>${esc(c.titulo)} <small>${esc(ubicacion(c))}</small></span></label>`).join('')}</div></details>`;
+    <div class="sel-clases-lista">${fichas.map(c => `<label class="check"${c.id === principal ? ' hidden' : ''}><input type="checkbox" name="sel-tambien" value="${c.id}"${ids.includes(c.id) && c.id !== principal ? ' checked' : ''}><span>${esc(c.titulo)} <small>${esc(ubicacion(c))}</small></span><button type="button" class="chip hacer-principal" data-principal="${c.id}">Hacer principal</button></label>`).join('')}</div></details>`;
 }
 const tambienElegidas = (v, principal) => [...v.querySelectorAll('[name=sel-tambien]:checked')].map(i => i.value).filter(x => x && x !== principal);
-function montarTambien(v, alCambiar) {
-  v.querySelectorAll('[name=sel-tambien]').forEach(i => i.addEventListener('change', alCambiar));
-  v.querySelector('.tambien-buscar')?.addEventListener('input', e => {
-    const t = norm(e.target.value);
-    v.querySelectorAll('.sel-tambien .check').forEach(l => { l.hidden = !!t && !norm(l.textContent).includes(t); });
+//  selFicha: el <select> de la ficha principal (si cambia, esa ficha sale de «También en»)
+function montarTambien(v, alCambiar, selFicha = null) {
+  const caja = v.querySelector('.sel-tambien'); if (!caja) return;
+  const resumen = () => { const n = [...caja.querySelectorAll('[name=sel-tambien]:checked')].map(i => i.closest('label').querySelector('span').firstChild.textContent.trim()); caja.querySelector('summary small').textContent = n.length ? n.join(' · ') : 'ninguna'; };
+  const ocultarPrincipal = () => {
+    const p = selFicha?.value;
+    caja.querySelectorAll('label.check').forEach(l => { const i = l.querySelector('input'); const es = i.value === p; l.hidden = es; if (es) i.checked = false; });
+  };
+  caja.querySelectorAll('[name=sel-tambien]').forEach(i => i.addEventListener('change', () => { resumen(); alCambiar(); }));
+  caja.querySelector('.tambien-buscar')?.addEventListener('input', e => {
+    const t = norm(e.target.value), p = selFicha?.value;
+    caja.querySelectorAll('label.check').forEach(l => { l.hidden = l.querySelector('input').value === p || (!!t && !norm(l.textContent).includes(t)); });
   });
+  // «Hacer principal»: intercambia, la principal de antes pasa a «También en»
+  caja.addEventListener('click', e => {
+    const b = e.target.closest('.hacer-principal'); if (!b || !selFicha) return;
+    e.preventDefault();
+    const antes = selFicha.value;
+    selFicha.value = b.dataset.principal;
+    ocultarPrincipal();
+    const vieja = caja.querySelector(`[name=sel-tambien][value="${CSS.escape(antes)}"]`); if (vieja) vieja.checked = true;
+    resumen(); alCambiar();
+    aviso(`Ahora su ficha principal es «${selFicha.selectedOptions[0]?.textContent || ''}»`);
+  });
+  selFicha?.addEventListener('change', () => { ocultarPrincipal(); resumen(); alCambiar(); });
 }
 // Títulos de ajedrez (etiquetas PGN WhiteTitle / BlackTitle, como en Lichess): «FM» en pequeño delante del nombre
 const TITULOS = { GM: 'Gran Maestro', IM: 'Maestro Internacional', FM: 'Maestro FIDE', CM: 'Candidato a Maestro', NM: 'Maestro Nacional',
@@ -6826,7 +6853,7 @@ function vMomento(v, id, q) {
     v.querySelector('#te').hidden = m.tipo !== 'error';
   });
   v.querySelectorAll('#m-com, #m-concepto, #m-ejercicio').forEach(x => x.addEventListener('input', () => { cambios = true; }));
-  montarTambien(v, () => { cambios = true; });
+  montarTambien(v, () => { cambios = true; }, v.querySelector('#m-concepto'));
   if (!nuevo) montarRevisada(v, m, x => D.guardar('momentos', x));
   protegerSalida(v, () => cambios);
   v.querySelector('#guardar').addEventListener('click', async () => {

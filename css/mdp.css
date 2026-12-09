@@ -1910,3 +1910,6 @@ a.volver .ico { width: 18px; height: 18px; stroke-width: 2.4; }
 .ej-de a { color: var(--acento); font-weight: 600; text-decoration: none; }
 .sel-tambien .tambien-buscar { width: 100%; margin: 6px 0; }
 .sel-tambien .sel-clases-lista { max-height: 260px; overflow-y: auto; }
+.sel-tambien .check { align-items: center; }
+.sel-tambien .hacer-principal { margin-left: auto; font-size: 12px; padding: 2px 9px; }
+.sel-tambien label:not(:has(input:checked)) .hacer-principal { display: none; }
