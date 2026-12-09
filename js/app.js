@@ -11,7 +11,7 @@ import * as F from './fuentes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, leyendaFlechas, escapar as esc } from './tablero.js';
 
-export const VERSION = '6.5.1 (Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
+export const VERSION = '6.6.0 (Ejercicios como los puzzles de Lichess: al empezar solo la pregunta; pista escrita y círculo en la pieza, y luego tus flechas o la de la jugada con su color; al mover, tu explicación (o la de la app, con palabras de ajedrez) y el porqué del rival; el editor dice en qué momento estás, qué escribes y qué dibujas; «Sugerir»; colores con significado (también los círculos). Antes, 6.5.1: Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -1284,6 +1284,7 @@ function vEjemplo(v, id, q) {
   const clasesIni = nuevo && !original ? [q.get('clase')].filter(Boolean) : idsClase(fila.pgn);
   const sinMarca = t => String(t || '').replace(/\s*\[%clase\s+[^\]]*\]/g, '').trim();
   ej.comentario0 = sinMarca(ej.comentario0); ej.jugadas.forEach(j => { j.comentario = sinMarca(j.comentario); });
+  ej.pistas = { ...(fila.pistas || {}) };   // tus pistas escritas (fuera del PGN, que queda igual que en Lichess)
   let pregunta = fila.ply_pregunta || 0;   // jugada que es la pregunta del ejercicio (índice desde 0)
   // Si hay jugadas antes de la pregunta: de serie, empezar directamente en ella (como los puzzles de
   // Lichess); o, si lo eliges, jugarlas desde el principio
@@ -1404,7 +1405,8 @@ function vEjemplo(v, id, q) {
   const AVISO_COPIA = 'La copia no tiene cambios: es igual que el original. Si sales ahora, no se guarda (así no tendrás ejemplos repetidos).\n\n¿Salir sin guardar? (Cancelar: seguir editando)';
   const copiaIgual = () => original && conMarcasClase(aPgn(ej), clasesElegidas(v)) === original.pgn
     && v.querySelector('#ej-ejercicio').checked === !!original.es_ejercicio && Math.min(pregunta, Math.max(0, ej.jugadas.length - 1)) === (original.ply_pregunta || 0)
-    && (v.querySelector('#ej-enunciado').value.trim() || null) === (original.enunciado || null);
+    && (v.querySelector('#ej-enunciado').value.trim() || null) === (original.enunciado || null)
+    && JSON.stringify(ej.pistas || {}) === JSON.stringify(original.pistas || {});
   protegerSalida(v, () => cambios || !!original, () => (copiaIgual() ? AVISO_COPIA : null));
   // «Elegir la pregunta» (desde la ficha): se marca como ejercicio y se abre la parte de la pregunta
   if (q.get('pregunta') === '1' && !fila.es_ejercicio) {
@@ -1430,6 +1432,8 @@ function vEjemplo(v, id, q) {
       pgn: conMarcasClase(aPgn(ej), clasesElegidas(v)),
       orientacion,
     });
+    const pistas = Object.fromEntries(Object.entries(ej.pistas || {}).filter(([k, t]) => +k < ej.jugadas.length && String(t).trim()).map(([k, t]) => [k, String(t).trim()]));
+    if (Object.keys(pistas).length || fila.pistas) fila.pistas = pistas;
     if (nuevo) fila.orden = ejemplosDe(concepto.id).length;
     if (fila.revisada_en) fila.revisada_en = R.hoyISO();
     await D.guardar('ejemplos', fila);
@@ -4031,7 +4035,7 @@ async function vRepaso(v, _id, q) {
   // seguir: la línea pasa del tope recomendado (10 / 8 jugadas). Al llegar al tope se pregunta si
   // terminar o seguir; lo que cuenta es hasta el tope (resPrevio), lo de después es práctica.
   function pintarEntreno(op) {
-    const { ej, color, inicio = 0, fin = Infinity, ver = 0, aprender = false, etiqueta = '', pregunta, extras = [], nota = '', pie = '', css = 'var(--acento)', alFinal = () => {}, seguir = 0, resPrevio = null, anunciarRival = false } = op;
+    const { ej, color, inicio = 0, fin = Infinity, ver = 0, aprender = false, etiqueta = '', pregunta, extras = [], nota = '', pie = '', css = 'var(--acento)', alFinal = () => {}, seguir = 0, resPrevio = null, anunciarRival = false, pistas: pistasEscritas = null, explicarAuto = false } = op;
     let anunciado = !anunciarRival;
     let ciegas = false, ocultadas = false;
     const falladas = new Set(), limpias = new Set();   // índices de tus jugadas: falladas y acertadas a la primera
@@ -4090,7 +4094,7 @@ async function vRepaso(v, _id, q) {
       v.querySelector('#rep-prog').textContent = total <= 1 ? '' : hechas >= total ? `${total} de ${total} jugadas tuyas` : `${aprender ? 'Aprendiendo · ' : ''}Tu jugada ${hechas + 1} de ${total}`;
     };
     const entreno = crearEntrenoLinea(v.querySelector('.rep-tablero'), ej, {
-      color, inicio, fin, ver, aprender, pedirPromocion, verIdeas: !!sesion[i]._rep, pausaInicio: anunciarRival ? 1400 : 550,
+      color, inicio, fin, ver, aprender, pedirPromocion, verIdeas: !!sesion[i]._rep, pausaInicio: anunciarRival ? 1400 : 550, pistas: pistasEscritas, explicarAuto,
       alVer: (jugada, comentario, ultima) => {   // cómo se llega a la pregunta, jugada a jugada, a tu ritmo
         v.querySelector('#rep-pistas').innerHTML = comentario ? `<p class="pista-rep rival"><b>${esc(jugada)}</b> ${F.conFuentes(comentario)}</p>` : '';
         if (ultima) {
@@ -4105,7 +4109,10 @@ async function vRepaso(v, _id, q) {
       },
       alRival: (jugada, comentario) => {   // la respuesta del rival y su porqué (tu comentario en esa jugada); tu idea de antes sigue
         if (ciegas) avisar(`El rival juega ${jugada}`);
-        if (!anunciado) { anunciado = true; avisar(`${color === 'white' ? 'Las negras juegan' : 'Las blancas juegan'} ${jugada}. Ahora tú: ¿cuál es la mejor jugada?`); }
+        if (!anunciado) {   // la jugada de antes de la pregunta: al empezar, solo la pregunta (su comentario chivaría)
+          anunciado = true; avisar(`${color === 'white' ? 'Las negras juegan' : 'Las blancas juegan'} ${jugada}. Ahora tú: ¿cuál es la mejor jugada?`);
+          return;
+        }
         const caja = v.querySelector('#rep-pistas');
         caja.querySelectorAll('.pista-rep.rival, .pista-rep:not(.idea)').forEach(x => x.remove());
         if (comentario) caja.insertAdjacentHTML('beforeend', `<p class="pista-rep rival"><b>${esc(jugada)}</b> ${F.conFuentes(comentario)}</p>`);
@@ -4118,7 +4125,7 @@ async function vRepaso(v, _id, q) {
           else if (ok && !falladas.has(p - 1)) limpias.add(p - 1);
         }
         if (!otraVez) {   // si fallas, sigue a la vista lo que jugó el rival; al acertar (o al enseñarte la buena), tu idea
-          v.querySelector('#rep-pistas').innerHTML = comentario && !aprender ? `<p class="pista-rep idea"><b>Tu idea:</b> ${F.conFuentes(comentario)}</p>` : '';
+          v.querySelector('#rep-pistas').innerHTML = comentario && !aprender ? `<p class="pista-rep idea">${explicarAuto ? '' : '<b>Tu idea:</b> '}${F.conFuentes(comentario)}</p>` : '';
         }
         if (aprender && otraVez) return avisar('Esa no: juega la de la flecha.', 'mal');
         if (alternativa) avisar(sigue ? '¡También buena! Sigue: el rival contesta.' : '¡También buena!', 'bien');   // otra jugada buena: acierto igual, y se sigue por ella
@@ -4190,7 +4197,7 @@ async function vRepaso(v, _id, q) {
         if (n) {
           pistas++;
           const propia = nivelPista === 1 ? entreno.pista() : null;
-          if (nivelPista === 1) caja.innerHTML = `<p class="pista-rep"><b>Pista:</b> ${propia ? F.conFuentes(propia) + ' ' : ''}<span class="pista-nota">La pieza que hay que mover está marcada. ¿Otra pista? Vuelve a pulsar.</span></p>`;
+          if (nivelPista === 1) caja.innerHTML = propia ? `<p class="pista-rep"><b>Pista:</b> ${F.conFuentes(propia)}</p>` : `<p class="pista-rep"><span class="pista-nota">La pieza que hay que mover está marcada. ¿Otra pista? Vuelve a pulsar.</span></p>`;
           else caja.insertAdjacentHTML('beforeend', `<p class="pista-rep"><span class="pista-nota">${n === 3 ? 'Esta es la jugada.' : 'Tus flechas de esta posición.'}</span></p>`);
           return;
         }
@@ -4239,6 +4246,7 @@ async function vRepaso(v, _id, q) {
       : `<b>${juegan(color)}.</b> ${esc(c.titulo)}: ¿cuál es la mejor jugada?`;
     pintarEntreno({
       ej, color, inicio: desde, pregunta, css, anunciarRival: desde < preg && !jugarAntes,
+      pistas: fila.pistas || null, explicarAuto: true,
       extras: [['Idea', c.principio]],
       pie: `Ficha: <a href="#/concepto/${c.id}">${esc(c.titulo)}</a>${fila.titulo ? ' · ' + esc(fila.titulo) : ''}${tambienEn(t)}${masEnLichess(c)}${etiquetasClase(fila)}${enlacePartidaEj(fila.id)}`,
     });
@@ -4251,7 +4259,7 @@ async function vRepaso(v, _id, q) {
     const color = quienJuega(ej, 0);
     const ejP = esModelo(p) && leerPgn(p.pgn);
     pintarEntreno({
-      ej, color,
+      ej, color, pistas: m.pistas || null, explicarAuto: true,
       etiqueta: esModelo(p) ? `<span class="etq-bloque">${ico('libro', 'peq')} Partida modelo · ${esc([tituloModelo(p), subtituloModelo(p), ejP && ejP.jugadas[m.ply] ? etiquetaJ(ejP, m.ply) : ''].filter(Boolean).join(' · '))}</span>`
         : `<span class="etq-bloque">${ico('partidas', 'peq')} Tu partida contra ${esc(p.rival || 'tu rival')}${p.fecha ? ' · ' + esc(fechaLarga(p.fecha)) : ''}</span>`,
       pregunta: `<b>${juegan(color)}.</b> ${c ? esc(c.titulo) + ': ' : ''}${esModelo(p) ? '¿qué jugarías?' : '¿qué debiste jugar?'}`,
@@ -6673,6 +6681,7 @@ function vMomento(v, id, q) {
   // En una partida modelo, la solución propuesta es la jugada del maestro y cómo siguió
   const pos = (m.pgn && leerPgn(m.pgn)) || (modelo && jugada && leerPgn(`[SetUp "1"]\n[FEN "${m.fen}"]\n\n${ej.jugadas.slice(m.ply, m.ply + 3).map(j => j.san).join(' ')} *`)) || ejemploVacio(m.fen);
   if (nuevo && modelo) { m.tipo = 'clave'; m.es_ejercicio = true; }
+  pos.pistas = { ...(m.pistas || {}) };   // tus pistas escritas, fuera del PGN
   const fichas = conceptos().sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
   let cambios = false;
   v.innerHTML = `
@@ -6734,6 +6743,8 @@ function vMomento(v, id, q) {
     Object.assign(m, { comentario: v.querySelector('#m-com').value.trim() || null, concepto_id: v.querySelector('#m-concepto').value || null,
       tipo_error: m.tipo === 'error' ? tipoError : null,
       es_ejercicio: comoEj, pgn: pos.jugadas.length || pos.comentario0 ? aPgn(pos) : null });
+    const pistasM = Object.fromEntries(Object.entries(pos.pistas || {}).filter(([k, t]) => +k < pos.jugadas.length && String(t).trim()).map(([k, t]) => [k, String(t).trim()]));
+    if (Object.keys(pistasM).length || m.pistas) m.pistas = pistasM;
     if (m.revisada_en) m.revisada_en = R.hoyISO();
     await D.guardar('momentos', m);
     editando = false;

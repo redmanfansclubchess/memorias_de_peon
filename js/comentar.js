@@ -138,6 +138,12 @@ export function sugerirConIdeas(fen, uci, san = '', previa = null) {
   else if (captura) {
     const recaptura = previa && previa.uci?.slice(2, 4) === a && /x/.test(previa.san || '');
     frases.push(recaptura ? `Recaptura en ${a}: recupera el material.` : `Captura ${nombre(captura, a)}.`);
+    // ¿Estaba defendida? Así se ve si es material limpio, un cambio o una pieza que vale más
+    if (!recaptura && t !== 'k') {
+      const defendida = atacantes(b, a, r).length > 0, vC = VALOR[tipo(captura)], vY = VALOR[t];
+      if (!defendida) frases.push(`${mayus(ado(captura, 'estaba indefenso', 'estaba indefensa'))}: material limpio.`);
+      else if (vC > vY) frases.push(`${mayus(ado(captura, 'estaba defendido', 'estaba defendida'))}, pero ${art(captura)} ${NOMBRE[tipo(captura)]} vale más que ${art(pz)} ${NOMBRE[t]}.`);
+    }
   }
   if (uci[4]) frases.push(`Corona: el peón se convierte en ${uci[4] === 'q' ? 'dama' : NOMBRE[uci[4]]}.`);
 
@@ -281,4 +287,21 @@ function ideaPosicional({ antes, b, de, a, t, c, r, pz, enroques, num, captura }
   else if (t === 'q' && num <= 6) decir('Saca la dama pronto: ojo, el rival puede ganar tiempos atacándola.', null);
   else decir(`Reorganiza ${art(pz)} ${NOMBRE[t]} buscando una casilla más activa.`, null);
   return res.filter(x => x.texto || x.idea);
+}
+
+// ---------------------------------------------------------------------
+//  COLOR DE UNA FLECHA, con las reglas de la app:
+//  rojo, ataca (o come) una pieza sin defensa (o da jaque); amarillo, una defendida
+//  (habrá cambio); verde, una jugada sin amenaza. El azul (defender) solo lo pones tú.
+// ---------------------------------------------------------------------
+export function colorFlecha(fen, uci) {
+  const { b: antes } = leerFen(fen);
+  const de = uci.slice(0, 2), a = uci.slice(2, 4), pz = antes[de];
+  if (!pz) return 'green';
+  const c = colorDe(pz), r = otro(c);
+  const { b, captura } = mover(antes, uci);
+  if (captura) return atacantes(b, a, r).length ? 'yellow' : 'red';
+  const objetivos = ataques(b, a).filter(s => b[s] && colorDe(b[s]) === r);
+  if (objetivos.some(s => tipo(b[s]) === 'k' || !atacantes(b, s, r).length)) return 'red';
+  return objetivos.length ? 'yellow' : 'green';
 }

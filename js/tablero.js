@@ -7,12 +7,15 @@
 import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.2.1/+esm';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
 import { conFuentes } from './fuentes.js';
+import { sugerirComentario, colorFlecha } from './comentar.js';
 
 export const FEN_INICIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const COLORES = { G: 'green', R: 'red', B: 'blue', Y: 'yellow' };
 const LETRA = { green: 'G', red: 'R', blue: 'B', yellow: 'Y' };
 // Lo que significa cada color de flecha (tu código al preparar las líneas)
-const COLORES_FLECHA = [['green', 'g', 'jugada'], ['yellow', 'y', 'amenaza'], ['blue', 'b', 'defensa'], ['red', 'r', 'ataque o cambio']];
+// Tus reglas de colores (Lichess da cuatro colores sin significado fijo; aquí cada uno dice algo)
+const COLORES_FLECHA = [['green', 'g', 'sin amenaza'], ['yellow', 'y', 'ataca una pieza defendida'], ['blue', 'b', 'defiende (si es vital)'], ['red', 'r', 'ataca una pieza indefensa']];
+const COLORES_CIRCULO = [['g', 'casilla libre'], ['y', 'atacada pero defendida (cambio)'], ['b', 'casilla débil (aún nadie llega)'], ['r', 'ahí te comen, o jaque sin escape']];
 const FIGURAS = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘' };
 
 let notacion = 'letras';
@@ -588,6 +591,8 @@ export function validarFen(fen) {
 //  «Sugerir comentario» cuando hay una jugada y la app tiene algo que decir de ella.
 //  lichess: botón «Analizar en Lichess» abajo, lejos de las flechas, en la jugada que ves.
 export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar = () => {}, alPly = () => {}, pedirPromocion, marcas = () => null, sugerir = null, lichess = true, alternativas = false }) {
+  // En los ejercicios, «Sugerir» escribe con palabras de ajedrez qué hace la jugada (para retocarlo)
+  const sugerirFn = sugerir || (alternativas ? (fen, uci, san, previa) => sugerirComentario(fen, uci, san, previa) : null);
   contenedor.innerHTML = `
    <div class="ed-rejilla">
     <div class="ed-arriba">
@@ -598,10 +603,11 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     </div>
     <div class="herr herr-dibujar" hidden>
       <span class="pinceles">
-        ${COLORES_FLECHA.map(([b, k, n]) => `<button data-pincel="${b}" class="pincel ${k}${b === 'green' ? ' on' : ''}" aria-label="${n}" title="${n}"></button>`).join('')}
+        ${COLORES_FLECHA.map(([b, k, n]) => `<button data-pincel="${b}" class="pincel ${k}${b === 'green' ? ' on' : ''}" aria-label="${n}" title="${n} · ${COLORES_CIRCULO.find(c => c[0] === k)[1]} (círculo)"></button>`).join('')}
       </span>
       <button data-acc="deshacer" class="chip" aria-label="Deshacer el último dibujo" title="Deshacer">↶ Deshacer</button>
       <button data-acc="limpiar" class="chip">Borrar todo</button>
+      <p class="dib-nota" hidden></p>
       <p class="ayuda">Toca la casilla de salida y la de llegada para una flecha; dos veces la misma casilla, para un círculo. Repetir una flecha o un círculo lo quita; ↶ deshace el último dibujo.</p>
     </div>
     ${leyendaFlechas()}
@@ -620,10 +626,14 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     ${navJugadas('<button data-acc="girar" class="nav-girar" aria-label="Girar tablero">⟲</button>')}
     </div></div>
     <div class="ed-abajo">
-    <label class="campo-com">Comentario <small>(también es la pista en el repaso)</small>
+    <p class="ed-momento" hidden></p>
+    <label class="campo-com"><span class="com-tit">Comentario</span> <small class="com-nota"></small>
       <textarea rows="2" class="com" placeholder="Idea, plan o explicación de la jugada"></textarea>
     </label>
-    ${sugerir ? '<button type="button" data-acc="sugerir" class="chip sugerir" hidden title="La app explica la idea de la jugada: desarrollo, ruptura, clavada, ataque al rey…">✎ Sugerir comentario</button>' : ''}
+    ${sugerirFn ? '<button type="button" data-acc="sugerir" class="chip sugerir" hidden title="La app explica con palabras de ajedrez qué hace la jugada: qué come, jaque, clavada, doble ataque…">✎ Sugerir</button>' : ''}
+    <label class="campo-pista" hidden><span class="com-tit">Pista</span> <small>(oculta: sale si la pides, con un círculo en la pieza)</small>
+      <textarea rows="1" class="pista-ed" placeholder="Escribe aquí una pista, si quieres…"></textarea>
+    </label>
     <div class="lista-jug"></div>
     <div class="ed-alt"></div>
     <button data-acc="cortar" class="chip peligro" hidden>Borrar desde aquí</button>
@@ -644,7 +654,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
   function aPrincipal() { vari = null; limpiarAlt(); }
   const textoSugerido = () => {
     const l = L(), j = l.jugadas[ply - 1], previa = ply > 1 ? l.jugadas[ply - 2] : null;
-    try { return sugerir(previa ? previa.fen : l.fen0, j.uci, j.san, previa) || ''; } catch { return ''; }
+    try { return sugerirFn(previa ? previa.fen : l.fen0, j.uci, j.san, previa) || ''; } catch { return ''; }
   };
   let herramienta = 'K', turnoPos = colorDe(ej.fen0) === 'white' ? 'w' : 'b';
   const $ = s => contenedor.querySelector(s);
@@ -749,6 +759,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     const n = (sig?.alt || []).findIndex(v => v[0]?.san === m.san);   // es otra jugada buena ya guardada: vas a ella
     if (n >= 0) { vari = { k: ply, n }; ply++; refrescar(); return; }
     ej.jugadas.splice(ply);
+    quitarPistasDesde(ply + 1);
     ej.jugadas.push(nueva);
     ply++;
     cambio();
@@ -788,6 +799,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     $('.nav-jug').querySelectorAll('[data-ir]').forEach(b => (b.disabled = modo === 'posicion'));
     $('[data-acc="cortar"]').hidden = modo === 'posicion' || ply >= l.jugadas.length;
     pintarAlternativas();
+    pintarPapel();
     $('[data-acc="deshacer"]').disabled = !historial.length;
     alPly(ply);
     $('[data-acc="turno"]').textContent = turnoPos === 'w' ? 'Juegan blancas' : 'Juegan negras';
@@ -800,6 +812,41 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     ajustar();
   }
 
+  // Tus pistas escritas (de cada jugada tuya, por su número): fuera del PGN, como Lichess
+  function quitarPistasDesde(k) { for (const x of Object.keys(ej.pistas || {})) if (+x >= k) delete ej.pistas[x]; }
+  // Qué es cada posición de un ejercicio, para saber qué escribes y qué dibujas:
+  //  · te toca a ti: el comentario es el porqué de la jugada del rival (se ve cuando juega él) y
+  //    las flechas son tu pista (salen con el 2º toque); en la pregunta, el comentario no se ve
+  //  · le toca al rival: el comentario es tu explicación (se ve al mover) y las flechas, a la vista
+  //  · antes de la pregunta: la introducción (solo en la ficha)
+  function papel() {
+    if (!alternativas || !ej.jugadas.length || modo === 'posicion') return null;
+    const pq = Math.min(marcas()?.pregunta ?? 0, Math.max(0, ej.jugadas.length - 1));
+    if (ply < pq) return 'intro';
+    if (colorDe(fenDe(L(), ply)) !== colorDe(fenDe(ej, pq))) return 'rival';
+    return ply === pq ? 'pregunta' : 'tu';
+  }
+  function pintarPapel() {
+    const p = papel(), l = L(), anterior = ply ? etiquetaJugada(l, ply) : '';
+    const mom = $('.ed-momento'), tit = $('.campo-com .com-tit'), nota = $('.campo-com .com-nota'), com = $('.com'), dib = $('.dib-nota');
+    const T = {
+      intro: ['Antes de la pregunta · introducción', 'Comentario', '(se ve en la ficha)', 'Lo que pasa en esta jugada…', 'Introducción: estas flechas solo se ven en la ficha, no al practicar.'],
+      pregunta: ['▶ Te toca a ti · la pregunta', ply ? `Comentario de ${anterior}` : 'Comentario', '(al practicar no se ve: al empezar, solo la pregunta)', 'Lo que pasa en esta jugada…', 'Estás dibujando la pista: sale con el 2º toque.'],
+      tu: ['▶ Te toca a ti', 'Por qué juega esto el rival', '(se ve cuando juega él)', `Escribe por qué el rival juega ${anterior}… (vacío, la app lo explica sola)`, 'Estás dibujando la pista de tu jugada: sale con el 2º toque.'],
+      rival: ['⏳ Ya has movido · piensa el rival', 'Tu explicación', '(se ve al mover, aciertes o falles)', `Explica ${anterior}… (vacío, la app lo explica sola)`, 'Estas flechas se ven mientras piensa el rival.'],
+    }[p];
+    mom.hidden = !T;
+    if (T) { mom.textContent = T[0]; mom.className = 'ed-momento ' + (p === 'rival' ? 'riv' : p === 'intro' ? 'intro' : 'tu'); }
+    tit.textContent = T ? T[1] : 'Comentario';
+    nota.textContent = T ? T[2] : '';
+    com.placeholder = T ? T[3] : 'Idea, plan o explicación de la jugada';
+    dib.hidden = !T || modo !== 'dibujar'; if (T) dib.textContent = T[4];
+    // la pista escrita: en tu turno, desde la pregunta (no dentro de otra jugada buena)
+    const conPista = (p === 'pregunta' || p === 'tu') && !(vari && ply > vari.k) && ply < l.jugadas.length;
+    $('.campo-pista').hidden = !conPista || modo === 'posicion';
+    const pe = $('.pista-ed');
+    if (conPista && document.activeElement !== pe) pe.value = ej.pistas?.[ply] || '';
+  }
   // Dentro de otra jugada buena: qué es y cómo quitarla. En la línea principal, en una jugada
   // tuya de ejercicio: sus otras jugadas buenas (con «Quitar») y el botón para añadir otra.
   function pintarAlternativas() {
@@ -833,6 +880,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     if (error) return 'La posición no es válida: revisa que haya un rey de cada color y que el bando que no mueve no esté en jaque.';
     ej.fen0 = fen;
     ej.jugadas = [];
+    ej.pistas = {};
     ply = 0;
     alCambiar(ej);
     return null;
@@ -898,12 +946,18 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     if (acc === 'vaciar') { api.set({ fen: '8/8/8/8/8/8/8/8' }); }
     if (acc === 'cortar' && confirm('¿Borrar las jugadas que vienen después de esta posición?')) {
       if (vari) { altDe(vari).splice(Math.max(0, ply - vari.k)); if (!altDe(vari).length) { const k = vari.k; aPrincipal(); ply = k; } }
-      else ej.jugadas.splice(ply);
+      else { ej.jugadas.splice(ply); quitarPistasDesde(ply + 1); }
       cambio();
     }
     refrescar();
   });
 
+  $('.pista-ed').addEventListener('input', e => {
+    ej.pistas ||= {};
+    const t = e.target.value;
+    if (t.trim()) ej.pistas[ply] = t; else delete ej.pistas[ply];
+    cambio();
+  });
   $('.com').addEventListener('input', e => {
     const l = L();
     if (vari && ply <= vari.k) return;
@@ -977,19 +1031,14 @@ export function efecto(tipo) {
 const sonidoDe = san => efecto(/x/.test(san || '') ? 'capturar' : 'mover');
 
 // Leyenda pequeña y discreta; se pliega y se despliega con un toque (y se recuerda)
+// La leyenda de colores: discreta («ⓘ Colores»), se abre solo si la tocas
 export function leyendaFlechas() {
-  let plegada = false; try { plegada = localStorage.getItem('mdp-leyenda') === '0'; } catch {}
-  return `<p class="leyenda-flechas${plegada ? ' plegada' : ''}"><button type="button" aria-label="Mostrar u ocultar la leyenda de colores">
-    ${COLORES_FLECHA.map(([, k, n]) => `<span><i class="${k}"></i><em>${n}</em></span>`).join('')}</button></p>`;
+  return `<details class="leyenda-col"><summary>ⓘ Colores</summary>
+    <p><b>Flechas</b> ${COLORES_FLECHA.map(([, k, n]) => `<span><i class="${k}"></i>${n}</span>`).join('')}</p>
+    <p><b>Círculos</b> ${COLORES_CIRCULO.map(([k, n]) => `<span><u class="${k}"></u>${n}</span>`).join('')}</p></details>`;
 }
-document.addEventListener('click', e => {
-  const b = e.target.closest?.('.leyenda-flechas button'); if (!b) return;
-  const p = b.parentElement, plegar = !p.classList.contains('plegada');
-  document.querySelectorAll('.leyenda-flechas').forEach(x => x.classList.toggle('plegada', plegar));
-  try { localStorage.setItem('mdp-leyenda', plegar ? '0' : '1'); } catch {}
-});
 
-export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pausaInicio = 550, pedirPromocion, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {} } = {}) {
+export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pausaInicio = 550, pedirPromocion, pistas = null, explicarAuto = false, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {} } = {}) {
   contenedor.innerHTML = `<div class="tablero"></div>`;
   const turnoEn = ply => colorDe(fenDe(ej, ply));
   let ultima = Math.min(fin, ej.jugadas.length);   // hasta dónde se entrena
@@ -1048,6 +1097,18 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   const flechaBuena = () => { const s = ej.jugadas[ply]; return { orig: s.uci.slice(0, 2), dest: s.uci.slice(2, 4), brush: 'green' }; };
   // Tus flechas de una posición (las que dibujaste al preparar la línea)
   const formasEn = k => (k > 0 ? ej.jugadas[k - 1].formas : ej.formas0) || [];
+  // El comentario de una jugada (tu explicación, o el porqué del rival). Vacío en los ejercicios,
+  // la app lo cuenta con palabras de ajedrez: qué mueve, qué come, si estaba defendido, jaque…
+  const explicar = k => {
+    const j = ej.jugadas[k];
+    if (!j) return '';
+    const propio = (j.comentario || '').trim();
+    if (propio || !explicarAuto) return propio;
+    try { return sugerirComentario(fenDe(ej, k), j.uci, j.san, k ? ej.jugadas[k - 1] : null) || ''; } catch { return ''; }
+  };
+  // Pista: el círculo de la app (marrón, parpadeando) en la pieza que hay que mover
+  const circuloPista = sq => ({ orig: sq, brush: 'green', customSvg: { html: '<circle cx="50" cy="50" r="44" fill="none" stroke="#9a6b3c" stroke-width="7"><animate attributeName="opacity" values="1;.3;1" dur="1.6s" repeatCount="indefinite"/></circle>' } });
+  let pistasLinea = pistas;   // tu pista escrita de cada jugada tuya (no en «otra jugada buena»)
   // Al entrenar, los dibujos de tu posición son tu pista: no se ven mientras piensas (salvo si la
   // pides) y, una vez movido, ya no salen. Mientras piensa el rival se ven los dibujos de su
   // posición, y al mover él se quitan. Aprendiendo, siempre a la vista.
@@ -1069,7 +1130,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     if (turnoEn(ply) !== color) {        // juega el rival (si acabas de acertar y hay flechas, da tiempo a verlas)
       const pausa = ideas.length ? 1600 : ply === plyInicio ? pausaInicio : 550;
       ponerPosicion(ideas); ideas = [];
-      espera = setTimeout(() => { ply++; const jr = ej.jugadas[ply - 1]; ponerPosicion(aprender ? jr.formas || [] : []); alRival(etiquetaJugada(ej, ply), (jr.comentario || '').trim()); avanzar(); }, pausa);
+      espera = setTimeout(() => { ply++; const jr = ej.jugadas[ply - 1]; ponerPosicion(aprender ? jr.formas || [] : []); alRival(etiquetaJugada(ej, ply), explicar(ply - 1)); avanzar(); }, pausa);
       return;
     }
     intentos = 0; ideas = [];
@@ -1098,7 +1159,8 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
       ultima = ej.jugadas.length;
       if (!aprender) ideas = otra[0].formas || [];   // ya moviste: la pista se va; solo los dibujos del rival
       ply++;
-      alJugada({ ok: true, alternativa: true, ply, sigue: otra.length > 1, comentario: (otra[0].comentario || '').trim() });
+      pistasLinea = null;
+      alJugada({ ok: true, alternativa: true, ply, sigue: otra.length > 1, comentario: explicar(k) });
       ponerPosicion(ideas);
       avanzar();
       return;
@@ -1106,7 +1168,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     if (es(sol.uci)) {
       if (!aprender) ideas = sol.formas || [];   // ya moviste: la pista se va; mientras piensa el rival, sus dibujos
       ply++;
-      alJugada({ ok: true, ply, comentario: (sol.comentario || '').trim() });
+      alJugada({ ok: true, ply, comentario: explicar(ply - 1) });
       ponerPosicion(ideas);
       avanzar();
       return;
@@ -1132,24 +1194,24 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     const tuyas = formasEn(ply);
     ply++;
     ponerPosicion([...tuyas, { orig: sol.uci.slice(0, 2), dest: sol.uci.slice(2, 4), brush: 'green' }]);   // la buena, con tus flechas
-    alJugada({ ok: false, perdida: true, ply, jugada: etiquetaJugada(ej, ply), comentario: (sol.comentario || '').trim() });
+    alJugada({ ok: false, perdida: true, ply, jugada: etiquetaJugada(ej, ply), comentario: explicar(ply - 1) });
     espera = setTimeout(avanzar, tuyas.length ? 2000 : 1200);
   }
-  // Pista en el tablero, por escalones: 1) la pieza que hay que mover; 2) tus flechas de esta
-  // posición (o, si no dibujaste ninguna, la flecha de la jugada)
+  // Pista en el tablero, por escalones (como los puzzles de Lichess): 1) el círculo en la pieza
+  // que hay que mover; 2) tus flechas de esta posición o, si no dibujaste ninguna, la flecha de la
+  // jugada con el color de sus reglas (rojo, ataca sin defensa; amarillo, defendida; verde, nada)
   function pistaTablero(nivel) {
     if (terminado || ply >= ultima || ply < ver || turnoEn(ply) !== color) return 0;
-    const s = ej.jugadas[ply], pieza = { orig: s.uci.slice(0, 2), brush: 'green' }, tuyas = formasEn(ply);
+    const s = ej.jugadas[ply], pieza = circuloPista(s.uci.slice(0, 2)), tuyas = formasEn(ply);
     if (nivel <= 1) { api.setAutoShapes([pieza]); return 1; }
-    api.setAutoShapes(tuyas.length ? [...tuyas, pieza] : [pieza, flechaBuena()]);
+    let brush = 'green'; try { brush = colorFlecha(fenDe(ej, ply), s.uci); } catch { /* verde */ }
+    api.setAutoShapes(tuyas.length ? [...tuyas, pieza] : [pieza, { ...flechaBuena(), brush }]);
     return tuyas.length ? 2 : 3;   // 3: no tenías flechas, se ve la jugada
   }
-  // La pista es texto: tu comentario de esa jugada o de la anterior del rival; nunca la jugada.
+  // La pista escrita: solo la que escribiste tú para esa jugada (nunca un comentario que chive)
   function pista() {
     if (terminado || ply >= ultima || ply < ver) return null;
-    const propio = (ej.jugadas[ply].comentario || '').trim();
-    const previo = ply ? (ej.jugadas[ply - 1].comentario || '').trim() : (ej.comentario0 || '').trim();
-    return propio || previo || null;
+    return (pistasLinea?.[ply] || '').trim() || null;
   }
   // Fase «ver»: una jugada cada vez (botón, flecha → o espacio), o saltar hasta la pregunta
   function verSiguiente() {
