@@ -8,10 +8,11 @@ import * as R from './repaso.js';
 import * as RP from './repertorio.js';
 import * as PA from './partidas.js';
 import * as F from './fuentes.js';
+import * as AP from './apuntes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, leyendaFlechas, escapar as esc } from './tablero.js';
 
-export const VERSION = '6.8.0 (Cuaderno en la barra de abajo (Conceptos, en el menú de Inicio); cambiar la ficha principal de un ejercicio, o «Hacer principal» una de «También en». Antes, 6.7.0: En Ejercicios, todos tus puzzles: también los de tus partidas (P) y de partidas modelo (M), con su tarjeta, su editor y «Ver la partida»; un ejercicio puede estar «También en» otras fichas sin repetirse; «Celada» en vez de «trampa»; convertir una celada en ejercicio. Antes, 6.6.0: Ejercicios como los puzzles de Lichess: al empezar solo la pregunta; pista escrita y círculo en la pieza, y luego tus flechas o la de la jugada con su color; al mover, tu explicación (o la de la app, con palabras de ajedrez) y el porqué del rival; el editor dice en qué momento estás, qué escribes y qué dibujas; «Sugerir»; colores con significado (también los círculos). Antes, 6.5.1: Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
+export const VERSION = '6.9.0 (Apuntes de clase: la guía de estudio de cada clase, con sus ejercicios y partidas en el tablero, índice en pantallas anchas y notas de revisión; pestañas Resumen, Apuntes y Ejercicios en cada clase; Biblioteca › Apuntes de clase; imprimir los apuntes de una clase o todos, con la solución debajo de cada ejercicio; los apuntes salen en el buscador. Antes, 6.8.0: Cuaderno en la barra de abajo (Conceptos, en el menú de Inicio); cambiar la ficha principal de un ejercicio, o «Hacer principal» una de «También en». Antes, 6.7.0: En Ejercicios, todos tus puzzles: también los de tus partidas (P) y de partidas modelo (M), con su tarjeta, su editor y «Ver la partida»; un ejercicio puede estar «También en» otras fichas sin repetirse; «Celada» en vez de «trampa»; convertir una celada en ejercicio. Antes, 6.6.0: Ejercicios como los puzzles de Lichess: al empezar solo la pregunta; pista escrita y círculo en la pieza, y luego tus flechas o la de la jugada con su color; al mover, tu explicación (o la de la app, con palabras de ajedrez) y el porqué del rival; el editor dice en qué momento estás, qué escribes y qué dibujas; «Sugerir»; colores con significado (también los círculos). Antes, 6.5.1: Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -336,7 +337,7 @@ const RUTAS = {
   ejemplo: vEjemplo, catalogo: vCatalogo, entrenar: vEntrenar, ajustes: vAjustes,
   repertorio: vRepertorio, apertura: vApertura, 'editar-apertura': vEditarApertura, linea: vLinea, 'editar-linea': vEditarLinea, 'imprimir-repertorio': vImprimirRepertorio, 'importar-lineas': vImportarLineas,
   partidas: vPartidas, modelos: vModelos, 'editar-modelo': vEditarModelo, 'importar-partidas': vImportarPartidas, partida: vPartida, 'editar-partida': vEditarPartida, 'comentar-partida': vComentarPartida, momento: vMomento, 'resumen-partidas': vResumenPartidas,
-  clases: vClases, clase: vClase, notas: vNotas, glosario: vGlosario, rutina: vRutina, guia: vGuia, imprimir: vImprimir,
+  clases: vClases, clase: vClase, apuntes: vApuntes, 'imprimir-apuntes': vImprimirApuntes, notas: vNotas, glosario: vGlosario, rutina: vRutina, guia: vGuia, imprimir: vImprimir,
   biblioteca: vBiblioteca, cuaderno: vCuaderno, 'cuaderno-lista': vCuadernoLista, ej: vEjercicio, ejm: vEjercicioMomento, libros: vLibros, libro: vLibro, 'editar-libro': vEditarLibro, capitulo: vCapitulo, 'editar-indice': vEditarIndice,
   repaso: vRepaso, revisar: vRevisar, woodpecker: vWoodpecker, progreso: vProgreso, tecnicas: vTecnicas, preguntas: vPreguntas, pregunta: vPregunta,
 };
@@ -378,7 +379,7 @@ function nombrePantalla(hash, vista = null) {
   const [ruta] = (hash.slice(2) || 'inicio').split('?');
   const [n, id] = ruta.split('/');
   const fijo = { inicio: 'Inicio', conceptos: 'Conceptos', repertorio: 'Repertorio', partidas: 'Partidas', entrenar: 'Entrenar', clases: 'Clases', cuaderno: 'Cuaderno',
-    biblioteca: 'Biblioteca', modelos: 'Partidas modelo', catalogo: 'Bloques', glosario: 'Glosario', notas: 'Notas', rutina: 'Rutina', guia: 'Guía', libros: 'Libros', preguntas: 'Preguntas',
+    biblioteca: 'Biblioteca', modelos: 'Partidas modelo', catalogo: 'Bloques', glosario: 'Glosario', notas: 'Notas', rutina: 'Rutina', guia: 'Guía', libros: 'Libros', preguntas: 'Preguntas', apuntes: 'Apuntes de clase',
     ej: 'Ejercicio', ejm: 'Ejercicio', partida: 'Partida', momento: 'Momento', clase: 'Clase', apertura: 'Apertura', linea: 'Línea', repaso: 'Repaso', progreso: 'Mi progreso', woodpecker: 'Woodpecker' }[n];
   if (n === 'cuaderno-lista') return LISTAS_CU[id] || 'Cuaderno';
   if (n === 'concepto') return D.obtener('conceptos', id)?.titulo || 'Ficha';
@@ -456,8 +457,8 @@ function pintar(conservarScroll) {
   viejo.replaceWith(vista);
   document.querySelectorAll('.barra a').forEach(a => {
     const r = a.dataset.r;
-    a.classList.toggle('on', r === nombre || (r === 'cuaderno' && ['cuaderno-lista', 'conceptos', 'bloque', 'concepto', 'ej', 'ejm', 'editar', 'ejemplo', 'catalogo', 'imprimir', 'biblioteca'].includes(nombre))
-      || (r === 'repertorio' && ['apertura', 'editar-apertura', 'linea', 'editar-linea', 'imprimir-repertorio', 'importar-lineas'].includes(nombre)) || (r === 'partidas' && ['modelos', 'editar-modelo', 'importar-partidas', 'partida', 'editar-partida', 'comentar-partida', 'momento', 'resumen-partidas'].includes(nombre)) || (r === 'clases' && ['clase', 'preguntas', 'pregunta'].includes(nombre)) || (r === 'entrenar' && ['repaso', 'progreso', 'tecnicas', 'woodpecker', 'revisar'].includes(nombre)) || (r === 'inicio' && ['notas', 'glosario', 'rutina', 'guia', 'libros', 'libro', 'editar-libro', 'capitulo', 'editar-indice'].includes(nombre)));
+    a.classList.toggle('on', r === nombre || (r === 'cuaderno' && ['cuaderno-lista', 'conceptos', 'bloque', 'concepto', 'ej', 'ejm', 'editar', 'ejemplo', 'catalogo', 'imprimir', 'biblioteca', 'apuntes'].includes(nombre))
+      || (r === 'repertorio' && ['apertura', 'editar-apertura', 'linea', 'editar-linea', 'imprimir-repertorio', 'importar-lineas'].includes(nombre)) || (r === 'partidas' && ['modelos', 'editar-modelo', 'importar-partidas', 'partida', 'editar-partida', 'comentar-partida', 'momento', 'resumen-partidas'].includes(nombre)) || (r === 'clases' && ['clase', 'preguntas', 'pregunta', 'imprimir-apuntes'].includes(nombre)) || (r === 'entrenar' && ['repaso', 'progreso', 'tecnicas', 'woodpecker', 'revisar'].includes(nombre)) || (r === 'inicio' && ['notas', 'glosario', 'rutina', 'guia', 'libros', 'libro', 'editar-libro', 'capitulo', 'editar-indice'].includes(nombre)));
   });
   // El color de la sección en la que estás: rayita bajo el título (y el icono de la barra)
   // (las pantallas de Conceptos cuelgan del Cuaderno en la barra, pero su color es el de Conceptos)
@@ -2183,7 +2184,7 @@ function vClases(v) {
       const n = conceptos().filter(c => c.clase_id === k.id).length, ne = ejemplosDeClase(k.id).length, np = partidasDeClase(k.id).length;
       return `<a class="fila-c" href="#/clase/${k.id}">
         <span class="fecha-cal"><b>${new Date(k.fecha + 'T12:00:00').getDate()}</b><small>${new Date(k.fecha + 'T12:00:00').toLocaleDateString('es-ES', { month: 'short' })}</small></span>
-        <span class="fila-txt"><b>${esc(k.titulo || 'Clase del ' + fechaLarga(k.fecha))}</b><small>${[n ? `${n} ${n === 1 ? 'ficha' : 'fichas'}` : '', ne ? `${ne} ${ne === 1 ? 'ejemplo' : 'ejemplos'}` : '', np ? `${np} ${np === 1 ? 'partida' : 'partidas'}` : '', k.deberes ? 'con deberes' : ''].filter(Boolean).join(' · ') || 'Sin fichas aún'}</small></span>
+        <span class="fila-txt"><b>${esc(k.titulo || 'Clase del ' + fechaLarga(k.fecha))}</b><small>${[n ? `${n} ${n === 1 ? 'ficha' : 'fichas'}` : '', ne ? `${ne} ${ne === 1 ? 'ejemplo' : 'ejemplos'}` : '', np ? `${np} ${np === 1 ? 'partida' : 'partidas'}` : '', AP.hayApuntes(k) ? 'apuntes' : '', k.deberes ? 'con deberes' : ''].filter(Boolean).join(' · ') || 'Sin fichas aún'}</small></span>
         ${ico('flecha', 'peq')}</a>`;
     }).join('')}</div>` : `<div class="tarjeta vacia"><h2>Tu primera clase</h2><p>Apunta la fecha, lo que visteis y los deberes. Las fichas que crees ese día quedarán unidas a la clase.</p></div>`}
     <button class="btn flotante" id="nueva-clase" aria-label="Nueva clase">${ico('mas')}</button>`;
@@ -2207,9 +2208,36 @@ function vClase(v, id, q) {
   const notas = D.lista('notas_rapidas').filter(n => n.clase_id === id);
   const editar = q.get('editar') === '1';
   editando = editar;
+  // Pestañas: Resumen (lo tuyo), Apuntes (la guía de la clase) y Ejercicios (sus ejemplos y partidas)
+  const conAp = AP.hayApuntes(k), conEj = ejsClase.length + partidasK.length > 0;
+  const pest = editar || nueva ? 'resumen' : ({ apuntes: conAp, ejercicios: conEj }[q.get('pest')] ? q.get('pest') : 'resumen');
+  const pestanas = !editar && (conAp || conEj) ? `<nav class="pest-clase">${[['resumen', 'Resumen'], conAp && ['apuntes', 'Apuntes'], conEj && ['ejercicios', `Ejercicios${ejsClase.length ? ` <small>${ejsClase.length}</small>` : ''}`]]
+    .filter(Boolean).map(([p, t]) => `<button type="button" data-pest="${p}" class="${p === pest ? 'on' : ''}">${t}</button>`).join('')}</nav>` : '';
+  let apVisores = [];
+  const vApuntesClase = () => {
+    const { html, visores } = AP.htmlApuntes(k.apuntes, { ejercicio: b => infoApunte(b, `#/clase/${id}?pest=apuntes`) });
+    apVisores = visores;
+    return marcoApuntes(k, html);
+  };
+  const vResumen = () => `
+      <p class="intro">${fechaLarga(k.fecha)}</p>
+      ${k.resumen ? `<div class="tarjeta"><span class="etq">Lo que vimos</span><div class="md">${md(k.resumen, { notas: true })}</div></div>` : ''}
+      ${k.deberes ? `<div class="tarjeta deberes"><span class="etq">Deberes</span><div class="md">${md(k.deberes, { notas: true })}</div></div>` : ''}
+      <h3 class="sec">Fichas de esta clase <small>${fichas.length || ''}</small></h3>
+      ${fichas.length ? `<div class="lista">${fichas.map(filaConcepto).join('')}</div>` : ''}
+      <a class="btn anadir-ej" href="#/editar/nuevo?clase=${id}">${ico('mas')} Nueva ficha de esta clase</a>
+      ${preguntas().filter(p => p.clase_id === id).length ? `<h3 class="sec">Preguntas al maestro</h3><div class="lista">${preguntas().filter(p => p.clase_id === id).map(filaPregunta).join('')}</div>` : ''}
+      ${notas.length ? `<h3 class="sec">Notas rápidas</h3>${notas.map(n => `<div class="tarjeta nota${n.procesada ? ' hecha' : ''}"><div class="md">${md(n.texto)}</div></div>`).join('')}` : ''}`;
+  const vEjercicios = () => `
+      ${partidasK.length ? `<h3 class="sec">${partidasK.length === 1 ? 'Partida de esta clase' : 'Partidas de esta clase'} <small>${partidasK.length > 1 ? partidasK.length : ''}</small></h3>
+      ${partidasK.map(tarjetaPartidaClase).join('')}` : ''}
+      ${ejsClase.length ? `<h3 class="sec">Ejemplos de esta clase <small>${ejsClase.length}</small></h3>
+      <div class="lista">${ejsClase.map(e => { const c = D.obtener('conceptos', e.concepto_id);
+        return `<div class="fila-c ej-clase"><a class="fila-txt" href="#/ej/${e.id}"><b>${esc(e.titulo.replace(/^clase\s*·\s*[^:]*:\s*/i, ''))}</b><small>Ficha: ${esc(c?.titulo || '—')}</small></a>
+          ${e.es_ejercicio ? `<a class="btn peq" href="#/repaso?ejemplo=${e.id}&volver=${encodeURIComponent(`#/clase/${id}?pest=ejercicios`)}">${ico('entrenar', 'peq')} Practicar</a>` : ''}</div>`; }).join('')}</div>` : ''}`;
   v.innerHTML = `
     <div class="cab-vista"><a href="#/clases" class="btn-ico">${ico('atras')}</a><h1>${nueva ? 'Nueva clase' : esc(k.titulo || 'Clase')}</h1>
-      ${editar ? '' : `<a href="#/clase/${id}?editar=1" class="btn peq">${ico('editar', 'peq')} Editar</a>`}</div>
+      ${editar ? '' : pest === 'apuntes' ? `<a href="#/imprimir-apuntes?clase=${id}" class="btn peq">${ico('imprimir', 'peq')} PDF</a>` : `<a href="#/clase/${id}?editar=1" class="btn peq">${ico('editar', 'peq')} Editar</a>`}</div>
     ${editar ? `
       <form id="f-clase" class="form">
         <div class="dos dos-estrecho"><label>Fecha<input type="date" name="fecha" required value="${esc(k.fecha)}"></label>
@@ -2217,27 +2245,12 @@ function vClase(v, id, q) {
         <label>Lo que vimos<textarea name="resumen" rows="6" placeholder="Ideas principales de la clase">${esc(k.resumen || '')}</textarea></label>
         <label>Deberes<textarea name="deberes" rows="3" placeholder="Ejercicios o partidas para la próxima clase">${esc(k.deberes || '')}</textarea></label>
         <div class="botones"><button class="btn primario">Guardar</button>${nueva ? `<a class="btn" href="#/clases">Cancelar</a>` : `<button type="button" class="btn peligro" id="borrar-clase">${ico('borrar', 'peq')}</button>`}</div>
-      </form>` : `
-      <p class="intro">${fechaLarga(k.fecha)}</p>
-      ${k.resumen ? `<div class="tarjeta"><span class="etq">Lo que vimos</span><div class="md">${md(k.resumen, { notas: true })}</div></div>` : ''}
-      ${k.deberes ? `<div class="tarjeta deberes"><span class="etq">Deberes</span><div class="md">${md(k.deberes, { notas: true })}</div></div>` : ''}
-      ${partidasK.length ? `<h3 class="sec">${partidasK.length === 1 ? 'Partida de esta clase' : 'Partidas de esta clase'} <small>${partidasK.length > 1 ? partidasK.length : ''}</small></h3>
-      ${partidasK.map(p => { const n = momentosDe(p.id).filter(m => m.es_ejercicio).length;
-        return `<div class="tarjeta partida-clase">${ico('libro')}<div class="pc-txt">
-          <b class="pc-jug">${jugadoresHtml(p)}</b>
-          <small>${esc(subtituloModelo(p))}</small>
-          ${p.leccion ? `<p class="pc-leccion">${esc(p.leccion)}</p>` : ''}
-          <div class="fila-btn"><a class="btn primario peq" href="#/partida/${p.id}">${ico('partidas', 'peq')} Abrir la partida</a>
-            ${n ? `<a class="btn peq" href="#/repaso?partida=${p.id}">${ico('entrenar', 'peq')} Estudiarla</a>` : ''}</div></div></div>`; }).join('')}` : ''}
-      ${ejsClase.length ? `<h3 class="sec">Ejemplos de esta clase <small>${ejsClase.length}</small></h3>
-      <div class="lista">${ejsClase.map(e => { const c = D.obtener('conceptos', e.concepto_id);
-        return `<div class="fila-c ej-clase"><a class="fila-txt" href="#/concepto/${e.concepto_id}"><b>${esc(e.titulo.replace(/^clase\s*·\s*[^:]*:\s*/i, ''))}</b><small>Ficha: ${esc(c?.titulo || '—')}</small></a>
-          ${e.es_ejercicio ? `<a class="btn peq" href="#/repaso?ejemplo=${e.id}&volver=${encodeURIComponent('#/clase/' + id)}">${ico('entrenar', 'peq')} Practicar</a>` : ''}</div>`; }).join('')}</div>` : ''}
-      <h3 class="sec">Fichas de esta clase <small>${fichas.length || ''}</small></h3>
-      ${fichas.length ? `<div class="lista">${fichas.map(filaConcepto).join('')}</div>` : ''}
-      <a class="btn anadir-ej" href="#/editar/nuevo?clase=${id}">${ico('mas')} Nueva ficha de esta clase</a>
-      ${preguntas().filter(p => p.clase_id === id).length ? `<h3 class="sec">Preguntas al maestro</h3><div class="lista">${preguntas().filter(p => p.clase_id === id).map(filaPregunta).join('')}</div>` : ''}
-      ${notas.length ? `<h3 class="sec">Notas rápidas</h3>${notas.map(n => `<div class="tarjeta nota${n.procesada ? ' hecha' : ''}"><div class="md">${md(n.texto)}</div></div>`).join('')}` : ''}`}`;
+      </form>` : pestanas + (pest === 'apuntes' ? vApuntesClase() : pest === 'ejercicios' ? vEjercicios() : vResumen())}`;
+  montarApuntes(v, apVisores);
+  v.querySelectorAll('[data-pest]').forEach(b => b.addEventListener('click', () => {
+    cambiarDireccion(`#/clase/${id}${b.dataset.pest === 'resumen' ? '' : '?pest=' + b.dataset.pest}`);
+    pintar(true);
+  }));
   if (editar) protegerSalida(v);
   v.querySelector('#f-clase')?.addEventListener('submit', async e => {
     e.preventDefault();
@@ -2258,6 +2271,96 @@ function vClase(v, id, q) {
     editando = false;
     ir('#/clases');
   });
+}
+
+// Una partida de la clase (modelo o tuya): para abrirla o estudiar sus momentos
+function tarjetaPartidaClase(p) {
+  const n = momentosDe(p.id).filter(m => m.es_ejercicio).length;
+  return `<div class="tarjeta partida-clase">${ico('libro')}<div class="pc-txt">
+    <b class="pc-jug">${jugadoresHtml(p)}</b>
+    <small>${esc(subtituloModelo(p))}</small>
+    ${p.leccion ? `<p class="pc-leccion">${esc(p.leccion)}</p>` : ''}
+    <div class="fila-btn"><a class="btn primario peq" href="#/partida/${p.id}">${ico('partidas', 'peq')} Abrir la partida</a>
+      ${n ? `<a class="btn peq" href="#/repaso?partida=${p.id}">${ico('entrenar', 'peq')} Estudiarla</a>` : ''}</div></div></div>`;
+}
+
+// ---------------------------------------------------------------------
+//  APUNTES DE CLASE: la guía de estudio de cada clase, con tableros de MdP
+//  (el texto y su formato, en apuntes.js; aquí, lo que enlaza con tus datos)
+// ---------------------------------------------------------------------
+// Lo que necesitan los apuntes de un ejercicio, momento o partida tuyos (null si ya no está)
+function infoApunte(b, volver) {
+  if (b.tipo === 'partida') {
+    const p = D.obtener('partidas', b.id);
+    return p && !p.borrado_en ? { titulo: esModelo(p) ? tituloModelo(p) : `vs ${p.rival || 'rival'}`, sub: subtituloModelo(p), html: tarjetaPartidaClase(p) } : null;
+  }
+  const momento = b.tipo === 'momento', x = D.obtener(momento ? 'momentos' : 'ejemplos', b.id);
+  const p = momento && x && D.obtener('partidas', x.partida_id);
+  const ej = x && !x.borrado_en && (!momento || p) ? ejDe(x) : null;
+  if (!ej) return null;
+  const ply = momento ? 0 : plyDeVista(x, ej), esEj = !!x.es_ejercicio;
+  return {
+    titulo: momento ? tituloMomento(x, p) : (x.titulo || 'Ejemplo').replace(/^clase\s*·\s*[^:]*:\s*/i, ''),
+    ej, ply, ejercicio: esEj, orientacion: (momento ? p.color : x.orientacion) || (fenDe(ej, ply).split(' ')[1] === 'b' ? 'black' : 'white'),
+    pregunta: esEj ? preguntaEj(x, ej) : '', abrir: momento ? `#/ejm/${x.id}` : `#/ej/${x.id}`,
+    practicar: esEj ? `#/repaso?${momento ? 'momento' : 'ejemplo'}=${x.id}&volver=${encodeURIComponent(volver)}` : null,
+  };
+}
+// Los apuntes y, en pantallas anchas, su índice al lado
+function marcoApuntes(k, html) {
+  const idx = AP.apartados(k.apuntes);
+  return `<div class="apu-marco">${idx.length > 1 ? `<nav class="apu-indice"><b>Índice</b>${idx.map(a => `<button type="button" data-apu-ir="${a.id}">${esc(a.x)}</button>`).join('')}</nav>` : ''}
+    <article class="apuntes">${AP.cabeceraApuntes(k.apuntes, `<p class="apu-fecha">${fechaLarga(k.fecha)}</p>`)}${html}${k.apuntes.pie ? `<p class="apu-pie">${esc(k.apuntes.pie)}</p>` : ''}</article></div>`;
+}
+function montarApuntes(v, visores) {
+  for (const { i, info } of visores) {
+    const el = v.querySelector(`[data-apu-visor="${i}"]`);
+    if (!el) continue;
+    try {
+      const vis = crearVisor(el, info.ej, { orientacion: info.orientacion, botonLichess: false, ply: info.ply, plegable: true });
+      limpiezas.push(vis.cerrar);
+      v.querySelector(`[data-apu-lichess="${i}"]`)?.addEventListener('click', () => vis.abrirLichess());
+    } catch (err) {
+      console.error(err);
+      el.innerHTML = '<p class="error">No se pudo dibujar este ejercicio.</p>';
+    }
+  }
+  v.querySelectorAll('[data-apu-ir]').forEach(b => b.addEventListener('click', () => v.querySelector('#' + b.dataset.apuIr)?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
+}
+const clasesConApuntes = () => D.lista('clases').filter(AP.hayApuntes).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+
+// Biblioteca › Apuntes de clase: todas las guías, de la última a la primera
+function vApuntes(v) {
+  const lista = clasesConApuntes();
+  v.innerHTML = `
+    <div class="cab-vista"><a href="#/biblioteca" class="btn-ico">${ico('atras')}</a><h1>Apuntes de clase</h1>
+      ${lista.length ? `<a href="#/imprimir-apuntes" class="btn peq">${ico('imprimir', 'peq')} Imprimir todos</a>` : ''}</div>
+    <p class="intro">La guía de estudio de cada clase, con sus ejercicios en el tablero.</p>
+    ${lista.length ? `<div class="lista">${lista.map(k => { const n = ejemplosDeClase(k.id).length;
+      return `<a class="fila-c apu-fila" href="#/clase/${k.id}?pest=apuntes">
+        <span class="fecha-cal"><b>${new Date(k.fecha + 'T12:00:00').getDate()}</b><small>${new Date(k.fecha + 'T12:00:00').toLocaleDateString('es-ES', { month: 'short' })}</small></span>
+        <span class="fila-txt"><b>${esc(k.titulo || 'Clase')}</b><small>${esc(k.apuntes.titulo)}${n ? ` · ${n} ${n === 1 ? 'ejemplo' : 'ejemplos'}` : ''}</small></span>${ico('flecha', 'peq')}</a>`; }).join('')}</div>`
+    : '<div class="tarjeta vacia"><h2>Aún no hay apuntes</h2><p>Cuando cargues la guía de una clase, aparecerá aquí y en la pestaña «Apuntes» de esa clase.</p></div>'}`;
+}
+
+// Imprimir (o guardar en PDF) los apuntes de una clase o todos, cada clase en página nueva
+function vImprimirApuntes(v, _id, q) {
+  const una = q.get('clase') && D.obtener('clases', q.get('clase'));
+  const lista = una ? [una].filter(AP.hayApuntes) : clasesConApuntes().reverse();
+  v.innerHTML = `
+    <div class="no-imp">
+      <div class="cab-vista"><a href="${una ? `#/clase/${una.id}?pest=apuntes` : '#/apuntes'}" class="btn-ico">${ico('atras')}</a><h1>Imprimir apuntes</h1></div>
+      <p class="nota">${una ? esc(una.titulo || 'Clase') : `${lista.length} ${lista.length === 1 ? 'clase' : 'clases'}, cada una en página nueva`}. Los ejercicios llevan debajo la solución. En la ventana de impresión elige «Guardar como PDF» si lo quieres en archivo.</p>
+      <button class="btn primario ancho" id="p-imp">${ico('imprimir', 'peq')} Imprimir o guardar en PDF</button>
+      <h3 class="sec">Vista previa</h3>
+    </div>
+    <div class="hoja hoja-ap">
+      ${lista.map(k => `<article class="p-apuntes">
+        <header class="p-portada"><span class="mono">M<i>d</i>P</span><div><b>Memorias de Peón</b><small>Apuntes de clase · ${esc(k.titulo || '')} · ${fechaLarga(k.fecha)}</small></div></header>
+        <div class="apuntes">${AP.cabeceraApuntes(k.apuntes)}${AP.htmlApuntes(k.apuntes, { imp: true, ejercicio: b => infoApunte(b, '#/inicio') }).html}${k.apuntes.pie ? `<p class="apu-pie">${esc(k.apuntes.pie)}</p>` : ''}</div>
+      </article>`).join('') || '<p class="nada">No hay apuntes que imprimir.</p>'}
+    </div>`;
+  v.querySelector('#p-imp').addEventListener('click', () => window.print());
 }
 
 // ---------------------------------------------------------------------
@@ -2389,7 +2492,7 @@ function vGuia(v) {
         <p>Solo las que eliges: las que jugaste pensando. Tráelas de Lichess marcándolas en la lista de tus últimas partidas, o pega su enlace o su PGN. Cada partida tiene su <b>guía de revisión</b>: los datos, tu apertura (la app detecta dónde se salió alguien de tu repertorio y te deja añadir la respuesta del rival como línea nueva), <b>tus ideas antes del motor</b>, los <b>momentos clave</b>, el motor de Lichess, tus <b>errores convertidos en ejercicios</b> de repaso, los conceptos de tu cuaderno y <b>la lección</b>.</p>
         <p>Para marcar un momento, ve a la jugada en el tablero de la partida y pulsa «Marcar momento». En <b>Resumen</b> ves tus resultados por color y apertura, y tus errores más repetidos.</p></section>
       <section class="tarjeta"><h2>En clase</h2>
-        <p><b>Nota rápida</b> (en Inicio) para apuntar al vuelo; luego, en <a href="#/notas">Notas</a>, la conviertes en ficha. En <a href="#/clases">Clases</a> tienes el diario: lo que visteis, deberes y las fichas de cada día.</p></section>
+        <p><b>Nota rápida</b> (en Inicio) para apuntar al vuelo; luego, en <a href="#/notas">Notas</a>, la conviertes en ficha. En <a href="#/clases">Clases</a> tienes el diario: lo que visteis, deberes y las fichas de cada día. Si la clase tiene su guía de estudio, la pestaña <b>Apuntes</b> la muestra con sus ejercicios en el tablero; todas están también en <a href="#/apuntes">Biblioteca › Apuntes de clase</a>, y se pueden imprimir.</p></section>
       <section class="tarjeta"><h2>Sin conexión</h2>
         <p>Todo se guarda al momento en el móvil. Arriba verás <b>Subir N</b> si hay cambios pendientes, y <b>Al día</b> cuando ya están en la nube. Para que funcione sin cobertura, instala la app: Safari → Compartir → <b>Añadir a pantalla de inicio</b>.</p></section>
       <section class="tarjeta"><h2>Papel y copias</h2>
@@ -3061,7 +3164,7 @@ const AYUDAS = {
   woodpecker: ['Ciclo Woodpecker', 'Método de entrenamiento táctico: repites **el mismo bloque de ejercicios** varias veces y en cada vuelta intentas tardar menos. Elige qué entrenar: **un bloque** (1, 2 o 3 ejercicios de cada tema), **un tema** entero, **una apertura** (al azar, las que más fallas, las que no has entrenado, por tandas o elegidas por ti) o **tus partidas**. «Por tandas» recorre la apertura por partes: cada ciclo nuevo coge las líneas siguientes. El reloj solo corre mientras resuelves. Es práctica: tus tarjetas siguen su calendario de repaso.'],
   progreso: ['Mi progreso', 'Tres pestañas. **Progreso**: lo asimilado, que solo deciden tus repasos en días distintos (3 aciertos seguidos con 3 semanas de intervalo). Cada ficha lleva una **barra con sus ejercicios**: verde, asimilados; verde claro, en camino; rojo, fallados; beige, sin hacer. **Asimilada**: el 75 % de lo hecho, asimilado, y hechos al menos 2 de cada 3. El calendario cuenta todo lo que estudias (toca un día para ver el desglose). **Estudio**: todo lo que trabajas (tarjetas, Woodpecker, repeticiones ×3/×5/×10 y práctica), lo que más repites, lo que más se te resiste y cuántas veces estudiaste algo hasta asimilarlo. **Partidas**: tu Elo de Lichess, tus errores graves por partida, dónde fallas y tus errores por tema.'],
 
-  clases: ['Diario de clases', 'Con **+** apuntas la clase de hoy: lo que visteis y los deberes. Las fichas que crees ese día quedan unidas a ella. «Preguntas» guarda tus dudas para el maestro.'],
+  clases: ['Diario de clases', 'Con **+** apuntas la clase de hoy: lo que visteis y los deberes. Las fichas que crees ese día quedan unidas a ella. «Preguntas» guarda tus dudas para el maestro. En cada clase, «Apuntes» trae su guía de estudio con los ejercicios en el tablero.'],
   preguntas: ['Preguntas para el maestro', 'Apunta las dudas cuando te surjan, con la posición si hace falta. Cuando te responda, escribe la respuesta y **conviértela en ficha**.'],
 };
 
@@ -3116,6 +3219,7 @@ function abrirBuscador() {
     const ejs = top(D.lista('ejemplos').filter(e => !e.borrado_en && D.obtener('conceptos', e.concepto_id)), e => { const c = D.obtener('conceptos', e.concepto_id); return Math.min(puntuar(e.titulo || '', e.enunciado || ''), puntuar(c.titulo, '') + 1); });
     const gl = top([...mapa.entries()].filter(([, t]) => t.def || t.en), ([, t]) => Math.min(puntuar(t.es, t.def || ''), puntuar(t.en || '', '')));
     const cl = top(D.lista('clases'), k => puntuar(k.titulo || '', [k.resumen, k.deberes, fechaLarga(k.fecha)].join(' ')));
+    const apu = top(clasesConApuntes(), k => puntuar(k.apuntes.titulo, AP.textoApuntes(k.apuntes)));
     const nt = top(D.lista('notas_rapidas'), n => puntuar((n.texto || '').split('\n')[0], n.texto));
     const pt = top(partidas(), p => puntuar(p.rival || '', [p.apertura, p.leccion, p.notas].join(' ')));
     const ap = top(aperturas(), a => puntuar(a.nombre, [a.eco, a.ideas, a.planes, (a.lineas || []).map(l => l.nombre).join(' ')].join(' ')));
@@ -3126,6 +3230,7 @@ function abrirBuscador() {
       grupo('Partidas', pt.map(p => `<a class="fila-c" href="#/partida/${p.id}">${ico('partidas', 'peq')}<span class="fila-txt"><b>vs ${esc(p.rival || 'rival')}</b><small>${[p.fecha && fechaLarga(p.fecha), p.apertura].filter(Boolean).map(esc).join(' · ')}</small></span></a>`).join('')) +
       grupo('Repertorio', ap.map(a => `<a class="fila-c" href="#/apertura/${a.id}">${ico('repertorio', 'peq')}<span class="fila-txt"><b>${esc(a.nombre)}</b><small>${COLOR_TXT[a.color]}</small></span></a>`).join('')) +
       grupo('Glosario y biblioteca', gl.map(([k, t]) => `<a class="fila-c" href="${t.ficha ? '#/concepto/' + t.ficha : t.biblio ? '#/biblioteca/' + t.biblio : '#/glosario?q=' + encodeURIComponent(t.es)}">${ico('glosario', 'peq')}<span class="fila-txt"><b>${esc(t.es)} <span class="g-en">${esc(t.en || '')}</span></b><small>${esc(t.def || '')}</small></span></a>`).join('')) +
+      grupo('Apuntes de clase', apu.map(k => `<a class="fila-c" href="#/clase/${k.id}?pest=apuntes">${ico('clases', 'peq')}<span class="fila-txt"><b>${esc(k.apuntes.titulo)}</b><small>${esc(k.titulo || 'Clase')} · ${fechaLarga(k.fecha)}</small></span></a>`).join('')) +
       grupo('Clases', cl.map(k => `<a class="fila-c" href="#/clase/${k.id}">${ico('clases', 'peq')}<span class="fila-txt"><b>${esc(k.titulo || 'Clase')}</b><small>${fechaLarga(k.fecha)}</small></span></a>`).join('')) +
       grupo('Notas', nt.map(n => `<a class="fila-c" href="#/notas">${ico('nota', 'peq')}<span class="fila-txt"><b>${esc((n.texto || '').split('\n')[0])}</b></span></a>`).join(''))) ||
       `<p class="nada">Nada con «${esc(inp.value)}».</p>`;
@@ -3376,12 +3481,14 @@ function vBiblioteca(v, id, q) {
   if (id) return vBiblioItem(v, id);
   const bloquesB = [...new Set(BIBLIOTECA.map(x => x.bloque))];
   const enCuaderno = BIBLIOTECA.filter(fichaDeBiblio).length;
-  const nLibros = F.libros().length;
+  const nLibros = F.libros().length, nApuntes = clasesConApuntes().length;
   v.innerHTML = `
     <div class="cab-vista"><a href="#/conceptos" class="btn-ico">${ico('atras')}</a><h1>Biblioteca</h1></div>
     <p class="intro">${BIBLIOTECA.length} fichas de teoría de serie · ${enCuaderno} ya en tu cuaderno. Las demás están en reserva: aparecen al activar su tema o con «Añadir a mi cuaderno».</p>
     <a class="tarjeta enlace-libros" href="#/libros"><span class="el-ico">${ico('libro')}</span>
       <span><b>Libros</b><small>${nLibros ? `${nLibros} ${nLibros === 1 ? 'libro' : 'libros'} · ` : ''}Tu bibliografía, con su índice y capítulos</small></span>${ico('flecha', 'peq')}</a>
+    <a class="tarjeta enlace-libros" href="#/apuntes"><span class="el-ico">${ico('clases')}</span>
+      <span><b>Apuntes de clase</b><small>${nApuntes ? `${nApuntes} ${nApuntes === 1 ? 'clase' : 'clases'} · ` : ''}La guía de estudio de cada clase, con sus tableros</small></span>${ico('flecha', 'peq')}</a>
     <label class="buscador">${ico('buscar')}<input type="search" id="b-buscar" placeholder="Filtrar: clavada, peón pasado…" value="${esc(q.get('q') || '')}"></label>
     ${bloquesB.map(nb => {
       const items = BIBLIOTECA.filter(x => x.bloque === nb);

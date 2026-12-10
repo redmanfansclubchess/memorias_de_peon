@@ -261,7 +261,7 @@ const numSec = (i, turno, num) => {
   const n = num + Math.floor((i + (turno === 'b' ? 1 : 0)) / 2);
   return (turno === 'w') === (i % 2 === 0) ? `${n}.` : i === 0 ? `${n}…` : '';
 };
-const textoSecuencia = (jugadas, turno, num) => jugadas.map((j, i) => (numSec(i, turno, num) ? numSec(i, turno, num) + ' ' : '') + verSan(j.san)).join(' ');
+export const textoSecuencia = (jugadas, turno, num) => jugadas.map((j, i) => (numSec(i, turno, num) ? numSec(i, turno, num) + ' ' : '') + verSan(j.san)).join(' ');
 // La línea que se ve: la principal o, con vari = { k, n }, la de la otra jugada buena
 // ej.jugadas[k].alt[n] (las jugadas de antes son las mismas: comentarios y flechas compartidos)
 export function lineaDe(ej, vari) {
