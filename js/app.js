@@ -12,7 +12,7 @@ import * as AP from './apuntes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, leyendaFlechas, escapar as esc } from './tablero.js';
 
-export const VERSION = '6.10.0 (Líneas por tramos: el repaso de tus aperturas, como un puzzle de 3 jugadas tuyas; la app hace pasar solas las de antes con su porqué y puedes parar o saltar a tu turno; los tramos que comparten varias líneas son una sola tarjeta y uno nuevo espera al anterior; tu historial de las líneas pasa a sus tramos; en cada línea, sus tramos y practicar la línea entera (práctica); Libros: en verde los que tienes completos en tu Supabase y en rojo los que faltan. Antes, 6.9.0: Apuntes de clase: la guía de estudio de cada clase, con sus ejercicios y partidas en el tablero, índice en pantallas anchas y notas de revisión; pestañas Resumen, Apuntes y Ejercicios en cada clase; Biblioteca › Apuntes de clase; imprimir los apuntes de una clase o todos, con la solución debajo de cada ejercicio; los apuntes salen en el buscador. Antes, 6.8.0: Cuaderno en la barra de abajo (Conceptos, en el menú de Inicio); cambiar la ficha principal de un ejercicio, o «Hacer principal» una de «También en». Antes, 6.7.0: En Ejercicios, todos tus puzzles: también los de tus partidas (P) y de partidas modelo (M), con su tarjeta, su editor y «Ver la partida»; un ejercicio puede estar «También en» otras fichas sin repetirse; «Celada» en vez de «trampa»; convertir una celada en ejercicio. Antes, 6.6.0: Ejercicios como los puzzles de Lichess: al empezar solo la pregunta; pista escrita y círculo en la pieza, y luego tus flechas o la de la jugada con su color; al mover, tu explicación (o la de la app, con palabras de ajedrez) y el porqué del rival; el editor dice en qué momento estás, qué escribes y qué dibujas; «Sugerir»; colores con significado (también los círculos). Antes, 6.5.1: Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
+export const VERSION = '6.11.0 (Tramos en el Cuaderno, para revisarlos uno a uno: una línea está revisada cuando lo están todos sus tramos; cada tramo con su tarjeta, como un ejercicio; los tramos ya no se cortan en medio de un cambio o un jaque; si editas una línea, el historial de sus tramos pasa al tramo que cubre esas jugadas; Entrenar: «1 tramo» y «1 línea» (entera, tramo a tramo); en el editor, «✂ Empieza tramo aquí». Antes, 6.10.0: Líneas por tramos: el repaso de tus aperturas, como un puzzle de 3 jugadas tuyas; la app hace pasar solas las de antes con su porqué y puedes parar o saltar a tu turno; los tramos que comparten varias líneas son una sola tarjeta y uno nuevo espera al anterior; tu historial de las líneas pasa a sus tramos; en cada línea, sus tramos y practicar la línea entera (práctica); Libros: en verde los que tienes completos en tu Supabase y en rojo los que faltan. Antes, 6.9.0: Apuntes de clase: la guía de estudio de cada clase, con sus ejercicios y partidas en el tablero, índice en pantallas anchas y notas de revisión; pestañas Resumen, Apuntes y Ejercicios en cada clase; Biblioteca › Apuntes de clase; imprimir los apuntes de una clase o todos, con la solución debajo de cada ejercicio; los apuntes salen en el buscador. Antes, 6.8.0: Cuaderno en la barra de abajo (Conceptos, en el menú de Inicio); cambiar la ficha principal de un ejercicio, o «Hacer principal» una de «También en». Antes, 6.7.0: En Ejercicios, todos tus puzzles: también los de tus partidas (P) y de partidas modelo (M), con su tarjeta, su editor y «Ver la partida»; un ejercicio puede estar «También en» otras fichas sin repetirse; «Celada» en vez de «trampa»; convertir una celada en ejercicio. Antes, 6.6.0: Ejercicios como los puzzles de Lichess: al empezar solo la pregunta; pista escrita y círculo en la pieza, y luego tus flechas o la de la jugada con su color; al mover, tu explicación (o la de la app, con palabras de ajedrez) y el porqué del rival; el editor dice en qué momento estás, qué escribes y qué dibujas; «Sugerir»; colores con significado (también los círculos). Antes, 6.5.1: Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -337,7 +337,7 @@ const RUTAS = {
   ejemplo: vEjemplo, catalogo: vCatalogo, entrenar: vEntrenar, ajustes: vAjustes,
   repertorio: vRepertorio, apertura: vApertura, 'editar-apertura': vEditarApertura, linea: vLinea, 'editar-linea': vEditarLinea, 'imprimir-repertorio': vImprimirRepertorio, 'importar-lineas': vImportarLineas,
   partidas: vPartidas, modelos: vModelos, 'editar-modelo': vEditarModelo, 'importar-partidas': vImportarPartidas, partida: vPartida, 'editar-partida': vEditarPartida, 'comentar-partida': vComentarPartida, momento: vMomento, 'resumen-partidas': vResumenPartidas,
-  clases: vClases, clase: vClase, apuntes: vApuntes, 'imprimir-apuntes': vImprimirApuntes, notas: vNotas, glosario: vGlosario, rutina: vRutina, guia: vGuia, imprimir: vImprimir,
+  clases: vClases, clase: vClase, apuntes: vApuntes, tramo: vTramo, 'imprimir-apuntes': vImprimirApuntes, notas: vNotas, glosario: vGlosario, rutina: vRutina, guia: vGuia, imprimir: vImprimir,
   biblioteca: vBiblioteca, cuaderno: vCuaderno, 'cuaderno-lista': vCuadernoLista, ej: vEjercicio, ejm: vEjercicioMomento, libros: vLibros, libro: vLibro, 'editar-libro': vEditarLibro, capitulo: vCapitulo, 'editar-indice': vEditarIndice,
   repaso: vRepaso, revisar: vRevisar, woodpecker: vWoodpecker, progreso: vProgreso, tecnicas: vTecnicas, preguntas: vPreguntas, pregunta: vPregunta,
 };
@@ -380,7 +380,7 @@ function nombrePantalla(hash, vista = null) {
   const [n, id] = ruta.split('/');
   const fijo = { inicio: 'Inicio', conceptos: 'Conceptos', repertorio: 'Repertorio', partidas: 'Partidas', entrenar: 'Entrenar', clases: 'Clases', cuaderno: 'Cuaderno',
     biblioteca: 'Biblioteca', modelos: 'Partidas modelo', catalogo: 'Bloques', glosario: 'Glosario', notas: 'Notas', rutina: 'Rutina', guia: 'Guía', libros: 'Libros', preguntas: 'Preguntas', apuntes: 'Apuntes de clase',
-    ej: 'Ejercicio', ejm: 'Ejercicio', partida: 'Partida', momento: 'Momento', clase: 'Clase', apertura: 'Apertura', linea: 'Línea', repaso: 'Repaso', progreso: 'Mi progreso', woodpecker: 'Woodpecker' }[n];
+    ej: 'Ejercicio', ejm: 'Ejercicio', tramo: 'Tramo', partida: 'Partida', momento: 'Momento', clase: 'Clase', apertura: 'Apertura', linea: 'Línea', repaso: 'Repaso', progreso: 'Mi progreso', woodpecker: 'Woodpecker' }[n];
   if (n === 'cuaderno-lista') return LISTAS_CU[id] || 'Cuaderno';
   if (n === 'concepto') return D.obtener('conceptos', id)?.titulo || 'Ficha';
   if (n === 'bloque') return id === 'bandeja' ? 'Bandeja' : D.obtener('bloques', id)?.nombre || 'Conceptos';
@@ -457,12 +457,12 @@ function pintar(conservarScroll) {
   viejo.replaceWith(vista);
   document.querySelectorAll('.barra a').forEach(a => {
     const r = a.dataset.r;
-    a.classList.toggle('on', r === nombre || (r === 'cuaderno' && ['cuaderno-lista', 'conceptos', 'bloque', 'concepto', 'ej', 'ejm', 'editar', 'ejemplo', 'catalogo', 'imprimir', 'biblioteca', 'apuntes'].includes(nombre))
+    a.classList.toggle('on', r === nombre || (r === 'cuaderno' && ['cuaderno-lista', 'conceptos', 'bloque', 'concepto', 'ej', 'ejm', 'editar', 'ejemplo', 'catalogo', 'imprimir', 'biblioteca', 'apuntes', 'tramo'].includes(nombre))
       || (r === 'repertorio' && ['apertura', 'editar-apertura', 'linea', 'editar-linea', 'imprimir-repertorio', 'importar-lineas'].includes(nombre)) || (r === 'partidas' && ['modelos', 'editar-modelo', 'importar-partidas', 'partida', 'editar-partida', 'comentar-partida', 'momento', 'resumen-partidas'].includes(nombre)) || (r === 'clases' && ['clase', 'preguntas', 'pregunta', 'imprimir-apuntes'].includes(nombre)) || (r === 'entrenar' && ['repaso', 'progreso', 'tecnicas', 'woodpecker', 'revisar'].includes(nombre)) || (r === 'inicio' && ['notas', 'glosario', 'rutina', 'guia', 'libros', 'libro', 'editar-libro', 'capitulo', 'editar-indice'].includes(nombre)));
   });
   // El color de la sección en la que estás: rayita bajo el título (y el icono de la barra)
   // (las pantallas de Conceptos cuelgan del Cuaderno en la barra, pero su color es el de Conceptos)
-  const sec = ['conceptos', 'bloque', 'concepto', 'ej', 'ejm', 'editar', 'ejemplo', 'catalogo', 'biblioteca'].includes(nombre) ? 'co'
+  const sec = ['conceptos', 'bloque', 'concepto', 'ej', 'ejm', 'editar', 'ejemplo', 'catalogo', 'biblioteca'].includes(nombre) ? 'co' : nombre === 'tramo' ? 're'
     : { repertorio: 're', partidas: 'pa', entrenar: 'en', clases: 'cl' }[document.querySelector('.barra a.on')?.dataset.r];
   if (sec) { vista.classList.add('con-sec'); vista.style.setProperty('--sec', `var(--s-${sec})`); }
   vigilarPgn(vista);
@@ -2476,7 +2476,7 @@ function vGuia(v) {
         <li><b>Jugar</b>: mueve; la notación se escribe sola. Escribe un comentario en cada jugada.</li>
         <li><b>Dibujar</b>: elige color, toca salida y llegada para una flecha; dos veces la misma casilla para marcarla.</li></ul></section>
       <section class="tarjeta"><h2>Repaso diario</h2>
-        <p>Como en Anki: cada día, en Inicio, <b>Repasar 10</b> (2 nuevas, 4 de las que fallaste y 4 de consolidación) o <b>Repasar 5</b> (1 nueva, 2 y 2), con nota sobre 10. <b>Explorar 3 nuevas</b> te presenta 3 tarjetas que nunca has visto; desde entonces entran en tus repasos. Una tarjeta deja de ser nueva en cuanto se te presenta. En el tablero, la pista te da primero el concepto y después la idea, nunca la jugada; si la usas, cuenta como Regular. Cada tanda de 10 incluye una ficha (la tarjeta de leerla y decir si te la sabes) y las de 5, una cada dos tandas. Lo que aciertas vuelve cada vez más tarde; lo que fallas, en la tanda siguiente. Con 3 aciertos seguidos y un intervalo de 3 semanas, el ejercicio está asimilado; un fallo suelto no se lo quita: vuelve a los 3 días y, si lo aciertas, recupera la mitad de su espacio (si lo vuelves a fallar, pasa a «en camino»). Una ficha está <b>asimilada</b> cuando tienes asimilado el 75 % de los ejercicios que has hecho y has hecho al menos 2 de cada 3; está en <b>Fallo</b> si fallas la mitad o más. Lo que no has hecho nunca cuenta como fallo. Tus líneas de apertura se repasan <b>por tramos</b> de 3 jugadas tuyas, como un puzzle: la app hace pasar solas las jugadas de antes, con su porqué, y te pregunta en tu tramo (puedes parar o saltar a tu turno). Los tramos que comparten varias líneas son una sola tarjeta, y uno nuevo no sale hasta que has empezado el anterior. <b>1 tramo</b> te propone el que más urge (primero los fallados, luego los que tocan, luego uno nuevo). En la pantalla de cada línea ves sus tramos y puedes practicar uno, o <b>la línea entera</b> (práctica, no cuenta), también con <b>⇄ el bando del rival</b>. Debajo de cada tablero, <b>Analizar en Lichess</b> abre esa posición (o la línea o partida entera) en el análisis de Lichess con Stockfish. En <a href="#/progreso">Mi progreso</a> ves qué tienes asimilado, qué repasar y en qué fallas.</p>
+        <p>Como en Anki: cada día, en Inicio, <b>Repasar 10</b> (2 nuevas, 4 de las que fallaste y 4 de consolidación) o <b>Repasar 5</b> (1 nueva, 2 y 2), con nota sobre 10. <b>Explorar 3 nuevas</b> te presenta 3 tarjetas que nunca has visto; desde entonces entran en tus repasos. Una tarjeta deja de ser nueva en cuanto se te presenta. En el tablero, la pista te da primero el concepto y después la idea, nunca la jugada; si la usas, cuenta como Regular. Cada tanda de 10 incluye una ficha (la tarjeta de leerla y decir si te la sabes) y las de 5, una cada dos tandas. Lo que aciertas vuelve cada vez más tarde; lo que fallas, en la tanda siguiente. Con 3 aciertos seguidos y un intervalo de 3 semanas, el ejercicio está asimilado; un fallo suelto no se lo quita: vuelve a los 3 días y, si lo aciertas, recupera la mitad de su espacio (si lo vuelves a fallar, pasa a «en camino»). Una ficha está <b>asimilada</b> cuando tienes asimilado el 75 % de los ejercicios que has hecho y has hecho al menos 2 de cada 3; está en <b>Fallo</b> si fallas la mitad o más. Lo que no has hecho nunca cuenta como fallo. Tus líneas de apertura se repasan <b>por tramos</b> de 3 jugadas tuyas, como un puzzle: la app hace pasar solas las jugadas de antes, con su porqué, y te pregunta en tu tramo (puedes parar o saltar a tu turno). Los tramos que comparten varias líneas son una sola tarjeta, y uno nuevo no sale hasta que has empezado el anterior. <b>1 tramo</b> te propone el que más urge (primero los fallados, luego los que tocan, luego uno nuevo); <b>1 línea</b>, la línea que más lo necesita, entera, tramo a tramo (cuenta en tu repaso). En el Cuaderno, <b>Tramos</b> los reúne todos para revisarlos: una línea está revisada cuando lo están todos sus tramos. En el editor de una línea, «✂ Empieza tramo aquí» fija dónde empieza un tramo (el momento clave). En la pantalla de cada línea ves sus tramos y puedes practicar uno, o <b>la línea entera</b> (práctica, no cuenta), también con <b>⇄ el bando del rival</b>. Debajo de cada tablero, <b>Analizar en Lichess</b> abre esa posición (o la línea o partida entera) en el análisis de Lichess con Stockfish. En <a href="#/progreso">Mi progreso</a> ves qué tienes asimilado, qué repasar y en qué fallas.</p>
         <p>Para crear ejercicios de tablero, marca «Usar como ejercicio de repaso» en un ejemplo: la primera jugada será la solución.</p></section>
       <section class="tarjeta"><h2>Repertorio</h2>
         <p>Tus aperturas, elegidas por ti: hasta 5 por color (3 principales y 2 secundarias). La app no te propone ninguna; te guía para que cada una quede completa, paso a paso: <b>las jugadas que la definen</b>, objetivos, <b>línea principal</b>, <b>respuestas del rival</b>, estructura, planes, rupturas, <b>celadas</b>, tácticas, partidas modelo, conceptos de tu cuaderno y, al final, revisarla con tu maestro.</p>
@@ -3289,7 +3289,7 @@ function estadoCuaderno(q) {
   const hace7 = Date.now() - 7 * 864e5;
   const esNuevo = x => !!x?.creado_en && Date.parse(x.creado_en) > hace7;
   const tPor = new Map(tarjetas().filter(t => !t.borrado_en).map(t => [t.tipo + ':' + t.ref_id, t]));
-  const veces = (tipo, id) => { if (tipo === 'linea') { const x = lineaPorId(id); return x ? estudioLinea(x.a, x.l).total : 0; } const t = tPor.get(tipo + ':' + id); return t ? estudioDe(t.id).total : 0; };
+  const veces = (tipo, id) => { if (tipo === 'tramo') return estudioDe(id).total; if (tipo === 'linea') { const x = lineaPorId(id); return x ? estudioLinea(x.a, x.l).total : 0; } const t = tPor.get(tipo + ':' + id); return t ? estudioDe(t.id).total : 0; };
   const pasa = x => f === 'todo' || (f === 'sin' ? !x.revisada_en : f === 'rev' ? !!x.revisada_en : esNuevo(x));
   const chips = (x, n, sinRevisar = true) => `<span class="cu-chips">${insigniaRevisada(x) || (sinRevisar ? '<span class="ins-sin">Sin revisar</span>' : '')}${esNuevo(x) ? '<span class="ins-nuevo">Nuevo</span>' : ''}${n ? `<span class="ins-prac">Practicada ${n} ${n === 1 ? 'vez' : 'veces'}</span>` : ''}</span>`;
   return { f, esNuevo, veces, pasa, chips };
@@ -3326,6 +3326,7 @@ function vCuaderno(v, _id, q) {
   const conAn = mias.filter(p => analisisDe(p.id)).length, revP = mias.filter(revisadaP).length;
   const clases = D.lista('clases').filter(k => !k.borrado_en).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
   const revisables = [...fichas, ...ejs, ...lineas.map(([, l]) => l), ...momentos];
+  const nTramos = new Set(tarjetas().filter(t => t.tipo === 'linea' && t.datos?.clave).map(t => t.id)).size;
   const nRev = revisables.filter(x => x.revisada_en).length;
   v.innerHTML = `
     <div class="cab-vista"><h1>Cuaderno</h1></div>
@@ -3338,8 +3339,8 @@ function vCuaderno(v, _id, q) {
       ${[['co', 'conceptos', '#/conceptos', fichas.length, 'Fichas'],
         ['co', 'entrenar', `#/cuaderno-lista/ejercicios${f === 'todo' ? '' : '?f=' + f}`, ejerc.length, 'Ejercicios'],
         ['co', 'nota', `#/cuaderno-lista/lectura${f === 'todo' ? '' : '?f=' + f}`, lectura.length, 'Sin pregunta'],
-        ['re', 'repertorio', '#/repertorio', lineas.filter(([, l]) => l.tipo === 'principal').length, 'Líneas principales'],
-        ['re', 'llama', '#/repertorio', lineas.filter(([, l]) => l.tipo !== 'principal').length, 'Respuestas y celadas'],
+        ['re', 'repertorio', '#/repertorio', lineas.length, 'Líneas'],
+        ['re', 'llama', `#/cuaderno-lista/tramos${f === 'todo' ? '' : '?f=' + f}`, nTramos, 'Tramos'],
         ['cl', 'clases', '#/clases', clases.length, 'Clases'],
         ['pa', 'partidas', '#/partidas', mias.length, 'Partidas tuyas'],
         ['pa', 'reloj', `#/cuaderno-lista/momentos${f === 'todo' ? '' : '?f=' + f}`, momentos.length, 'Momentos'],
@@ -3371,7 +3372,7 @@ function vCuaderno(v, _id, q) {
 // partidas) en una sola lista, una línea cada uno, con el motivo delante («Clavada · Clásica ·
 // …») y en el orden de Conceptos. Buscador (sin tildes ni plurales: «clavadas», «clásicas»),
 // el filtro de Mi cuaderno y una barra a la derecha para recorrer la lista con el dedo.
-const LISTAS_CU = { ejercicios: 'Ejercicios', lectura: 'Sin pregunta todavía', momentos: 'Momentos de partidas' };
+const LISTAS_CU = { ejercicios: 'Ejercicios', lectura: 'Sin pregunta todavía', momentos: 'Momentos de partidas', tramos: 'Tramos de tus aperturas' };
 function filasCuaderno(tipo) {
   const fichas = fichasDeTrabajo();
   // Orden de Conceptos: bloque, tema, ficha
@@ -3384,6 +3385,7 @@ function filasCuaderno(tipo) {
   };
   const comparar = (x, y) => { for (let k = 0; k < 4; k++) { const d = k === 3 ? String(x[k]).localeCompare(y[k], 'es') : x[k] - y[k]; if (d) return d; } return 0; };
   const busca = c => { const r = bloqueRaiz(c.bloque_id), t = c.bloque_id && D.obtener('bloques', c.bloque_id); return [c.titulo, r?.nombre, t?.nombre, ...(c.etiquetas || [])].join(' '); };
+  if (tipo === 'tramos') return filasTramos();
   if (tipo === 'momentos') {
     return D.lista('momentos').filter(m => !m.borrado_en).map(m => {
       const p = D.obtener('partidas', m.partida_id); if (!p || p.borrado_en) return null;
@@ -3410,6 +3412,54 @@ function filasCuaderno(tipo) {
     ...deP.filter(m => m.concepto_id === c.id).map(m => filaM(m, c))]),
     ...deP.filter(m => !ficheros.has(m.concepto_id)).map(m => filaM(m, null))];
 }
+// Los tramos de tus aperturas, cada uno una vez: por apertura (madres primero), línea (la principal
+// primero) y tramo. En el Cuaderno se revisan como los ejercicios.
+function aperturasEnOrden() {
+  return [...aperturas()].sort((x, y) => (x.color === y.color ? 0 : x.color === 'white' ? -1 : 1) || (x.padre_id ? 1 : 0) - (y.padre_id ? 1 : 0) || (x.orden ?? 0) - (y.orden ?? 0));
+}
+function filasTramos() {
+  const m = tarjetasPorClave(), vistos = new Set(), filas = [];
+  for (const a of aperturasEnOrden()) for (const l of [...(a.lineas || [])].sort((x, y) => (x.tipo === 'principal' ? 0 : 1) - (y.tipo === 'principal' ? 0 : 1))) {
+    for (const tr of tramosConTarjeta(a, l, m)) {
+      if (!tr.t || vistos.has(tr.t.id)) continue;
+      vistos.add(tr.t.id);
+      const titulo = `${l.tipo === 'trampa' ? '⚠' : `${tr.n}/${tr.de}`} · ${l.nombre || tipoLinea(a, l)} · ${textoTramo(tr)}`;
+      filas.push({ x: { ...tr.t, revisada_en: tr.t.datos?.revisada_en || null }, tipo: 'tramo', motivo: a.nombre, titulo, href: `#/tramo/${tr.t.id}`,
+        texto: [a.nombre, l.nombre, tipoLinea(a, l), titulo, a.color === 'white' ? 'blancas' : 'negras'].join(' ') });
+    }
+  }
+  return filas;
+}
+
+// Un tramo, como la tarjeta de un ejercicio: su posición, sus jugadas con su porqué, practicarlo y revisarlo
+function vTramo(v, id) {
+  const t = D.obtener('tarjetas', id), ln = t && lineaDeTarjeta(t);
+  if (!ln?.tramo) return ir('#/cuaderno-lista/tramos');
+  const { a, l, ej, tramo } = ln, color = colorLinea(a, l);
+  const otras = [];
+  for (const b of aperturasEnOrden()) for (const x of b.lineas || []) if (x.id !== l.id && tramosDe(b, x, leerRO(x.pgn)).some(tr => tr.clave === tramo.clave)) otras.push([b, x]);
+  const rev = { id: t.id, revisada_en: t.datos?.revisada_en || null };
+  const [c, est] = estadoTramo(t), n = estudioDe(t.id).total;
+  v.innerHTML = `
+    <div class="cab-vista"><a href="#/linea/${a.id}?l=${l.id}" class="btn-ico" aria-label="Volver">${ico('atras')}</a><h1 class="oculto">Tramo</h1></div>
+    <p class="ej-tema"><span class="pastilla-tema" style="--c:var(--s-re)"><i></i>${a.color === 'white' ? '♔' : '♚'} ${esc(a.nombre)}</span></p>
+    <div class="ej-solo"><article class="tarjeta ej-limpia tramo-solo">
+      <div class="ej-cab"><b>${esc(l.nombre || tipoLinea(a, l))}</b><small>${l.tipo === 'trampa' ? 'Celada' : `Tramo ${tramo.n} de ${tramo.de}`} · tus ${textoTramo(tramo)} · <span class="tramo-est ${c}">${est}</span>${n ? ` · practicado ${vecesTxt(n)}` : ''}</small></div>
+      <div class="visor" id="tr-visor"></div>
+      <p class="toca-ver"><span class="tv-abrir">Toca el tablero para ver las jugadas del tramo</span><span class="tv-cerrar">Toca el tablero para recogerlas</span></p>
+      ${l.nota ? `<p class="tramo-idea"><b>La idea de la línea:</b> ${F.conFuentes(l.nota)}</p>` : ''}
+      <div class="fila-btn"><a class="btn primario peq" href="#/repaso?linea=${t.id}&volver=${encodeURIComponent('#/tramo/' + t.id)}">${ico('entrenar', 'peq')} Practicar</a>
+        <span class="fila-rev">${botonRevisada(rev)}</span>
+        <a class="btn peq" href="#/linea/${a.id}?l=${l.id}">Ver la línea</a></div>
+    </article></div>
+    ${otras.length ? `<p class="nota tramo-otras">Este tramo es el mismo en ${otras.length === 1 ? 'otra línea' : `otras ${otras.length} líneas`} (una sola tarjeta; sus comentarios salen de la primera):</p>
+      <div class="lista">${otras.map(([b, x]) => `<a class="fila-c" href="#/linea/${b.id}?l=${x.id}"><span class="fila-txt"><b>${esc(x.nombre || tipoLinea(b, x))}</b><small>${esc(b.nombre)}</small></span>${ico('flecha', 'peq')}</a>`).join('')}</div>` : ''}`;
+  // El tablero: en la posición del tramo; al tocarlo, sus jugadas (hasta el final del tramo)
+  const vis = crearVisor(v.querySelector('#tr-visor'), { ...ej, jugadas: ej.jugadas.slice(0, tramo.hasta) }, { orientacion: color, ply: tramo.desde, plegable: true, botonLichess: true });
+  limpiezas.push(vis.cerrar);
+  montarRevisada(v, rev, x => revisarTramo(t, x.revisada_en));
+}
+
 // «clavadas» encuentra «Clavada», «clásicas» «Clásica», «mates» «Mate»; varias palabras, todas
 const variantes = w => [...new Set([w, w.replace(/es$/, ''), w.replace(/s$/, '')])].filter(x => x.length >= 3 || x === w);
 const encajaBusqueda = (texto, q) => { const t = norm(texto); return norm(q).split(/\s+/).filter(Boolean).every(w => variantes(w).some(x => t.includes(x))); };
@@ -3614,7 +3664,9 @@ function prepararTarjetas() {
   const h = huellaTarjetas();
   if (h === huellaPreparada) return Promise.resolve();
   // .finally libera el bloqueo siempre, aunque no haya nada que preparar
-  preparando = crearTarjetasQueFalten().then(() => { huellaPreparada = huellaTarjetas(); }).finally(() => { preparando = null; });
+  // La huella se toma ANTES de preparar: si mientras tanto llega algo nuevo (una copia restaurada,
+  // la sincronización), la próxima vez se vuelve a preparar en vez de darlo por hecho.
+  preparando = crearTarjetasQueFalten().then(() => { huellaPreparada = h; }).finally(() => { preparando = null; });
   return preparando;
 }
 async function crearTarjetasQueFalten() {
@@ -3685,30 +3737,75 @@ async function crearTarjetasQueFalten() {
         }
         if (cambia) await D.guardar('tarjetas', t);
       }
-      await heredarDeLineasEnteras();
+      await heredarHistorial(quiero);
+      await revisarTramosDeLineasRevisadas();
       for (const t of tarjetas()) if (!quiero.has(t.id)) await D.borrar('tarjetas', t.id);
     } catch (e) { console.error(e); }
 }
 
-// Antes de los tramos (6.10.0) cada línea tenía una tarjeta entera. Su historial no se pierde:
-//  · su calendario y sus aciertos pasan al primer tramo de la línea (si varias lo comparten, se
-//    suman y se queda el calendario más prudente: el que antes vuelve);
-//  · cada jugada que fallabas va a la tarjeta del tramo donde está;
-//  · si ya la habías aprendido, los tramos que practicabas no vuelven a enseñarse con flechas;
-//  · la tarjeta vieja se borra, y su historial (registro, estudio) cuenta en la nueva (datos.antes).
-// Cada tarjeta apunta de qué tarjetas viejas ha heredado (datos.de): así no hereda dos veces.
+// REVISADA en los tramos: se guarda en su tarjeta (datos.revisada_en). Una línea está revisada
+// cuando lo están todos sus tramos (se calcula al marcar o quitar uno); marcar la línea entera
+// marca sus tramos. Si editas la línea, sigue revisada, como todo en la app, y sus tramos nuevos también.
+async function sincronizarRevisionLineas(claves) {
+  const m = tarjetasPorClave();
+  for (const a of aperturas()) {
+    let cambia = false;
+    for (const l of a.lineas || []) {
+      const trs = tramosConTarjeta(a, l, m);
+      if (!trs.length || !trs.some(tr => claves.has(tr.clave))) continue;
+      const todos = trs.every(tr => tr.t?.datos?.revisada_en), r = todos ? (l.revisada_en || R.hoyISO()) : null;
+      if ((l.revisada_en || null) !== r) { l.revisada_en = r; cambia = true; }
+    }
+    if (cambia) await D.guardar('repertorio', a);
+  }
+}
+async function revisarTramo(t, fecha) {
+  t.datos = { ...(t.datos || {}), revisada_en: fecha };
+  await D.guardar('tarjetas', t);
+  await sincronizarRevisionLineas(new Set([t.datos.clave]));
+}
+async function revisarLinea(a, l) {   // tras marcar o quitar la línea: sus tramos igual
+  const trs = tramosConTarjeta(a, l).filter(tr => tr.t);
+  for (const tr of trs) if ((tr.t.datos?.revisada_en || null) !== (l.revisada_en || null)) { tr.t.datos = { ...(tr.t.datos || {}), revisada_en: l.revisada_en || null }; await D.guardar('tarjetas', tr.t); }
+  await sincronizarRevisionLineas(new Set(trs.map(tr => tr.clave)));   // otras líneas que comparten tramos
+}
+async function revisarTramosDeLineasRevisadas() {   // una línea revisada: sus tramos también (los nuevos, al editarla)
+  const m = tarjetasPorClave();
+  for (const a of aperturas()) for (const l of a.lineas || []) if (l.revisada_en)
+    for (const tr of tramosConTarjeta(a, l, m)) if (tr.t && !tr.t.datos?.revisada_en) { tr.t.datos = { ...(tr.t.datos || {}), revisada_en: l.revisada_en }; await D.guardar('tarjetas', tr.t); }
+}
+
+// HERENCIA DEL HISTORIAL. Una tarjeta de línea que deja de existir no se lleva su historial:
+//  · las líneas enteras de antes de los tramos (6.10.0) lo dejan en el primer tramo de su línea;
+//  · un tramo que desaparece (editas la línea, o cambia la forma de cortar) lo deja en el tramo
+//    que ahora cubre sus mismas jugadas.
+//  Calendario y aciertos se suman, con el calendario más prudente (el que antes vuelve); cada
+//  jugada que fallabas va al tramo donde está ahora; lo que ya habías aprendido no vuelve a
+//  enseñarse con flechas; la tarjeta vieja se borra y su registro cuenta en la nueva (datos.antes).
+//  Cada tarjeta apunta de cuáles ha heredado (datos.de): así nunca hereda dos veces.
 const RANGO_RES = { mal: 3, regular: 2, bien: 1 };
-async function heredarDeLineasEnteras() {
-  const viejas = tarjetas().filter(t => t.tipo === 'linea' && !t.datos?.clave);
+const conHistoria = v => !!(v.ultimo_resultado || v.repeticiones || v.aciertos || v.fallos || v.datos?.aprendida || v.datos?.revisada_en || Object.keys(v.datos?.dificiles || {}).length);
+// Los tramos de la línea donde sigue estando lo de una tarjeta vieja (o nada)
+function lineaHeredera(v) {
+  const x = lineaPorId(v.ref_id);
+  if (!v.datos?.clave) return x ? { ...x, desde: -1 } : null;   // línea entera: su primer tramo
+  const previas = v.datos.clave.split('|')[1].split(' ').slice(0, v.ply);   // las jugadas de antes del tramo viejo
+  const encaja = l => { const ej = leerRO(l.pgn); return ej && previas.every((san, k) => ej.jugadas[k]?.san === san); };
+  if (x && encaja(x.l)) return { ...x, desde: v.ply };
+  for (const a of aperturas()) for (const l of a.lineas || []) if (colorLinea(a, l) === v.datos.clave.split('|')[0] && encaja(l)) return { a, l, desde: v.ply };
+  return null;
+}
+async function heredarHistorial(quiero) {
+  const viejas = tarjetas().filter(t => t.tipo === 'linea' && !quiero.has(t.id) && conHistoria(t));
   if (!viejas.length) return;
   const m = tarjetasPorClave(), cambiadas = new Set();
   const de = (t, id) => (t.datos?.de || []).includes(id);
   const marcar = (t, id) => { t.datos = { ...(t.datos || {}), de: [...(t.datos?.de || []), id] }; cambiadas.add(t); };
   for (const v of viejas) {
-    const x = lineaPorId(v.ref_id), trs = x ? tramosConTarjeta(x.a, x.l, m) : [];
-    const conHistoria = v.ultimo_resultado || v.repeticiones || v.aciertos || v.fallos || v.datos?.aprendida || Object.keys(v.datos?.dificiles || {}).length;
-    if (!trs.length || !trs[0].t || !conHistoria) continue;
-    const t = trs[0].t, nueva = !de(t, v.id);
+    const x = lineaHeredera(v), trs = x ? tramosConTarjeta(x.a, x.l, m) : [];
+    const t = x && (x.desde < 0 ? trs[0] : trs.find(tr => tr.desde <= x.desde && x.desde < tr.hasta) || trs.find(tr => tr.desde >= x.desde))?.t;
+    if (!t || t.id === v.id) continue;
+    const nueva = !de(t, v.id);
     if (nueva) {
       const primera = !(t.datos?.antes || []).length && !t.ultimo_resultado;
       if (v.ultimo_resultado || v.repeticiones) {
@@ -3722,12 +3819,12 @@ async function heredarDeLineasEnteras() {
         }
         t.aciertos = (t.aciertos || 0) + (v.aciertos || 0); t.fallos = (t.fallos || 0) + (v.fallos || 0);
       }
-      for (const k of ['aprendida', 'aprendidaEn', 'descubiertaEn']) if (v.datos?.[k] && !t.datos?.[k]) t.datos = { ...(t.datos || {}), [k]: v.datos[k] };
-      t.datos = { ...(t.datos || {}), antes: [...(t.datos?.antes || []), v.id] };
+      for (const k of ['aprendida', 'aprendidaEn', 'descubiertaEn', 'conocida']) if (v.datos?.[k] && !t.datos?.[k]) t.datos = { ...(t.datos || {}), [k]: v.datos[k] };
+      t.datos = { ...(t.datos || {}), antes: [...new Set([...(t.datos?.antes || []), ...(v.datos?.antes || []), v.id])] };
       marcar(t, v.id);
     }
-    // Las jugadas que fallabas, al tramo donde están; y lo ya aprendido, sin flechas otra vez
-    const tope = RP.limitePlies(x.a);
+    // Las jugadas que fallabas, al tramo donde están ahora; y lo ya aprendido, sin flechas otra vez
+    const tope = v.datos?.clave ? -1 : RP.limitePlies(x.a);
     for (const tr of trs) {
       if (!tr.t || (tr.t === t ? !nueva : de(tr.t, v.id))) continue;
       const fall = Object.entries(v.datos?.dificiles || {}).filter(([k]) => +k >= tr.desde && +k < tr.hasta);
@@ -3812,6 +3909,7 @@ function tarjetaRepasoHoy() {
         <a class="btn" href="#/repaso?n=5">${ico('rayo', 'peq')} Repasar 5</a>
         <a class="btn" href="#/repaso?explorar=1">✦ Explorar 3 nuevas</a>
         <a class="btn" href="#/repaso?linea=auto">♞ 1 tramo</a>
+        <a class="btn" href="#/repaso?serie=auto">♞ 1 línea</a>
       </div></div>`;
 }
 
@@ -4087,6 +4185,11 @@ async function vRepaso(v, _id, q) {
     const hechas = new Set(c.curso?.hechas || []);
     sesion = c.ids.map(id => D.obtener('tarjetas', id)).filter(t => t && valida(t) && !hechas.has(t.id));
   } else if (modoDificiles) sesion = jugadasDificiles(apertura).slice(0, R.SESION_NORMAL);
+  else if (q.get('serie')) {   // «1 línea»: la que más lo necesita, entera, tramo a tramo (cuenta)
+    const x = lineaQueMasUrge(ajustes().ultimaSerie);
+    sesion = x ? [...new Set(x.trs.map(tr => tr.t))] : [];
+    if (x) guardarAjustes({ ultimaSerie: x.l.id });
+  }
   else if (lineaEntera) sesion = [{ id: 'entera:' + lineaEntera.l.id, tipo: 'linea', ref_id: lineaEntera.l.id, ply: 0, datos: {}, _entera: true }];
   else if (modoLinea) {
     const t = modoLinea === 'auto' ? R.elegirLinea(tarjetas().filter(disponible), { ultima: ajustes().ultimaLinea }) : D.obtener('tarjetas', modoLinea);
@@ -5350,8 +5453,10 @@ const lineaEntrenable = (a, ej, l) => !!ej && ej.fen0 === FEN_INICIAL && RP.juga
 //  TRAMOS: una línea se estudia entera, pero se repasa por tramos de 3 jugadas tuyas, como un
 //  puzzle: la app hace pasar el inicio (con el porqué de cada jugada) y te pregunta en el tramo.
 //  Se cortan siempre en el mismo sitio desde la jugada 1 (1–3, 4–6…), así las líneas que
-//  empiezan igual comparten el tramo y su tarjeta. Al final no queda una jugada suelta: se une
-//  a la anterior. Una celada es un solo tramo: tus últimas jugadas, hasta el castigo.
+//  empiezan igual comparten el tramo y su tarjeta. Nunca en caliente: si tu última jugada da
+//  jaque, o el rival contesta comiendo o dando jaque, el tramo sigue una jugada tuya más (4), para
+//  acabar con la posición tranquila. Al final no queda una jugada suelta: se une a la anterior.
+//  Una celada es un solo tramo: tus últimas jugadas, hasta el castigo.
 //  [%tramo] en el comentario de una jugada tuya hace empezar ahí un tramo (opcional).
 // ---------------------------------------------------------------------
 const TRAMO = 3;
@@ -5363,10 +5468,14 @@ function tramosDe(a, l, ej) {
   const mias = ej.jugadas.map((_, k) => k).filter(k => (k % 2 === 0) === (color === 'white'));
   let grupos = [];
   if (l.tipo === 'trampa') grupos = [mias.slice(-TRAMO)];
-  else for (const k of mias) {
-    const g = grupos.at(-1);
-    if (!g || g.length >= TRAMO || /\[%tramo\]/.test(ej.jugadas[k].comentario || '')) grupos.push([k]);
-    else g.push(k);
+  else {
+    const caliente = k => /\+/.test(ej.jugadas[k]?.san || '') || /[x+]/.test(ej.jugadas[k + 1]?.san || '');
+    for (const k of mias) {
+      const g = grupos.at(-1);
+      const marca = /\[%tramo\]/.test(ej.jugadas[k].comentario || '');
+      const lleno = g && (g.length >= TRAMO + 1 || (g.length >= TRAMO && !caliente(g.at(-1))));
+      if (!g || marca || lleno) grupos.push([k]); else g.push(k);
+    }
   }
   if (grupos.length > 1 && grupos.at(-1).length === 1) grupos.at(-2).push(...grupos.pop());
   const sans = ej.jugadas.map(j => j.san);
@@ -5398,6 +5507,21 @@ function lineaDeTarjeta(t, soloLeer = false) {
   if (t._entera || !t.datos?.clave) return { ...x, ej, tramo: null };
   const tramo = tramosDe(x.a, x.l, leerRO(x.l.pgn)).find(tr => tr.clave === t.datos.clave);
   return tramo ? { ...x, ej, tramo } : null;
+}
+// «1 línea» en Entrenar: la línea que más lo necesita (un tramo fallado, luego regular, luego
+// los que tocan hoy, luego una con tramos nuevos), sin repetir la última; entre iguales, al azar
+function lineaQueMasUrge(ultima) {
+  const m = tarjetasPorClave(), hoy = R.hoyISO(), peso = t => (t.ultimo_resultado === 'mal' ? 4 : t.ultimo_resultado === 'regular' ? 3 : R.esNueva(t) ? 1 : R.tocaHoy(t, hoy) ? 2 : 0);
+  let mejor = -1, cand = [];
+  for (const a of aperturas()) for (const l of a.lineas || []) {
+    if (l.id === ultima) continue;
+    const trs = tramosConTarjeta(a, l, m).filter(tr => tr.t);
+    if (!trs.length) continue;
+    const p = Math.max(...trs.map(tr => peso(tr.t)));
+    if (p > mejor) { mejor = p; cand = []; }
+    if (p === mejor) cand.push({ a, l, trs });
+  }
+  return cand[Math.floor(Math.random() * cand.length)] || null;
 }
 // Un tramo nuevo no sale hasta que hayas empezado el anterior de su línea
 function tramoBloqueado(t, m) {
@@ -7434,7 +7558,7 @@ function vLinea(v, apId, q) {
   } });
   limpiezas.push(vis.cerrar);
   v.querySelector('#crear-ej').addEventListener('click', () => crearEjemploDesde(ej, vis.ply(), a.color));
-  montarRevisada(v, l, () => D.guardar('repertorio', a), () => vLinea(v, apId, q));
+  montarRevisada(v, l, async () => { await D.guardar('repertorio', a); await revisarLinea(a, l); }, () => vLinea(v, apId, q));
 }
 
 // Editor de una línea (o de las jugadas que definen la apertura, con ?tronco=1)
@@ -7506,7 +7630,7 @@ function vEditarLinea(v, apId, q) {
       ${!nueva && !esTronco ? `<button class="btn peligro" id="borrar">${ico('borrar', 'peq')} Eliminar esta línea</button>` : ''}
     </div>`;
   const montarEditor = () => {
-    ed = crearEditor(v.querySelector('#editor'), ej, { orientacion: a.color, pedirPromocion, alCambiar: () => { cambios = true; } });
+    ed = crearEditor(v.querySelector('#editor'), ej, { orientacion: a.color, pedirPromocion, tramos: esTronco ? null : colorLinea(a, l), alCambiar: () => { cambios = true; } });
   };
   montarEditor();
   limpiezas.push(() => ed.cerrar());

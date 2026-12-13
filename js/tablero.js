@@ -590,7 +590,7 @@ export function validarFen(fen) {
 //  sugerir(fenAntes, uci, san, previa) → texto: si se pasa (al comentar una partida), aparece
 //  «Sugerir comentario» cuando hay una jugada y la app tiene algo que decir de ella.
 //  lichess: botón «Analizar en Lichess» abajo, lejos de las flechas, en la jugada que ves.
-export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar = () => {}, alPly = () => {}, pedirPromocion, marcas = () => null, sugerir = null, lichess = true, alternativas = false }) {
+export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar = () => {}, alPly = () => {}, pedirPromocion, marcas = () => null, sugerir = null, lichess = true, alternativas = false, tramos = null }) {
   // En los ejercicios, «Sugerir» escribe con palabras de ajedrez qué hace la jugada (para retocarlo)
   const sugerirFn = sugerir || (alternativas ? (fen, uci, san, previa) => sugerirComentario(fen, uci, san, previa) : null);
   contenedor.innerHTML = `
@@ -630,6 +630,8 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     <label class="campo-com"><span class="com-tit">Comentario</span> <small class="com-nota"></small>
       <textarea rows="2" class="com" placeholder="Idea, plan o explicación de la jugada"></textarea>
     </label>
+    ${tramos ? `<div class="ed-tramo" hidden><button type="button" data-acc="tramo" class="chip"></button>
+      <small>Al repasar, la línea se corta sola en tramos de 3 jugadas tuyas (4 si hay un cambio o un jaque a medias). Marca esta jugada si quieres que un tramo, el puzzle, empiece justo aquí: en el momento clave.</small></div>` : ''}
     ${sugerirFn ? '<button type="button" data-acc="sugerir" class="chip sugerir" hidden title="La app explica con palabras de ajedrez qué hace la jugada: qué come, jaque, clavada, doble ataque…">✎ Sugerir</button>' : ''}
     <label class="campo-pista" hidden><span class="com-tit">Pista</span> <small>(oculta: sale si la pides, con un círculo en la pieza)</small>
       <textarea rows="1" class="pista-ed" placeholder="Escribe aquí una pista, si quieres…"></textarea>
@@ -792,6 +794,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
       : (vari ? 'Otra buena · ' : '') + (ply ? etiquetaJugada(l, ply) : 'Posición inicial');
     const com = $('.com');
     if (document.activeElement !== com) com.value = (ply ? j.comentario : l.comentario0) || '';
+    pintarTramo();
     $('.campo-com').hidden = modo === 'posicion' || (vari && ply <= vari.k);
     const bs = $('[data-acc="sugerir"]');
     if (bs) { sugerencia = modo === 'jugar' && ply ? textoSugerido() : ''; bs.hidden = !sugerencia || (j.comentario || '').includes(sugerencia); }
@@ -825,6 +828,20 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     if (ply < pq) return 'intro';
     if (colorDe(fenDe(L(), ply)) !== colorDe(fenDe(ej, pq))) return 'rival';
     return ply === pq ? 'pregunta' : 'tu';
+  }
+  // Líneas: «✂ Empieza tramo aquí» en una jugada tuya (la marca [%tramo] en su comentario)
+  const turno0 = () => (ej.fen0 || '').split(' ')[1] || 'w';
+  const esMia = k => ((k % 2 === 0) === (turno0() === 'w')) === (tramos === 'white');
+  function pintarTramo() {
+    const caja = $('.ed-tramo');
+    if (!caja) return;
+    const j = !vari && ply ? L().jugadas[ply - 1] : null;
+    caja.hidden = !j || !esMia(ply - 1) || modo === 'posicion';
+    if (caja.hidden) return;
+    const on = /\[%tramo\]/.test(j.comentario || '');
+    const b = caja.querySelector('button');
+    b.textContent = on ? '✂ Aquí empieza un tramo ✓ (toca para quitarlo)' : '✂ Empieza tramo aquí';
+    b.classList.toggle('on', on);
   }
   function pintarPapel() {
     const p = papel(), l = L(), anterior = ply ? etiquetaJugada(l, ply) : '';
@@ -939,6 +956,11 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     if (acc === 'sugerir' && ply && sugerencia) {
       const j = l.jugadas[ply - 1];
       if (!(j.comentario || '').includes(sugerencia)) { j.comentario = [j.comentario, sugerencia].filter(Boolean).join(' '); $('.com').value = j.comentario; cambio(); }
+    }
+    if (acc === 'tramo' && ply && !vari) {   // poner o quitar la marca de inicio de tramo
+      const j = l.jugadas[ply - 1], c = j.comentario || '';
+      j.comentario = /\[%tramo\]/.test(c) ? c.replace(/\s*\[%tramo\]\s*/g, ' ').trim() : `[%tramo] ${c}`.trim();
+      $('.com').value = j.comentario; pintarTramo(); cambio();
     }
     if (acc === 'lichess') abrirEnLichess(l, ply, { color: orientacion });
     if (acc === 'turno') { turnoPos = turnoPos === 'w' ? 'b' : 'w'; }

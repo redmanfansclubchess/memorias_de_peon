@@ -2039,3 +2039,15 @@ a.volver .ico { width: 18px; height: 18px; stroke-width: 2.4; }
 /* Ver pasar el inicio de un tramo: el porqué de cada jugada, encima del tablero */
 .rep-viendo { min-height: 3.9em; margin: 0 0 8px; padding: 7px 10px; border-radius: 10px; background: color-mix(in srgb, var(--s-re) 9%, var(--papel)); border-left: 4px solid var(--s-re); font-size: 14px; line-height: 1.4; }
 .rep-viendo .nota { margin: 0; }
+
+/* ---------- 6.11.0 · Tramos en el Cuaderno · marca de tramo en el editor ---------- */
+.ed-tramo { margin: 6px 0 8px; display: flex; flex-direction: column; gap: 4px; }
+.ed-tramo .chip { align-self: flex-start; }
+.ed-tramo .chip.on { border-color: var(--s-re); color: var(--s-re); background: color-mix(in srgb, var(--s-re) 10%, var(--papel)); }
+.ed-tramo small { color: var(--suave); font-size: 12px; line-height: 1.35; }
+.tramo-solo .ej-cab { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.tramo-solo .ej-cab small { color: var(--suave); }
+.tramo-est.ok { color: var(--bien); } .tramo-est.re { color: var(--regular); } .tramo-est.ko { color: var(--mal); }
+.tramo-idea { font-size: 14px; margin: 8px 0; }
+.tramo-solo .fila-btn { flex-wrap: wrap; gap: 6px; }
+.tramo-otras { margin-top: 12px; }
