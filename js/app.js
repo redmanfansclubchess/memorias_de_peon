@@ -12,7 +12,7 @@ import * as AP from './apuntes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, leyendaFlechas, escapar as esc } from './tablero.js';
 
-export const VERSION = '6.11.0 (Tramos en el Cuaderno, para revisarlos uno a uno: una línea está revisada cuando lo están todos sus tramos; cada tramo con su tarjeta, como un ejercicio; los tramos ya no se cortan en medio de un cambio o un jaque; si editas una línea, el historial de sus tramos pasa al tramo que cubre esas jugadas; Entrenar: «1 tramo» y «1 línea» (entera, tramo a tramo); en el editor, «✂ Empieza tramo aquí». Antes, 6.10.0: Líneas por tramos: el repaso de tus aperturas, como un puzzle de 3 jugadas tuyas; la app hace pasar solas las de antes con su porqué y puedes parar o saltar a tu turno; los tramos que comparten varias líneas son una sola tarjeta y uno nuevo espera al anterior; tu historial de las líneas pasa a sus tramos; en cada línea, sus tramos y practicar la línea entera (práctica); Libros: en verde los que tienes completos en tu Supabase y en rojo los que faltan. Antes, 6.9.0: Apuntes de clase: la guía de estudio de cada clase, con sus ejercicios y partidas en el tablero, índice en pantallas anchas y notas de revisión; pestañas Resumen, Apuntes y Ejercicios en cada clase; Biblioteca › Apuntes de clase; imprimir los apuntes de una clase o todos, con la solución debajo de cada ejercicio; los apuntes salen en el buscador. Antes, 6.8.0: Cuaderno en la barra de abajo (Conceptos, en el menú de Inicio); cambiar la ficha principal de un ejercicio, o «Hacer principal» una de «También en». Antes, 6.7.0: En Ejercicios, todos tus puzzles: también los de tus partidas (P) y de partidas modelo (M), con su tarjeta, su editor y «Ver la partida»; un ejercicio puede estar «También en» otras fichas sin repetirse; «Celada» en vez de «trampa»; convertir una celada en ejercicio. Antes, 6.6.0: Ejercicios como los puzzles de Lichess: al empezar solo la pregunta; pista escrita y círculo en la pieza, y luego tus flechas o la de la jugada con su color; al mover, tu explicación (o la de la app, con palabras de ajedrez) y el porqué del rival; el editor dice en qué momento estás, qué escribes y qué dibujas; «Sugerir»; colores con significado (también los círculos). Antes, 6.5.1: Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
+export const VERSION = '6.12.0 (Las jugadas de antes de tu tramo las pasas tú, a tu ritmo: ◀ ▶, tocando el tablero (mitad izquierda atrás, derecha adelante) o con las flechas; el comentario entero de cada jugada en una caja fija encima del tablero, que ya no se mueve y cabe entero en pantalla; al llegar a tu turno la caja te avisa «🎯 Tu turno» y puedes volver a mirar. Antes, 6.11.0: Tramos en el Cuaderno, para revisarlos uno a uno: una línea está revisada cuando lo están todos sus tramos; cada tramo con su tarjeta, como un ejercicio; los tramos ya no se cortan en medio de un cambio o un jaque; si editas una línea, el historial de sus tramos pasa al tramo que cubre esas jugadas; Entrenar: «1 tramo» y «1 línea» (entera, tramo a tramo); en el editor, «✂ Empieza tramo aquí». Antes, 6.10.0: Líneas por tramos: el repaso de tus aperturas, como un puzzle de 3 jugadas tuyas; la app hace pasar solas las de antes con su porqué y puedes parar o saltar a tu turno; los tramos que comparten varias líneas son una sola tarjeta y uno nuevo espera al anterior; tu historial de las líneas pasa a sus tramos; en cada línea, sus tramos y practicar la línea entera (práctica); Libros: en verde los que tienes completos en tu Supabase y en rojo los que faltan. Antes, 6.9.0: Apuntes de clase: la guía de estudio de cada clase, con sus ejercicios y partidas en el tablero, índice en pantallas anchas y notas de revisión; pestañas Resumen, Apuntes y Ejercicios en cada clase; Biblioteca › Apuntes de clase; imprimir los apuntes de una clase o todos, con la solución debajo de cada ejercicio; los apuntes salen en el buscador. Antes, 6.8.0: Cuaderno en la barra de abajo (Conceptos, en el menú de Inicio); cambiar la ficha principal de un ejercicio, o «Hacer principal» una de «También en». Antes, 6.7.0: En Ejercicios, todos tus puzzles: también los de tus partidas (P) y de partidas modelo (M), con su tarjeta, su editor y «Ver la partida»; un ejercicio puede estar «También en» otras fichas sin repetirse; «Celada» en vez de «trampa»; convertir una celada en ejercicio. Antes, 6.6.0: Ejercicios como los puzzles de Lichess: al empezar solo la pregunta; pista escrita y círculo en la pieza, y luego tus flechas o la de la jugada con su color; al mover, tu explicación (o la de la app, con palabras de ajedrez) y el porqué del rival; el editor dice en qué momento estás, qué escribes y qué dibujas; «Sugerir»; colores con significado (también los círculos). Antes, 6.5.1: Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -2476,7 +2476,7 @@ function vGuia(v) {
         <li><b>Jugar</b>: mueve; la notación se escribe sola. Escribe un comentario en cada jugada.</li>
         <li><b>Dibujar</b>: elige color, toca salida y llegada para una flecha; dos veces la misma casilla para marcarla.</li></ul></section>
       <section class="tarjeta"><h2>Repaso diario</h2>
-        <p>Como en Anki: cada día, en Inicio, <b>Repasar 10</b> (2 nuevas, 4 de las que fallaste y 4 de consolidación) o <b>Repasar 5</b> (1 nueva, 2 y 2), con nota sobre 10. <b>Explorar 3 nuevas</b> te presenta 3 tarjetas que nunca has visto; desde entonces entran en tus repasos. Una tarjeta deja de ser nueva en cuanto se te presenta. En el tablero, la pista te da primero el concepto y después la idea, nunca la jugada; si la usas, cuenta como Regular. Cada tanda de 10 incluye una ficha (la tarjeta de leerla y decir si te la sabes) y las de 5, una cada dos tandas. Lo que aciertas vuelve cada vez más tarde; lo que fallas, en la tanda siguiente. Con 3 aciertos seguidos y un intervalo de 3 semanas, el ejercicio está asimilado; un fallo suelto no se lo quita: vuelve a los 3 días y, si lo aciertas, recupera la mitad de su espacio (si lo vuelves a fallar, pasa a «en camino»). Una ficha está <b>asimilada</b> cuando tienes asimilado el 75 % de los ejercicios que has hecho y has hecho al menos 2 de cada 3; está en <b>Fallo</b> si fallas la mitad o más. Lo que no has hecho nunca cuenta como fallo. Tus líneas de apertura se repasan <b>por tramos</b> de 3 jugadas tuyas, como un puzzle: la app hace pasar solas las jugadas de antes, con su porqué, y te pregunta en tu tramo (puedes parar o saltar a tu turno). Los tramos que comparten varias líneas son una sola tarjeta, y uno nuevo no sale hasta que has empezado el anterior. <b>1 tramo</b> te propone el que más urge (primero los fallados, luego los que tocan, luego uno nuevo); <b>1 línea</b>, la línea que más lo necesita, entera, tramo a tramo (cuenta en tu repaso). En el Cuaderno, <b>Tramos</b> los reúne todos para revisarlos: una línea está revisada cuando lo están todos sus tramos. En el editor de una línea, «✂ Empieza tramo aquí» fija dónde empieza un tramo (el momento clave). En la pantalla de cada línea ves sus tramos y puedes practicar uno, o <b>la línea entera</b> (práctica, no cuenta), también con <b>⇄ el bando del rival</b>. Debajo de cada tablero, <b>Analizar en Lichess</b> abre esa posición (o la línea o partida entera) en el análisis de Lichess con Stockfish. En <a href="#/progreso">Mi progreso</a> ves qué tienes asimilado, qué repasar y en qué fallas.</p>
+        <p>Como en Anki: cada día, en Inicio, <b>Repasar 10</b> (2 nuevas, 4 de las que fallaste y 4 de consolidación) o <b>Repasar 5</b> (1 nueva, 2 y 2), con nota sobre 10. <b>Explorar 3 nuevas</b> te presenta 3 tarjetas que nunca has visto; desde entonces entran en tus repasos. Una tarjeta deja de ser nueva en cuanto se te presenta. En el tablero, la pista te da primero el concepto y después la idea, nunca la jugada; si la usas, cuenta como Regular. Cada tanda de 10 incluye una ficha (la tarjeta de leerla y decir si te la sabes) y las de 5, una cada dos tandas. Lo que aciertas vuelve cada vez más tarde; lo que fallas, en la tanda siguiente. Con 3 aciertos seguidos y un intervalo de 3 semanas, el ejercicio está asimilado; un fallo suelto no se lo quita: vuelve a los 3 días y, si lo aciertas, recupera la mitad de su espacio (si lo vuelves a fallar, pasa a «en camino»). Una ficha está <b>asimilada</b> cuando tienes asimilado el 75 % de los ejercicios que has hecho y has hecho al menos 2 de cada 3; está en <b>Fallo</b> si fallas la mitad o más. Lo que no has hecho nunca cuenta como fallo. Tus líneas de apertura se repasan <b>por tramos</b> de 3 jugadas tuyas, como un puzzle: la app te enseña las jugadas de antes con su porqué y las pasas tú, a tu ritmo (◀ ▶, tocando el tablero o con las flechas del teclado); al llegar a tu tramo te avisa: «🎯 Tu turno». Los tramos que comparten varias líneas son una sola tarjeta, y uno nuevo no sale hasta que has empezado el anterior. <b>1 tramo</b> te propone el que más urge (primero los fallados, luego los que tocan, luego uno nuevo); <b>1 línea</b>, la línea que más lo necesita, entera, tramo a tramo (cuenta en tu repaso). En el Cuaderno, <b>Tramos</b> los reúne todos para revisarlos: una línea está revisada cuando lo están todos sus tramos. En el editor de una línea, «✂ Empieza tramo aquí» fija dónde empieza un tramo (el momento clave). En la pantalla de cada línea ves sus tramos y puedes practicar uno, o <b>la línea entera</b> (práctica, no cuenta), también con <b>⇄ el bando del rival</b>. Debajo de cada tablero, <b>Analizar en Lichess</b> abre esa posición (o la línea o partida entera) en el análisis de Lichess con Stockfish. En <a href="#/progreso">Mi progreso</a> ves qué tienes asimilado, qué repasar y en qué fallas.</p>
         <p>Para crear ejercicios de tablero, marca «Usar como ejercicio de repaso» en un ejemplo: la primera jugada será la solución.</p></section>
       <section class="tarjeta"><h2>Repertorio</h2>
         <p>Tus aperturas, elegidas por ti: hasta 5 por color (3 principales y 2 secundarias). La app no te propone ninguna; te guía para que cada una quede completa, paso a paso: <b>las jugadas que la definen</b>, objetivos, <b>línea principal</b>, <b>respuestas del rival</b>, estructura, planes, rupturas, <b>celadas</b>, tácticas, partidas modelo, conceptos de tu cuaderno y, al final, revisarla con tu maestro.</p>
@@ -4396,10 +4396,10 @@ async function vRepaso(v, _id, q) {
   // seguir: la línea pasa del tope recomendado (10 / 8 jugadas). Al llegar al tope se pregunta si
   // terminar o seguir; lo que cuenta es hasta el tope (resPrevio), lo de después es práctica.
   function pintarEntreno(op) {
-    const { ej, color, inicio = 0, fin = Infinity, ver = 0, aprender = false, etiqueta = '', pregunta, extras = [], nota = '', pie = '', css = 'var(--acento)', alFinal = () => {}, seguir = 0, resPrevio = null, anunciarRival = false, pistas: pistasEscritas = null, explicarAuto = false, auto = null, unidad = 'línea' } = op;
-    // auto(k): las jugadas de antes de la pregunta pasan solas (ms antes de la jugada k), con la
-    // primera frase de su porqué; se puede parar o saltar hasta tu turno
-    let autoT = null, pausado = false;
+    const { ej, color, inicio = 0, fin = Infinity, ver = 0, aprender = false, etiqueta = '', pregunta, extras = [], nota = '', pie = '', css = 'var(--acento)', alFinal = () => {}, seguir = 0, resPrevio = null, anunciarRival = false, pistas: pistasEscritas = null, explicarAuto = false, unidad = 'línea' } = op;
+    // Antes de la pregunta (ver > inicio) las jugadas las pasas tú: ◀ ▶, tocando el tablero (mitad
+    // izquierda atrás, derecha adelante) o con las flechas. El porqué de cada una va en una caja de
+    // alto fijo encima del tablero, para que el tablero no se mueva.
     let anunciado = !anunciarRival;
     let ciegas = false, ocultadas = false;
     const falladas = new Set(), limpias = new Set();   // índices de tus jugadas: falladas y acertadas a la primera
@@ -4414,7 +4414,7 @@ async function vRepaso(v, _id, q) {
       <article class="rep-tarjeta" style="--c:${css}">
         ${etiqueta}
         <p class="rep-pregunta">${resPrevio ? `<b>Más allá de la jugada ${Math.ceil(inicio / 2)}</b> · Sigue tu línea hasta el final. Es práctica: lo que cuenta ya está anotado.` : pregunta}</p>
-        ${auto && ver > inicio ? '<p class="rep-viendo" id="rep-viendo" aria-live="polite"></p>' : ''}
+        ${ver > inicio ? '<div class="rep-viendo" id="rep-viendo" aria-live="polite"></div>' : ''}
         <div class="rep-tablero"></div>
         ${aprender ? leyendaFlechas() : ''}
         <p class="rep-prog" id="rep-prog"></p>
@@ -4424,10 +4424,9 @@ async function vRepaso(v, _id, q) {
         <div id="rep-fin" hidden></div>
         <div class="rep-accion" id="rep-accion">
         <div class="fila-btn rep-ver" id="rep-ver"${ver > inicio ? '' : ' hidden'}>
-          ${auto ? `<button class="btn" id="rep-pausa">⏸ Pausa</button>
-          <button class="btn primario" id="rep-ver-fin">⏭ Ir a tu turno</button>`
-          : `<button class="btn primario" id="rep-ver-sig">Siguiente jugada ▸</button>
-          <button class="btn" id="rep-ver-fin">Ir a la pregunta ⏭</button>`}
+          <button class="btn" id="rep-ver-ant" aria-label="Jugada anterior">◀</button>
+          <button class="btn primario" id="rep-ver-sig">Siguiente ▶</button>
+          <button class="btn" id="rep-ver-fin">⏭ Pregunta</button>
         </div>
         <div class="fila-btn" id="rep-ayuda"${aprender || ver > inicio ? ' hidden' : ''}>
           <button class="btn" id="rep-pista">${ico('guia', 'peq')} Pista</button>
@@ -4447,8 +4446,13 @@ async function vRepaso(v, _id, q) {
       btn.textContent = si ? '✓ Para revisar' : 'Revisar este ejercicio';
       aviso(si ? 'Apuntado en «Ejercicios para revisar» (Entrenar)' : 'Quitado de la lista para revisar');
     });
-    // mientras ves cómo se llega a la pregunta, tocar el tablero también pasa a la siguiente jugada
-    v.querySelector('.rep-tablero').addEventListener('click', () => { if (entreno.viendo()) entreno.verSiguiente(); });
+    // mientras ves cómo se llega a la pregunta, tocar el tablero también pasa: mitad derecha,
+    // adelante; mitad izquierda, atrás. En tu turno el tablero vuelve a ser para mover.
+    v.querySelector('.rep-tablero').addEventListener('click', e => {
+      if (!entreno.viendo()) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      if (e.clientX - r.left < r.width / 2) entreno.verAnterior(); else entreno.verSiguiente();
+    });
     const ponerCiegas = si => {
       ciegas = si;
       v.querySelector('.rep-tablero').classList.toggle('a-ciegas', si);
@@ -4461,22 +4465,30 @@ async function vRepaso(v, _id, q) {
       v.querySelector('#rep-prog').textContent = total <= 1 ? '' : hechas >= total ? `${total} de ${total} jugadas tuyas` : `${aprender ? 'Aprendiendo · ' : ''}Tu jugada ${hechas + 1} de ${total}`;
     };
     const entreno = crearEntrenoLinea(v.querySelector('.rep-tablero'), ej, {
-      color, inicio, fin, ver, aprender, pedirPromocion, verIdeas: !!sesion[i]._rep, pausaInicio: anunciarRival ? 1400 : 550, pistas: pistasEscritas, explicarAuto,
-      alVer: (jugada, comentario, ultima) => {   // cómo se llega a la pregunta, jugada a jugada, a tu ritmo
+      color, inicio, fin, ver, aprender, pedirPromocion, verIdeas: !!sesion[i]._rep, pausaInicio: anunciarRival ? 1400 : 550, pistas: pistasEscritas, explicarAuto, cajaVer: v.querySelector('#rep-viendo'),
+      alVer: (jugada, comentario, ultima, { alInicio = false } = {}) => {   // cómo se llega a la pregunta, a tu ritmo
+        if (alInicio) return inicioVer();
         const viendo = v.querySelector('#rep-viendo');
-        if (viendo && !ultima) {
-          viendo.innerHTML = `<b>${esc(jugada)}</b> ${F.conFuentes(primeraFrase(comentario))}`;
-          v.querySelector('#rep-prog').textContent = `Viendo cómo se llega · jugada ${Math.ceil(entreno.ply() / 2)} de ${Math.ceil(ver / 2)}`;
-          return avisar('');
+        if (!ultima) {
+          viendo.classList.remove('pregunta');
+          viendo.innerHTML = `<b>${esc(jugada)}</b> ${comentario ? F.conFuentes(comentario) : ''}`;
+          viendo.scrollTop = 0;
+          v.querySelector('#rep-ver').hidden = false;
+          v.querySelector('#rep-ayuda').hidden = true;
+          return botonesVer();
         }
-        viendo?.remove();   // ya en tu turno: el porqué de la última jugada, debajo, mientras piensas
-        v.querySelector('#rep-pistas').innerHTML = comentario ? `<p class="pista-rep rival"><b>${esc(jugada)}</b> ${F.conFuentes(comentario)}</p>` : '';
-        if (ultima) {
-          clearTimeout(autoT);
-          v.querySelector('#rep-ver').hidden = true;
-          v.querySelector('#rep-ayuda').hidden = aprender;
-          avisar('Ahora tú: ¿cuál es la mejor jugada?');
-        } else avisar(`Mira cómo se llega: ${jugada}`);
+        // Tu turno: la caja cambia de color y lo dice claro; ▶ y los toques ya no pasan nada.
+        // Si aún no has intentado nada, «◀ Volver a mirar» deja repasar lo de antes.
+        viendo.classList.add('pregunta');
+        viendo.innerHTML = `<p class="rv-turno"><span>🎯 Tu turno: ¿qué juegas?</span><button type="button" class="rv-volver" id="rv-volver">◀ Volver a mirar</button></p>
+          ${comentario ? `<p class="rv-com"><b>${esc(jugada)}</b> ${F.conFuentes(comentario)}</p>` : ''}`;
+        viendo.scrollTop = 0;
+        v.querySelector('#rep-pistas').innerHTML = '';
+        v.querySelector('#rep-ver').hidden = true;
+        v.querySelector('#rep-ayuda').hidden = aprender;
+        avisar(aprender ? '' : 'Ahora tú: ¿cuál es la mejor jugada?');
+        if (ajustes().vibrar !== false) try { navigator.vibrate?.(25); } catch {}
+        prog();
       },
       alTurno: ({ comentario }) => {   // aprendiendo (flecha) o repitiendo: tu comentario aquí, sin pedir pista
         if (comentario) v.querySelector('#rep-pistas').insertAdjacentHTML('beforeend', `<p class="pista-rep"><b>Idea:</b> ${F.conFuentes(comentario)}</p>`);
@@ -4493,6 +4505,7 @@ async function vRepaso(v, _id, q) {
         if (comentario) caja.insertAdjacentHTML('beforeend', `<p class="pista-rep rival"><b>${esc(jugada)}</b> ${F.conFuentes(comentario)}</p>`);
       },
       alJugada: ({ ok, otraVez, perdida, jugada, comentario, ply: p, alternativa, sigue }) => {
+        v.querySelector('#rv-volver')?.remove();
         if (!otraVez) nivelPista = 0;
         if (!aprender) {
           if (otraVez) falladas.add(p);
@@ -4511,6 +4524,8 @@ async function vRepaso(v, _id, q) {
       },
       alTerminar: ({ errores, perdidas }) => {
         if (hecho) return; hecho = true;
+        const vv = v.querySelector('#rep-viendo');
+        if (vv) { vv.classList.remove('pregunta'); vv.innerHTML = '<span class="nota">Terminado: el resultado, debajo del tablero.</span>'; }
         if (ciegas) ponerCiegas(false);   // al terminar se ven las piezas
         const res = resPrevio || (aprender ? 'bien' : perdidas ? 'mal' : errores || pistas ? 'regular' : 'bien');
         if (!resPrevio) alFinal({ falladas, limpias, res });
@@ -4560,7 +4575,7 @@ async function vRepaso(v, _id, q) {
         }
       },
     });
-    cerrarTablero = () => { clearTimeout(autoT); entreno.cerrar(); };
+    cerrarTablero = () => entreno.cerrar();
     prog();
     if (!anunciado) avisar(`Mira la posición: ${color === 'white' ? 'juegan las negras' : 'juegan las blancas'}…`);
     // Pista por escalones: 1) tu comentario y la pieza que hay que mover; 2) tus flechas de esta
@@ -4585,26 +4600,30 @@ async function vRepaso(v, _id, q) {
       caja.insertAdjacentHTML('beforeend', '<p class="pista-rep">No hay más pistas. Escribe un comentario en esta jugada al editar y la tendrás la próxima vez.</p>');
     });
     v.querySelector('#rep-nose').addEventListener('click', () => entreno.noLoSe());
-    v.querySelector('#rep-ver-sig')?.addEventListener('click', () => entreno.verSiguiente());
-    v.querySelector('#rep-ver-fin').addEventListener('click', () => { clearTimeout(autoT); entreno.verHastaPregunta(); });
-    // Pasar solas: la siguiente jugada a su ritmo; tocar el tablero (o →) también pasa y sigue
-    const programar = () => {
-      clearTimeout(autoT);
-      if (!auto || pausado || !entreno.viendo()) return;
-      autoT = setTimeout(() => { if (!v.isConnected || !entreno.viendo()) return; entreno.verSiguiente(); programar(); }, auto(entreno.ply()));
-    };
-    v.querySelector('#rep-pausa')?.addEventListener('click', e => {
-      pausado = !pausado;
-      e.currentTarget.textContent = pausado ? '▶ Seguir' : '⏸ Pausa';
-      if (pausado) clearTimeout(autoT); else { entreno.verSiguiente(); programar(); }
-    });
-    if (entreno.viendo()) {   // antes de la primera jugada: la introducción del ejemplo y cómo pasar
-      if (ej.comentario0 && !auto) v.querySelector('#rep-pistas').innerHTML = `<p class="pista-rep rival">${F.conFuentes(ej.comentario0.trim())}</p>`;
-      if (auto) v.querySelector('#rep-viendo').innerHTML = '<span class="nota">Mira cómo se llega: las jugadas pasan solas, con su porqué. «⏭ Ir a tu turno» salta hasta tu tramo.</span>';
-      avisar(auto ? ''
-        : 'Pasa las jugadas a tu ritmo: «Siguiente jugada» (o la flecha →, espacio). «Ir a la pregunta» salta hasta tu turno.');
-      if (auto) { v.querySelector('.rep-tablero').addEventListener('click', () => programar()); autoT = setTimeout(programar, 900); }
+    v.querySelector('#rep-ver-sig').addEventListener('click', () => entreno.verSiguiente());
+    v.querySelector('#rep-ver-ant').addEventListener('click', () => entreno.verAnterior());
+    v.querySelector('#rep-ver-fin').addEventListener('click', () => entreno.verHastaPregunta());
+    v.querySelector('#rep-viendo')?.addEventListener('click', e => { if (e.target.closest('#rv-volver')) entreno.verAnterior(); });
+    // ◀ apagado al principio; debajo del tablero, por dónde vas
+    function botonesVer() {
+      v.querySelector('#rep-ver-ant').disabled = !entreno.puedeAtras();
+      v.querySelector('#rep-prog').textContent = `Mirando cómo se llega · jugada ${Math.max(1, Math.ceil(entreno.ply() / 2))} de ${Math.ceil(ver / 2)}`;
+      avisar('');
     }
+    // Antes de la primera jugada: la introducción (si la hay) y cómo pasar
+    function inicioVer() {
+      const viendo = v.querySelector('#rep-viendo');
+      viendo.classList.remove('pregunta');
+      viendo.innerHTML = ej.comentario0?.trim() ? F.conFuentes(ej.comentario0.trim())
+        : '<span class="nota">Pasa las jugadas a tu ritmo: <b>▶</b> o toca la mitad derecha del tablero; <b>◀</b> o la mitad izquierda, atrás. <b>⏭</b> te lleva a la pregunta.</span>';
+      viendo.scrollTop = 0;
+      v.querySelector('#rep-pistas').innerHTML = '';
+      v.querySelector('#rep-ver').hidden = false;
+      v.querySelector('#rep-ayuda').hidden = true;
+      botonesVer();
+      v.querySelector('#rep-prog').textContent = 'Mirando cómo se llega';
+    }
+    if (entreno.viendo()) inicioVer();
     v.querySelector('#rep-ciegas').addEventListener('click', () => {
       if (ciegas) pistas++;   // volver a mirar cuenta como pista
       else ocultadas = true;
@@ -4753,12 +4772,9 @@ async function vRepaso(v, _id, q) {
     // Aprender con la flecha: la primera vez (salvo lo que ya aprendiste con la línea entera) y
     // otra vez si la última salió mal o con pista
     const nueva = !practica && !t._rep && ((!t.ultimo_resultado && !t.datos?.aprendida && !t.datos?.conocida) || t.ultimo_resultado === 'mal' || t.ultimo_resultado === 'regular');
-    // El inicio pasa solo: lo de tramos anteriores, deprisa; el tramo de justo antes, despacio
-    const trs = tramosDe(a, l, ej), previo = trs[tramo.n - 2];
     const celada = l.tipo === 'trampa';
     pintarEntreno({
       ej, color, ver: tramo.desde, fin: tramo.hasta, aprender: nueva, unidad: 'tramo',
-      auto: k => (previo && k >= previo.desde ? 1500 : 750),
       alFinal: ({ falladas, limpias }) => {
         if (practica || t._rep) return;   // la práctica no toca tus jugadas difíciles ni el calendario
         anotarDificiles(t, falladas, limpias);
@@ -5486,7 +5502,6 @@ function tramosDe(a, l, ej) {
 }
 const numJ = k => Math.floor(k / 2) + 1;   // índice de jugada → número de jugada
 // La primera frase de un comentario (al ver pasar las jugadas: lo justo para seguir el porqué)
-const primeraFrase = s => { const t = String(s || '').trim(); const m = t.match(/^(?:\[[^\]]*\]\s*)*.*?[.!?…](?=\s|$)/); return (m ? m[0] : t).trim(); };
 const textoTramo = tr => (tr.mias === 1 ? `jugada ${numJ(tr.desde)}` : `jugadas ${numJ(tr.desde)}–${numJ(tr.hasta - 1)}`);
 // Las tarjetas de tramo, por su clave (las jugadas desde el principio)
 const tarjetasPorClave = () => new Map(tarjetas().filter(t => t.tipo === 'linea' && t.datos?.clave).map(t => [t.datos.clave, t]));
