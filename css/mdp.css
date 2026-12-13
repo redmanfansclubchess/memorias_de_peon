@@ -2037,7 +2037,7 @@ a.volver .ico { width: 18px; height: 18px; stroke-width: 2.4; }
 .lib-resumen { font-size: 13px; color: var(--suave); margin: 0 0 8px; }
 .libro-ficha .lib-est { font-size: 12.5px; }
 /* Ver pasar el inicio de un tramo: el porqué de cada jugada, encima del tablero */
-.rep-viendo { min-height: 3.9em; margin: 0 0 8px; padding: 7px 10px; border-radius: 10px; background: color-mix(in srgb, var(--s-re) 9%, var(--papel)); border-left: 4px solid var(--s-re); font-size: 14px; line-height: 1.4; }
+.rep-viendo { height: 4.6em; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; box-sizing: border-box; margin: 0 0 8px; padding: 7px 10px; border-radius: 10px; background: color-mix(in srgb, var(--s-re) 9%, var(--papel)); border-left: 4px solid var(--s-re); font-size: 14px; line-height: 1.4; }
 .rep-viendo .nota { margin: 0; }
 
 /* ---------- 6.11.0 · Tramos en el Cuaderno · marca de tramo en el editor ---------- */
@@ -2051,3 +2051,13 @@ a.volver .ico { width: 18px; height: 18px; stroke-width: 2.4; }
 .tramo-idea { font-size: 14px; margin: 8px 0; }
 .tramo-solo .fila-btn { flex-wrap: wrap; gap: 6px; }
 .tramo-otras { margin-top: 12px; }
+
+/* ---------- 6.12.0 · Las jugadas de antes las pasas tú ---------- */
+.rep-viendo p { margin: 0 0 4px; }
+.rep-viendo.pregunta { border-left-color: var(--acento); background: color-mix(in srgb, var(--acento) 13%, var(--papel)); }
+.rep-viendo .rv-turno { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; font-weight: 700; color: var(--texto); }
+.rv-volver { font: inherit; font-size: 13px; font-weight: 600; padding: 3px 11px; border-radius: 999px; border: 1px solid var(--linea); background: var(--papel); color: var(--texto); cursor: pointer; }
+.rep-ver #rep-ver-ant { flex: 0 0 64px; }
+.rep-ver #rep-ver-ant:disabled { opacity: .4; }
+.rep-tarjeta.con-columna .rep-viendo { height: auto !important; max-height: 16em; }
+#rep-ayuda .btn { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
