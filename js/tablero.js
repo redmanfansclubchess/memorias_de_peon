@@ -197,7 +197,7 @@ export const ANCHO_LATERAL = 620;    // ancho mínimo de la caja para poner la c
 const COLUMNA = 300;                 // lo que se reserva para la columna (con el hueco)
 export const conColumna = caja => matchMedia(PANTALLA_ANCHA).matches && caja.clientWidth >= ANCHO_LATERAL;
 function encajarAlto(el, ajuste) {
-  let pend = 0;
+  let pend = 0, bajar = null, primera = true;
   const hacer = () => {
     cancelAnimationFrame(pend);
     pend = requestAnimationFrame(() => {
@@ -207,7 +207,30 @@ function encajarAlto(el, ajuste) {
       const arriba = Math.min(el.getBoundingClientRect().top + window.scrollY, 240);
       const lateral = !!ajuste.caja && conColumna(ajuste.caja);
       const ancho = lateral ? ajuste.caja.clientWidth - COLUMNA : el.parentElement.clientWidth;
-      const lado = Math.floor(Math.max(260, Math.min(ancho, alto - arriba - (lateral ? 0 : ajuste.abajo()) - barra - 12)));
+      const fx = ajuste.flex?.();
+      let lado;
+      if (fx && !lateral) {
+        // Caja de texto justo encima (el porqué de cada jugada): alto fijo mientras miras, para que
+        // el tablero no suba ni baje. Manda el tablero entero en pantalla; la caja se queda con lo
+        // que sobre (entre 2 y 5 líneas) y, si el texto es largo, se desliza dentro.
+        // Si lo de arriba (títulos) no deja sitio para el tablero a lo ancho, la página baja sola
+        // hasta dejar la caja justo bajo la cabecera (solo al entrar: luego no se mueve).
+        const y = r => r.getBoundingClientRect().top + window.scrollY;
+        const hueco = y(el) - (y(fx) + fx.offsetHeight);
+        const cab = document.body.classList.contains('enfoque') ? 0 : (document.querySelector('.cab')?.offsetHeight || 0);
+        const MIN = 54, MAX = 120;
+        const libre = desde => alto - desde - hueco - ajuste.abajo() - barra - 12;
+        if (bajar == null) bajar = libre(y(fx)) - MIN >= ancho - 4 ? 0 : Math.max(0, y(fx) - cab - 8);
+        const espacio = libre(y(fx) - bajar);
+        const caja = Math.max(MIN, Math.min(MAX, espacio - ancho));
+        lado = Math.floor(Math.max(240, Math.min(ancho, espacio - caja)));
+        fx.style.height = caja + 'px';
+        if (primera && bajar > 0) requestAnimationFrame(() => window.scrollTo({ top: bajar }));
+        primera = false;
+      } else {
+        if (fx) fx.style.height = '';
+        lado = Math.floor(Math.max(260, Math.min(ancho, alto - arriba - (lateral ? 0 : ajuste.abajo()) - barra - 12)));
+      }
       el.style.width = lado + 'px';
       ajuste.alAjustar?.(lado, lateral);
     });
@@ -1060,7 +1083,7 @@ export function leyendaFlechas() {
     <p><b>Círculos</b> ${COLORES_CIRCULO.map(([k, n]) => `<span><u class="${k}"></u>${n}</span>`).join('')}</p></details>`;
 }
 
-export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pausaInicio = 550, pedirPromocion, pistas = null, explicarAuto = false, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {} } = {}) {
+export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pausaInicio = 550, pedirPromocion, pistas = null, explicarAuto = false, cajaVer = null, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {} } = {}) {
   contenedor.innerHTML = `<div class="tablero"></div>`;
   const turnoEn = ply => colorDe(fenDe(ej, ply));
   let ultima = Math.min(fin, ej.jugadas.length);   // hasta dónde se entrena
@@ -1070,7 +1093,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     movable: { free: false, color: undefined, dests: new Map(), showDests: !efectos.casillas, events: { after: mover } },
     draggable: { enabled: true }, selectable: { enabled: true }, drawable: { enabled: true, eraseOnClick: true },
     events: { select: tocar, move: () => marcar(null) },
-  }, { caja: contenedor.closest('.rep-tarjeta') || null, abajo: () => (document.querySelector('.rep-accion')?.offsetHeight || 0) + 10,
+  }, { caja: contenedor.closest('.rep-tarjeta') || null, abajo: () => (document.querySelector('.rep-accion')?.offsetHeight || 0) + 10, flex: () => cajaVer,
     alAjustar: (lado, lateral) => contenedor.closest('.rep-tarjeta')?.classList.toggle('con-columna', lateral) });
   // «Mostrar casillas posibles» (Ajustes): la app dibuja la casilla elegida y sus destinos
   // (punto en las vacías, anillo en las capturas), como Lichess, sin depender del tablero.
@@ -1248,9 +1271,21 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     alVer(etiquetaJugada(ej, ply), (jv.comentario || '').trim(), true);
     avanzar();
   }
+  // Atrás: mientras miras, y también desde la pregunta si aún no has intentado nada
+  // (vuelves a mirar y luego avanzas otra vez hasta ella)
+  const puedeAtras = () => !terminado && ply > inicio && (ply < ver || (ply === ver && intentos === 0 && !errores));
+  function verAnterior() {
+    if (!puedeAtras()) return;
+    clearTimeout(espera); ideas = [];
+    ply--;
+    ponerPosicion(formasEn(ply));
+    alVer(ply > 0 ? etiquetaJugada(ej, ply) : '', ply > inicio ? (ej.jugadas[ply - 1].comentario || '').trim() : '', false, { atras: true, alInicio: ply === inicio });
+  }
   const tecla = e => {
     if (!contenedor.isConnected) return document.removeEventListener('keydown', tecla);
-    if (ply >= ver || terminado || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (terminado || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (e.key === 'ArrowLeft') { if (puedeAtras()) { e.preventDefault(); verAnterior(); } return; }
+    if (ply >= ver) return;
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); verSiguiente(); }
     else if (e.key === 'End') { e.preventDefault(); verHastaPregunta(); }
   };
@@ -1258,7 +1293,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   avanzar();
   return {
     cerrar: () => { clearTimeout(espera); document.removeEventListener('keydown', tecla); cerrar(); },
-    verSiguiente, verHastaPregunta,
+    verSiguiente, verHastaPregunta, verAnterior, puedeAtras,
     viendo: () => ply < ver && !terminado,
     pista, pistaTablero,
     ply: () => ply,
