@@ -2016,3 +2016,26 @@ a.volver .ico { width: 18px; height: 18px; stroke-width: 2.4; }
 .hoja-ap .apu-partida-imp { font-size: 10pt; }
 .p-apuntes + .p-apuntes { break-before: page; page-break-before: always; margin-top: 24px; }
 .hoja-ap .apu-caja, .hoja-ap .apu-nota, .hoja-ap .apu-tabla th, .hoja-ap .apu-paso { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* ---------- 6.10.0 · Líneas por tramos ---------- */
+.tramos-linea { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; margin: 10px 0 4px; }
+.tramo-l { display: flex; flex-direction: column; gap: 1px; padding: 7px 8px; border-radius: 10px; border: 1px solid var(--linea); background: var(--papel); color: var(--texto); text-decoration: none; font-size: 12.5px; line-height: 1.3; }
+.tramo-l b { font-size: 13.5px; }
+.tramo-l small { color: var(--suave); font-size: 11.5px; }
+.tramo-l.nu { border-style: dashed; }
+.tramo-l.ok { border-color: var(--bien); background: color-mix(in srgb, var(--bien) 13%, var(--papel)); }
+.tramo-l.bi { border-color: color-mix(in srgb, var(--bien) 55%, var(--linea)); }
+.tramo-l.re { border-color: var(--regular); background: color-mix(in srgb, var(--regular) 12%, var(--papel)); }
+.tramo-l.ko { border-color: var(--mal); background: color-mix(in srgb, var(--mal) 10%, var(--papel)); }
+.tramo-l[aria-disabled] { opacity: .6; pointer-events: none; }
+.tramos-nota { margin-top: 2px; }
+#rep-pausa { min-width: 7.5em; }
+/* Libros: ¿tienes el texto completo? */
+.lib-est { display: inline-block; font: 600 11.5px var(--sans); border-radius: 20px; padding: 2px 8px; white-space: nowrap; flex: none; }
+.lib-est.si { color: var(--bien); background: color-mix(in srgb, var(--bien) 13%, var(--papel)); }
+.lib-est.no { color: var(--mal); background: color-mix(in srgb, var(--mal) 11%, var(--papel)); }
+.lib-resumen { font-size: 13px; color: var(--suave); margin: 0 0 8px; }
+.libro-ficha .lib-est { font-size: 12.5px; }
+/* Ver pasar el inicio de un tramo: el porqué de cada jugada, encima del tablero */
+.rep-viendo { min-height: 3.9em; margin: 0 0 8px; padding: 7px 10px; border-radius: 10px; background: color-mix(in srgb, var(--s-re) 9%, var(--papel)); border-left: 4px solid var(--s-re); font-size: 14px; line-height: 1.4; }
+.rep-viendo .nota { margin: 0; }

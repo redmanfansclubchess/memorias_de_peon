@@ -12,7 +12,7 @@ import * as AP from './apuntes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, dePgn, aPgn, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, leyendaFlechas, escapar as esc } from './tablero.js';
 
-export const VERSION = '6.9.0 (Apuntes de clase: la guía de estudio de cada clase, con sus ejercicios y partidas en el tablero, índice en pantallas anchas y notas de revisión; pestañas Resumen, Apuntes y Ejercicios en cada clase; Biblioteca › Apuntes de clase; imprimir los apuntes de una clase o todos, con la solución debajo de cada ejercicio; los apuntes salen en el buscador. Antes, 6.8.0: Cuaderno en la barra de abajo (Conceptos, en el menú de Inicio); cambiar la ficha principal de un ejercicio, o «Hacer principal» una de «También en». Antes, 6.7.0: En Ejercicios, todos tus puzzles: también los de tus partidas (P) y de partidas modelo (M), con su tarjeta, su editor y «Ver la partida»; un ejercicio puede estar «También en» otras fichas sin repetirse; «Celada» en vez de «trampa»; convertir una celada en ejercicio. Antes, 6.6.0: Ejercicios como los puzzles de Lichess: al empezar solo la pregunta; pista escrita y círculo en la pieza, y luego tus flechas o la de la jugada con su color; al mover, tu explicación (o la de la app, con palabras de ajedrez) y el porqué del rival; el editor dice en qué momento estás, qué escribes y qué dibujas; «Sugerir»; colores con significado (también los círculos). Antes, 6.5.1: Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
+export const VERSION = '6.10.0 (Líneas por tramos: el repaso de tus aperturas, como un puzzle de 3 jugadas tuyas; la app hace pasar solas las de antes con su porqué y puedes parar o saltar a tu turno; los tramos que comparten varias líneas son una sola tarjeta y uno nuevo espera al anterior; tu historial de las líneas pasa a sus tramos; en cada línea, sus tramos y practicar la línea entera (práctica); Libros: en verde los que tienes completos en tu Supabase y en rojo los que faltan. Antes, 6.9.0: Apuntes de clase: la guía de estudio de cada clase, con sus ejercicios y partidas en el tablero, índice en pantallas anchas y notas de revisión; pestañas Resumen, Apuntes y Ejercicios en cada clase; Biblioteca › Apuntes de clase; imprimir los apuntes de una clase o todos, con la solución debajo de cada ejercicio; los apuntes salen en el buscador. Antes, 6.8.0: Cuaderno en la barra de abajo (Conceptos, en el menú de Inicio); cambiar la ficha principal de un ejercicio, o «Hacer principal» una de «También en». Antes, 6.7.0: En Ejercicios, todos tus puzzles: también los de tus partidas (P) y de partidas modelo (M), con su tarjeta, su editor y «Ver la partida»; un ejercicio puede estar «También en» otras fichas sin repetirse; «Celada» en vez de «trampa»; convertir una celada en ejercicio. Antes, 6.6.0: Ejercicios como los puzzles de Lichess: al empezar solo la pregunta; pista escrita y círculo en la pieza, y luego tus flechas o la de la jugada con su color; al mover, tu explicación (o la de la app, con palabras de ajedrez) y el porqué del rival; el editor dice en qué momento estás, qué escribes y qué dibujas; «Sugerir»; colores con significado (también los círculos). Antes, 6.5.1: Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -2476,7 +2476,7 @@ function vGuia(v) {
         <li><b>Jugar</b>: mueve; la notación se escribe sola. Escribe un comentario en cada jugada.</li>
         <li><b>Dibujar</b>: elige color, toca salida y llegada para una flecha; dos veces la misma casilla para marcarla.</li></ul></section>
       <section class="tarjeta"><h2>Repaso diario</h2>
-        <p>Como en Anki: cada día, en Inicio, <b>Repasar 10</b> (2 nuevas, 4 de las que fallaste y 4 de consolidación) o <b>Repasar 5</b> (1 nueva, 2 y 2), con nota sobre 10. <b>Explorar 3 nuevas</b> te presenta 3 tarjetas que nunca has visto; desde entonces entran en tus repasos. Una tarjeta deja de ser nueva en cuanto se te presenta. En el tablero, la pista te da primero el concepto y después la idea, nunca la jugada; si la usas, cuenta como Regular. Cada tanda de 10 incluye una ficha (la tarjeta de leerla y decir si te la sabes) y las de 5, una cada dos tandas. Lo que aciertas vuelve cada vez más tarde; lo que fallas, en la tanda siguiente. Con 3 aciertos seguidos y un intervalo de 3 semanas, el ejercicio está asimilado; un fallo suelto no se lo quita: vuelve a los 3 días y, si lo aciertas, recupera la mitad de su espacio (si lo vuelves a fallar, pasa a «en camino»). Una ficha está <b>asimilada</b> cuando tienes asimilado el 75 % de los ejercicios que has hecho y has hecho al menos 2 de cada 3; está en <b>Fallo</b> si fallas la mitad o más. Lo que no has hecho nunca cuenta como fallo. <b>1 línea</b> te propone una línea de tus aperturas (primero las falladas, luego las que tocan, luego una nueva); al terminar puedes pedir otra, repetirla como práctica o salir. Con <b>⇄ Bando del rival</b> entrenas la misma línea desde el otro lado, como práctica que no cuenta. En cada línea de tus aperturas tienes también <b>Entrenar esta línea</b>. Debajo de cada tablero, <b>Analizar en Lichess</b> abre esa posición (o la línea o partida entera) en el análisis de Lichess con Stockfish. En <a href="#/progreso">Mi progreso</a> ves qué tienes asimilado, qué repasar y en qué fallas.</p>
+        <p>Como en Anki: cada día, en Inicio, <b>Repasar 10</b> (2 nuevas, 4 de las que fallaste y 4 de consolidación) o <b>Repasar 5</b> (1 nueva, 2 y 2), con nota sobre 10. <b>Explorar 3 nuevas</b> te presenta 3 tarjetas que nunca has visto; desde entonces entran en tus repasos. Una tarjeta deja de ser nueva en cuanto se te presenta. En el tablero, la pista te da primero el concepto y después la idea, nunca la jugada; si la usas, cuenta como Regular. Cada tanda de 10 incluye una ficha (la tarjeta de leerla y decir si te la sabes) y las de 5, una cada dos tandas. Lo que aciertas vuelve cada vez más tarde; lo que fallas, en la tanda siguiente. Con 3 aciertos seguidos y un intervalo de 3 semanas, el ejercicio está asimilado; un fallo suelto no se lo quita: vuelve a los 3 días y, si lo aciertas, recupera la mitad de su espacio (si lo vuelves a fallar, pasa a «en camino»). Una ficha está <b>asimilada</b> cuando tienes asimilado el 75 % de los ejercicios que has hecho y has hecho al menos 2 de cada 3; está en <b>Fallo</b> si fallas la mitad o más. Lo que no has hecho nunca cuenta como fallo. Tus líneas de apertura se repasan <b>por tramos</b> de 3 jugadas tuyas, como un puzzle: la app hace pasar solas las jugadas de antes, con su porqué, y te pregunta en tu tramo (puedes parar o saltar a tu turno). Los tramos que comparten varias líneas son una sola tarjeta, y uno nuevo no sale hasta que has empezado el anterior. <b>1 tramo</b> te propone el que más urge (primero los fallados, luego los que tocan, luego uno nuevo). En la pantalla de cada línea ves sus tramos y puedes practicar uno, o <b>la línea entera</b> (práctica, no cuenta), también con <b>⇄ el bando del rival</b>. Debajo de cada tablero, <b>Analizar en Lichess</b> abre esa posición (o la línea o partida entera) en el análisis de Lichess con Stockfish. En <a href="#/progreso">Mi progreso</a> ves qué tienes asimilado, qué repasar y en qué fallas.</p>
         <p>Para crear ejercicios de tablero, marca «Usar como ejercicio de repaso» en un ejemplo: la primera jugada será la solución.</p></section>
       <section class="tarjeta"><h2>Repertorio</h2>
         <p>Tus aperturas, elegidas por ti: hasta 5 por color (3 principales y 2 secundarias). La app no te propone ninguna; te guía para que cada una quede completa, paso a paso: <b>las jugadas que la definen</b>, objetivos, <b>línea principal</b>, <b>respuestas del rival</b>, estructura, planes, rupturas, <b>celadas</b>, tácticas, partidas modelo, conceptos de tu cuaderno y, al final, revisarla con tu maestro.</p>
@@ -2551,6 +2551,10 @@ async function subirTextoLibro(l, file) {
   await D.guardar('libros', l);
 }
 
+// ¿Tienes el libro entero (su texto) en tu Supabase? Verde, sí; rojo, falta conseguirlo
+const estadoTextoLibro = (l, largo = false) => l.texto_kb
+  ? `<span class="lib-est si" title="Texto completo guardado en tu Supabase">● ${largo ? `Libro completo en tu Supabase · ${tamTexto(l.texto_kb)}` : 'Completo'}</span>`
+  : `<span class="lib-est no" title="Aún no tienes su texto">○ ${largo ? 'Falta el libro: aún no tienes su texto' : 'Falta'}</span>`;
 function vLibros(v) {
   const ls = F.libros();
   const conTexto = ls.filter(l => l.texto_kb);
@@ -2560,10 +2564,11 @@ function vLibros(v) {
       <a class="btn peq primario" href="#/editar-libro/nuevo">${ico('mas', 'peq')} Nuevo</a></div>
     <p class="intro">Tu bibliografía, común a todo el cuaderno. Cada libro tiene un <b>código</b> para citarlo en los comentarios, y puede guardar su <b>texto</b> para trabajarlo con una IA.</p>
     ${falta ? `<p class="aviso-sql">${ico('nube', 'peq')} Falta actualizar Supabase para los libros: ejecuta el SQL de la versión 12 y el de la 14 (índice). Mientras, las fichas se quedan en este dispositivo.</p>` : ''}
-    ${ls.length ? `<div class="lista">${ls.map(l => {
+    ${ls.length ? `<p class="lib-resumen"><span class="lib-est si">● ${conTexto.length}</span> con el libro completo en tu Supabase · <span class="lib-est no">○ ${ls.length - conTexto.length}</span> sin él${ls.length - conTexto.length ? ': búscalos para tenerlos enteros' : ''}</p>
+    <div class="lista">${ls.map(l => {
       const n = citasDeLibro(l.codigo).length;
       return `<a class="fila-c" href="#/libro/${l.id}"><span class="cod-libro">${esc(l.codigo)}</span>
-        <span class="fila-txt"><b>${esc(l.titulo)}</b><small>${esc([l.autor, l.anio].filter(Boolean).join(' · '))}${l.texto_kb ? ` · texto ${tamTexto(l.texto_kb)}` : ' · sin texto'}${n ? ` · ${n} ${n === 1 ? 'cita' : 'citas'}` : ''}</small></span>${ico('flecha', 'peq')}</a>`;
+        <span class="fila-txt"><b>${esc(l.titulo)}</b><small>${esc([l.autor, l.anio].filter(Boolean).join(' · '))}${n ? ` · ${n} ${n === 1 ? 'cita' : 'citas'}` : ''}</small></span>${estadoTextoLibro(l)}${ico('flecha', 'peq')}</a>`;
     }).join('')}</div>` : '<p class="nada">Aún no tienes libros. Crea el primero con «Nuevo», o restaura una copia que los traiga.</p>'}
     ${ls.length ? `<div class="fila-btn libros-acc">
       <label class="btn">${ico('subir', 'peq')} Subir textos (.txt)<input type="file" id="subir-textos" accept=".txt,.md,text/plain" multiple hidden></label>
@@ -2612,6 +2617,7 @@ function vLibro(v, id, q) {
     <article class="tarjeta libro-ficha">
       <h2>${esc(l.titulo)}</h2>
       ${l.autor ? `<p class="libro-autor">${esc(l.autor)}</p>` : ''}
+      <p>${estadoTextoLibro(l, true)}</p>
       <p class="libro-datos">${esc([l.editorial, l.anio].filter(Boolean).join(', '))}${l.isbn ? `${l.editorial || l.anio ? ' · ' : ''}ISBN ${esc(l.isbn)}` : ''}</p>
       ${det ? `<p class="cita-act">Citado en tu comentario: <b>${esc(det)}</b></p>` : ''}
       ${l.capitulos ? `<h3>Capítulos consultados</h3><div class="md">${md(l.capitulos)}</div>` : ''}
@@ -3283,7 +3289,7 @@ function estadoCuaderno(q) {
   const hace7 = Date.now() - 7 * 864e5;
   const esNuevo = x => !!x?.creado_en && Date.parse(x.creado_en) > hace7;
   const tPor = new Map(tarjetas().filter(t => !t.borrado_en).map(t => [t.tipo + ':' + t.ref_id, t]));
-  const veces = (tipo, id) => { const t = tPor.get(tipo + ':' + id); return t ? estudioDe(t.id).total : 0; };
+  const veces = (tipo, id) => { if (tipo === 'linea') { const x = lineaPorId(id); return x ? estudioLinea(x.a, x.l).total : 0; } const t = tPor.get(tipo + ':' + id); return t ? estudioDe(t.id).total : 0; };
   const pasa = x => f === 'todo' || (f === 'sin' ? !x.revisada_en : f === 'rev' ? !!x.revisada_en : esNuevo(x));
   const chips = (x, n, sinRevisar = true) => `<span class="cu-chips">${insigniaRevisada(x) || (sinRevisar ? '<span class="ins-sin">Sin revisar</span>' : '')}${esNuevo(x) ? '<span class="ins-nuevo">Nuevo</span>' : ''}${n ? `<span class="ins-prac">Practicada ${n} ${n === 1 ? 'vez' : 'veces'}</span>` : ''}</span>`;
   return { f, esNuevo, veces, pasa, chips };
@@ -3652,16 +3658,21 @@ async function crearTarjetasQueFalten() {
         }
         quiero.set(base.id, { tipo: base.tipo, ref_id: base.ref_id, refs: grupo.length > 1 ? grupo.map(x => ({ tipo: x.tipo, ref_id: x.ref_id })) : null });
       }
-      // Las líneas de tu repertorio (en la 5.8.1 este bloque se perdió por error y sus tarjetas
-      // quedaron marcadas como borradas; al volver aquí se recuperan con todo su progreso)
-      for (const a of aperturas()) {
-        for (const l of a.lineas || []) {
-          if (lineaEntrenable(a, leerRO(l.pgn), l)) quiero.set(await idDeterminista(`${usuario.id}:linea:${l.id}`), { tipo: 'linea', ref_id: l.id });
+      // Los tramos de tus líneas: una tarjeta por tramo, y una sola si varias líneas lo comparten
+      // (de ella salen los comentarios de su primera línea: la principal y las madres van antes).
+      // El id sale de las jugadas: es el mismo en todos tus dispositivos, y si un tramo desaparece
+      // al editar y vuelve, vuelve con su historial.
+      const porClave = new Map();
+      const orden = [...aperturas()].sort((x, y) => (x.padre_id ? 1 : 0) - (y.padre_id ? 1 : 0) || (x.orden ?? 0) - (y.orden ?? 0));
+      for (const a of orden) {
+        for (const l of [...(a.lineas || [])].sort((x, y) => (x.tipo === 'principal' ? 0 : 1) - (y.tipo === 'principal' ? 0 : 1))) {
+          for (const tr of tramosDe(a, l, leerRO(l.pgn))) if (!porClave.has(tr.clave)) porClave.set(tr.clave, { ref_id: l.id, ply: tr.desde });
         }
       }
-      for (const [id, { refs = null, ...x }] of quiero) {
+      for (const [clave, x] of porClave) quiero.set(await idDeterminista(`${usuario.id}:tramo:${clave}`), { tipo: 'linea', ...x, clave });
+      for (const [id, { refs = null, clave = null, ply = 0, ...x }] of quiero) {
         const t = D.obtenerAunBorrado('tarjetas', id);
-        if (!t) { await D.guardar('tarjetas', { id, ...x, ply: 0, facilidad: 2.5, intervalo_dias: 0, repeticiones: 0, proxima: hoy, aciertos: 0, fallos: 0, datos: refs ? { refs } : {} }); continue; }
+        if (!t) { await D.guardar('tarjetas', { id, ...x, ply, facilidad: 2.5, intervalo_dias: 0, repeticiones: 0, proxima: hoy, aciertos: 0, fallos: 0, datos: refs ? { refs } : clave ? { clave } : {} }); continue; }
         let cambia = false;
         if (t.borrado_en) { t.borrado_en = null; cambia = true; }
         if (JSON.stringify(t.datos?.refs || null) !== JSON.stringify(refs)) {   // procedencias del ejercicio
@@ -3669,10 +3680,68 @@ async function crearTarjetasQueFalten() {
           if (refs) t.datos.refs = refs; else delete t.datos.refs;
           cambia = true;
         }
+        if (clave && (t.ref_id !== x.ref_id || t.ply !== ply || t.datos?.clave !== clave)) {   // tramo: su línea de referencia
+          t.ref_id = x.ref_id; t.ply = ply; t.datos = { ...(t.datos || {}), clave }; cambia = true;
+        }
         if (cambia) await D.guardar('tarjetas', t);
       }
+      await heredarDeLineasEnteras();
       for (const t of tarjetas()) if (!quiero.has(t.id)) await D.borrar('tarjetas', t.id);
     } catch (e) { console.error(e); }
+}
+
+// Antes de los tramos (6.10.0) cada línea tenía una tarjeta entera. Su historial no se pierde:
+//  · su calendario y sus aciertos pasan al primer tramo de la línea (si varias lo comparten, se
+//    suman y se queda el calendario más prudente: el que antes vuelve);
+//  · cada jugada que fallabas va a la tarjeta del tramo donde está;
+//  · si ya la habías aprendido, los tramos que practicabas no vuelven a enseñarse con flechas;
+//  · la tarjeta vieja se borra, y su historial (registro, estudio) cuenta en la nueva (datos.antes).
+// Cada tarjeta apunta de qué tarjetas viejas ha heredado (datos.de): así no hereda dos veces.
+const RANGO_RES = { mal: 3, regular: 2, bien: 1 };
+async function heredarDeLineasEnteras() {
+  const viejas = tarjetas().filter(t => t.tipo === 'linea' && !t.datos?.clave);
+  if (!viejas.length) return;
+  const m = tarjetasPorClave(), cambiadas = new Set();
+  const de = (t, id) => (t.datos?.de || []).includes(id);
+  const marcar = (t, id) => { t.datos = { ...(t.datos || {}), de: [...(t.datos?.de || []), id] }; cambiadas.add(t); };
+  for (const v of viejas) {
+    const x = lineaPorId(v.ref_id), trs = x ? tramosConTarjeta(x.a, x.l, m) : [];
+    const conHistoria = v.ultimo_resultado || v.repeticiones || v.aciertos || v.fallos || v.datos?.aprendida || Object.keys(v.datos?.dificiles || {}).length;
+    if (!trs.length || !trs[0].t || !conHistoria) continue;
+    const t = trs[0].t, nueva = !de(t, v.id);
+    if (nueva) {
+      const primera = !(t.datos?.antes || []).length && !t.ultimo_resultado;
+      if (v.ultimo_resultado || v.repeticiones) {
+        if (primera) Object.assign(t, { facilidad: v.facilidad, intervalo_dias: v.intervalo_dias, repeticiones: v.repeticiones, proxima: v.proxima, ultimo_resultado: v.ultimo_resultado });
+        else {
+          t.facilidad = Math.min(t.facilidad ?? 2.5, v.facilidad ?? 2.5);
+          t.intervalo_dias = Math.min(t.intervalo_dias ?? 0, v.intervalo_dias ?? 0);
+          t.repeticiones = Math.max(t.repeticiones || 0, v.repeticiones || 0);
+          if (v.proxima && (!t.proxima || v.proxima < t.proxima)) t.proxima = v.proxima;
+          if ((RANGO_RES[v.ultimo_resultado] || 0) > (RANGO_RES[t.ultimo_resultado] || 0)) t.ultimo_resultado = v.ultimo_resultado;
+        }
+        t.aciertos = (t.aciertos || 0) + (v.aciertos || 0); t.fallos = (t.fallos || 0) + (v.fallos || 0);
+      }
+      for (const k of ['aprendida', 'aprendidaEn', 'descubiertaEn']) if (v.datos?.[k] && !t.datos?.[k]) t.datos = { ...(t.datos || {}), [k]: v.datos[k] };
+      t.datos = { ...(t.datos || {}), antes: [...(t.datos?.antes || []), v.id] };
+      marcar(t, v.id);
+    }
+    // Las jugadas que fallabas, al tramo donde están; y lo ya aprendido, sin flechas otra vez
+    const tope = RP.limitePlies(x.a);
+    for (const tr of trs) {
+      if (!tr.t || (tr.t === t ? !nueva : de(tr.t, v.id))) continue;
+      const fall = Object.entries(v.datos?.dificiles || {}).filter(([k]) => +k >= tr.desde && +k < tr.hasta);
+      const conocida = tr.t !== t && v.datos?.aprendida && tr.desde < tope;
+      if (!fall.length && !conocida) continue;
+      const d = { ...(tr.t.datos || {}) }, f = { ...(d.dificiles || {}) };
+      for (const [k, n] of fall) f[k] = (f[k] || 0) + n;
+      if (fall.length) d.dificiles = f;
+      if (conocida) d.conocida = true;
+      tr.t.datos = d;
+      if (tr.t !== t) marcar(tr.t, v.id);
+    }
+  }
+  for (const t of cambiadas) await D.guardar('tarjetas', t);
 }
 
 // ---------------------------------------------------------------------
@@ -3694,7 +3763,9 @@ async function anotarEstudio(t, origen, res) {
 }
 // Cuánto has estudiado una tarjeta: repasos (del historial) + lo demás
 function estudioDe(id) {
-  const h = historialPorTarjeta().get(id) || [], x = (ajustes().estudio?.tarjetas || {})[id] || {};
+  const h = historialPorTarjeta().get(id) || [], est = ajustes().estudio?.tarjetas || {};
+  const x = {};   // lo de esta tarjeta y lo de las que heredó
+  for (const k of [id, ...(D.obtener('tarjetas', id)?.datos?.antes || [])]) for (const [o, n] of Object.entries(est[k] || {})) if (typeof n === 'number') x[o] = (x[o] || 0) + n;
   const r = { repaso: h.length, w: x.w || 0, r: x.r || 0, p: x.p || 0, mal: h.filter(y => y === 'mal').length + (x.mal || 0) };
   r.total = r.repaso + r.w + r.r + r.p;
   return r;
@@ -3740,7 +3811,7 @@ function tarjetaRepasoHoy() {
         <a class="btn primario" href="#/repaso?n=10">${ico('entrenar', 'peq')} Repasar 10</a>
         <a class="btn" href="#/repaso?n=5">${ico('rayo', 'peq')} Repasar 5</a>
         <a class="btn" href="#/repaso?explorar=1">✦ Explorar 3 nuevas</a>
-        <a class="btn" href="#/repaso?linea=auto">♞ 1 línea</a>
+        <a class="btn" href="#/repaso?linea=auto">♞ 1 tramo</a>
       </div></div>`;
 }
 
@@ -3774,13 +3845,14 @@ function materialWoodpecker() {
   }
   for (const b of bloques.values()) b.temas.sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'));
   const aps = aperturas().map(a => {
-    const porLinea = new Map(tarjetasDeApertura(a).map(t => [t.ref_id, t]));
-    return { a, lineas: (a.lineas || []).filter(l => porLinea.has(l.id)).map(l => ({ l, t: porLinea.get(l.id) })) };
+    const m = tarjetasPorClave(), vistos = new Set(), lineas = [];   // cada tramo una vez, con la primera línea que lo tiene
+    for (const l of a.lineas || []) for (const tr of tramosConTarjeta(a, l, m)) if (tr.t && !vistos.has(tr.t.id)) { vistos.add(tr.t.id); lineas.push({ l, t: tr.t, tr }); }
+    return { a, lineas };
   }).filter(x => x.lineas.length);
   return { bloques: [...bloques.values()].sort((x, y) => y.temas.length - x.temas.length), temas, momentos, aps };
 }
 const barajado = l => { l = [...l]; for (let k = l.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [l[k], l[j]] = [l[j], l[k]]; } return l; };
-const wpUnidad = (c, n = c.ids.length) => (c.tipo === 'apertura' ? (n === 1 ? 'línea' : 'líneas') : (n === 1 ? 'ejercicio' : 'ejercicios'));
+const wpUnidad = (c, n = c.ids.length) => (c.tipo === 'apertura' ? (n === 1 ? 'tramo' : 'tramos') : (n === 1 ? 'ejercicio' : 'ejercicios'));
 // Líneas de una apertura ya recorridas en ciclos «por tandas»
 const wpRecorridas = a => new Set((wpDatos().recorridos || {})[a.id] || []);
 function tarjetaWoodpecker() {
@@ -3821,7 +3893,7 @@ function vWoodpecker(v) {
     const x = apSel(); if (!x) return null;
     const n = f.cuantas || x.lineas.length, ls = x.lineas;
     let elegidas;
-    if (f.cuales === 'elegir') elegidas = ls.filter(y => f.elegidas.has(y.l.id));
+    if (f.cuales === 'elegir') elegidas = ls.filter(y => f.elegidas.has(y.t.id));
     else if (f.cuales === 'fallo') elegidas = ls.filter(y => y.t.fallos).sort((p, q) => q.t.fallos - p.t.fallos || (q.t.fallos / (q.t.aciertos + q.t.fallos)) - (p.t.fallos / (p.t.aciertos + p.t.fallos))).slice(0, n);
     else if (f.cuales === 'nuevas') elegidas = barajado(ls.filter(y => !y.t.ultimo_resultado)).slice(0, n);
     else if (f.cuales === 'tandas') { const hechas = wpRecorridas(x.a); elegidas = ls.filter(y => !hechas.has(y.t.id)).slice(0, n); }
@@ -3852,12 +3924,12 @@ function vWoodpecker(v) {
     } else {
       const x = apSel(), total = x?.lineas.length || 0, hechas = x ? [...wpRecorridas(x.a)].filter(id => x.lineas.some(y => y.t.id === id)).length : 0;
       cuerpo = `
-        <label>Apertura<select data-campo="ap">${M.aps.map(y => `<option value="${y.a.id}"${f.ap === y.a.id ? ' selected' : ''}>${esc(y.a.nombre)} (${y.lineas.length} líneas)</option>`).join('')}</select></label>
+        <label>Apertura<select data-campo="ap">${M.aps.map(y => `<option value="${y.a.id}"${f.ap === y.a.id ? ' selected' : ''}>${esc(y.a.nombre)} (${y.lineas.length} tramos)</option>`).join('')}</select></label>
         <div class="wp-etq">Cuáles</div>
         <div class="wp-cuales">${WP_CUALES.map(([k, t, sub]) => `<button type="button" class="wp-cual${f.cuales === k ? ' on' : ''}" data-cual="${k}"><b>${t}</b><small>${sub}</small></button>`).join('')}</div>
-        ${f.cuales === 'elegir' ? `<div class="wp-lineas">${x.lineas.map(y => `<label class="wp-linea"><input type="checkbox" data-linea="${y.l.id}"${f.elegidas.has(y.l.id) ? ' checked' : ''}><span><b>${esc(y.l.nombre || tipoLinea(x.a, y.l))}</b><small>${esc(tipoLinea(x.a, y.l))}${y.t.fallos ? ` · ${y.t.fallos} ${y.t.fallos === 1 ? 'fallo' : 'fallos'}` : ''}${!y.t.ultimo_resultado ? ' · sin entrenar' : ''}</small></span></label>`).join('')}</div>`
+        ${f.cuales === 'elegir' ? `<div class="wp-lineas">${x.lineas.map(y => `<label class="wp-linea"><input type="checkbox" data-linea="${y.t.id}"${f.elegidas.has(y.t.id) ? ' checked' : ''}><span><b>${esc(y.l.nombre || tipoLinea(x.a, y.l))}</b><small>${y.tr.de > 1 ? `Tramo ${y.tr.n} · ${textoTramo(y.tr)}` : esc(tipoLinea(x.a, y.l))}${y.t.fallos ? ` · ${y.t.fallos} ${y.t.fallos === 1 ? 'fallo' : 'fallos'}` : ''}${!y.t.ultimo_resultado ? ' · sin entrenar' : ''}</small></span></label>`).join('')}</div>`
         : `<div class="wp-etq">Cuántas</div>${seg('cuantas', f.cuantas, [[5, '5'], [10, '10'], [15, '15'], [0, `Todas (${total})`]])}`}
-        ${f.cuales === 'tandas' ? `<div class="wp-recorrido"><span class="mp-barra"><i style="width:${total ? hechas / total * 100 : 0}%"></i></span><small>${hechas} de ${total} líneas recorridas${hechas && hechas >= total ? ' · ¡completa! El próximo ciclo vuelve a empezar' : ''}</small>${hechas ? '<button type="button" class="enlace" id="wp-reiniciar">Empezar de cero</button>' : ''}</div>` : ''}`;
+        ${f.cuales === 'tandas' ? `<div class="wp-recorrido"><span class="mp-barra"><i style="width:${total ? hechas / total * 100 : 0}%"></i></span><small>${hechas} de ${total} tramos recorridos${hechas && hechas >= total ? ' · ¡completa! El próximo ciclo vuelve a empezar' : ''}</small>${hechas ? '<button type="button" class="enlace" id="wp-reiniciar">Empezar de cero</button>' : ''}</div>` : ''}`;
     }
     const p = propuesta(), n = p?.ids.length || 0;
     caja.innerHTML = `${cuerpo}
@@ -3963,7 +4035,10 @@ async function vRepaso(v, _id, q) {
   const explorar = q.get('explorar') === '1';
   // «1 línea»: una sola línea (al azar con sentido, o la que pidas). Con el bando del rival,
   // o al repetirla justo después, es solo práctica: no cuenta ni cambia su calendario.
-  const modoLinea = q.get('linea');
+  // Una línea: ?linea=<tarjeta> (un tramo; «auto», el que más urge) o ?entera=<línea> (la línea
+  // entera, desde su pantalla: es práctica, no toca el calendario)
+  const lineaEntera = q.get('entera') && lineaPorId(q.get('entera'));
+  const modoLinea = q.get('linea') || (lineaEntera ? 'entera' : null);
   const inversa = q.get('inversa') === '1';
   // Ciclo Woodpecker: la vuelta en curso del bloque, con reloj. Práctica: no cambia el calendario
   const wp = q.get('wp') === '1';
@@ -3975,7 +4050,7 @@ async function vRepaso(v, _id, q) {
   const repetir = [3, 5, 10].includes(+q.get('rep')) ? +q.get('rep') : 0;
   // «Practicar» un error que marcó Lichess sin convertirlo en ejercicio: no cuenta en nada
   const [errPid, errPly] = (q.get('error') || '').split(':'), errorSuelto = errPid ? D.obtener('partidas', errPid) : null;
-  const practica = inversa || q.get('practica') === '1' || wp || repetir > 0 || !!errorSuelto;
+  const practica = inversa || q.get('practica') === '1' || wp || repetir > 0 || !!errorSuelto || !!lineaEntera;
   const n = explorar ? 3 : q.get('n') === '5' ? R.SESION_RAPIDA : R.SESION_NORMAL;
   // «Entrenar esta apertura»: todas sus líneas, primero las que peor llevas
   const apertura = q.get('ap') ? D.obtener('repertorio', q.get('ap')) : null;
@@ -3988,7 +4063,8 @@ async function vRepaso(v, _id, q) {
   // «Partidas de Lichess» (Entrenar): los momentos críticos de tus partidas, primero lo que peor llevas
   const momentosMios = q.get('momentos') === 'mias';
   const volver = /^#\/[\w\-\/?=&.%]*$/.test(q.get('volver') || '') ? q.get('volver') : null;   // de dónde vienes (p. ej., una partida modelo)
-  const salida = volver ? volver : modoLinea && modoLinea !== 'auto' && q.get('desde') === 'linea' ? (() => { const r = lineaDeTarjeta(D.obtener('tarjetas', modoLinea) || {}); return r ? `#/linea/${r.a.id}?l=${r.l.id}` : '#/inicio'; })()
+  const salida = volver ? volver : lineaEntera && q.get('desde') === 'linea' ? `#/linea/${lineaEntera.a.id}?l=${lineaEntera.l.id}`
+    : modoLinea && modoLinea !== 'auto' && q.get('desde') === 'linea' ? (() => { const r = lineaDeTarjeta(D.obtener('tarjetas', modoLinea) || {}); return r ? `#/linea/${r.a.id}?l=${r.l.id}` : '#/inicio'; })()
     : errorSuelto ? '#/partida/' + errorSuelto.id : wp ? '#/woodpecker' : partidaEst ? '#/partida/' + partidaEst.id : apertura ? '#/apertura/' + apertura.id : ficha ? '#/concepto/' + ficha.id : '#/inicio';
   v.innerHTML = '<p class="nada">Preparando tu repaso…</p>';
   await prepararTarjetas();
@@ -3996,6 +4072,8 @@ async function vRepaso(v, _id, q) {
   let sesion, avisoNuevas = '';
   const comoSe = new Map();   // tarjeta compartida → cómo se muestra aquí (en «Estudiar», como momento de la partida)
   const valida = t => t.dificil || (t.tipo === 'momento' ? momentoDeTarjeta(t) : fichaDeTarjeta(t) || lineaDeTarjeta(t));
+  // Para elegir qué toca: un tramo nuevo espera a que hayas empezado el anterior de su línea
+  const mClave = tarjetasPorClave(), disponible = t => valida(t) && !tramoBloqueado(t, mClave);
   if (errorSuelto) {
     const x = analisisDe(errorSuelto.id)?.e.find(y => y.ply === +errPly), r = x && ejDeError(errorSuelto, x);
     sesion = r ? [{ id: 'error-' + errorSuelto.id + '-' + x.ply, tipo: 'momento', ref_id: null,
@@ -4009,8 +4087,9 @@ async function vRepaso(v, _id, q) {
     const hechas = new Set(c.curso?.hechas || []);
     sesion = c.ids.map(id => D.obtener('tarjetas', id)).filter(t => t && valida(t) && !hechas.has(t.id));
   } else if (modoDificiles) sesion = jugadasDificiles(apertura).slice(0, R.SESION_NORMAL);
+  else if (lineaEntera) sesion = [{ id: 'entera:' + lineaEntera.l.id, tipo: 'linea', ref_id: lineaEntera.l.id, ply: 0, datos: {}, _entera: true }];
   else if (modoLinea) {
-    const t = modoLinea === 'auto' ? R.elegirLinea(tarjetas().filter(valida), { ultima: ajustes().ultimaLinea }) : D.obtener('tarjetas', modoLinea);
+    const t = modoLinea === 'auto' ? R.elegirLinea(tarjetas().filter(disponible), { ultima: ajustes().ultimaLinea }) : D.obtener('tarjetas', modoLinea);
     sesion = t && valida(t) ? [t] : [];
     if (t && !practica) guardarAjustes({ ultimaLinea: t.id });
   } else if (partidaEst) {
@@ -4027,17 +4106,17 @@ async function vRepaso(v, _id, q) {
   } else if (apertura || ficha) {
     // Una apertura o una ficha entera: primero lo que peor llevas; como mucho 2 nuevas por tanda
     let k = 0;
-    sesion = R.ordenarParaEntrenar((apertura ? tarjetasDeApertura(apertura) : tarjetasDeFicha(ficha)).filter(valida))
+    sesion = R.ordenarParaEntrenar((apertura ? tarjetasDeApertura(apertura) : tarjetasDeFicha(ficha)).filter(disponible))
       .filter(t => !R.esNueva(t) || k++ < 2);
   } else if (explorar) {
-    const r = R.seleccionarExplorar(tarjetas().filter(valida), 3, { grupo: temaDeTarjeta });
+    const r = R.seleccionarExplorar(tarjetas().filter(disponible), 3, { grupo: temaDeTarjeta });
     sesion = r.sesion;
     if (r.quedan && r.quedan < 3) avisoNuevas = `Solo ${r.quedan === 1 ? 'quedaba 1 tarjeta inédita' : `quedaban ${r.quedan} tarjetas inéditas`}. Crea fichas, ejemplos o líneas nuevas para seguir explorando.`;
   } else {
     // Repasar 10 / 5: exactamente 2 / 1 nuevas; el resto, falladas y consolidación a partes iguales
     // Una ficha en cada tanda de 10 y, en las de 5, una cada dos tandas
     const sinFicha = ajustes().tandasSinFicha || 0;
-    const r = R.seleccionarTanda(tarjetas().filter(valida), n, { grupo: temaDeTarjeta, recientes: new Set(ajustes().ultimaTanda || []),
+    const r = R.seleccionarTanda(tarjetas().filter(disponible), n, { grupo: temaDeTarjeta, recientes: new Set(ajustes().ultimaTanda || []),
       conFicha: n >= R.SESION_NORMAL || sinFicha >= 1 });
     sesion = r.sesion;
     if (r.faltanNuevas) avisoNuevas = r.nuevas ? `Solo quedaba ${r.nuevas} tarjeta nueva; el resto es repaso.` : 'No quedan tarjetas nuevas: esta tanda es solo de repaso. Crea fichas, ejemplos o líneas nuevas cuando quieras.';
@@ -4060,8 +4139,8 @@ async function vRepaso(v, _id, q) {
   if (!sesion.length && modoLinea) {
     editando = false;
     v.innerHTML = `
-      <div class="cab-vista"><a href="#/inicio" class="btn-ico">${ico('atras')}</a><h1>1 línea</h1></div>
-      <div class="tarjeta vacia"><h2>No hay líneas para entrenar</h2><p>Añade líneas a tus aperturas (con al menos ${RP.MIN_PROPIAS} jugadas tuyas) y aparecerán aquí.</p>
+      <div class="cab-vista"><a href="#/inicio" class="btn-ico">${ico('atras')}</a><h1>1 tramo</h1></div>
+      <div class="tarjeta vacia"><h2>No hay tramos para entrenar</h2><p>Añade líneas a tus aperturas (con al menos ${RP.MIN_PROPIAS} jugadas tuyas) y aparecerán aquí.</p>
         <a class="btn primario" href="#/repertorio">Ir a Aperturas</a></div>`;
     return;
   }
@@ -4131,7 +4210,8 @@ async function vRepaso(v, _id, q) {
       <button class="btn-ico" id="rep-salir" aria-label="Salir">${ico('atras')}</button>
       <div class="rep-barra"><span style="width:${Math.round(i / sesion.length * 100)}%"></span></div>
       ${modoLinea && sesion[i]?._rep ? `<b class="rep-cuenta">${cuentaRep()}</b>` : ''}
-      ${modoLinea ? `<a class="btn peq${inversa ? ' primario' : ''}" href="#/repaso?linea=${sesion[0]?.id}${inversa ? '' : '&inversa=1'}${q.get('desde') ? '&desde=' + q.get('desde') : ''}" title="Entrenar la misma línea con el otro bando (práctica, no cuenta)">⇄ ${inversa ? 'Tu bando' : 'Bando del rival'}</a>`
+      ${lineaEntera ? `<a class="btn peq${inversa ? ' primario' : ''}" href="#/repaso?entera=${lineaEntera.l.id}${inversa ? '' : '&inversa=1'}${q.get('desde') ? '&desde=' + q.get('desde') : ''}" title="La misma línea con el otro bando (práctica, no cuenta)">⇄ ${inversa ? 'Tu bando' : 'Bando del rival'}</a>`
+        : modoLinea ? ''
         : wp ? `<b class="rep-cuenta">${Math.min(i + 1, sesion.length)} de ${sesion.length}</b><b id="wp-reloj">⏱ ${reloj(wpBase + segundos)}</b>` : `<b class="rep-cuenta">${cuentaRep()}</b>`}
     </div>`;
   // Al repetir: «Repetición 2 de 5» (un ejercicio) o «Vuelta 2 de 5 · 3 de 8» (una ficha)
@@ -4213,7 +4293,10 @@ async function vRepaso(v, _id, q) {
   // seguir: la línea pasa del tope recomendado (10 / 8 jugadas). Al llegar al tope se pregunta si
   // terminar o seguir; lo que cuenta es hasta el tope (resPrevio), lo de después es práctica.
   function pintarEntreno(op) {
-    const { ej, color, inicio = 0, fin = Infinity, ver = 0, aprender = false, etiqueta = '', pregunta, extras = [], nota = '', pie = '', css = 'var(--acento)', alFinal = () => {}, seguir = 0, resPrevio = null, anunciarRival = false, pistas: pistasEscritas = null, explicarAuto = false } = op;
+    const { ej, color, inicio = 0, fin = Infinity, ver = 0, aprender = false, etiqueta = '', pregunta, extras = [], nota = '', pie = '', css = 'var(--acento)', alFinal = () => {}, seguir = 0, resPrevio = null, anunciarRival = false, pistas: pistasEscritas = null, explicarAuto = false, auto = null, unidad = 'línea' } = op;
+    // auto(k): las jugadas de antes de la pregunta pasan solas (ms antes de la jugada k), con la
+    // primera frase de su porqué; se puede parar o saltar hasta tu turno
+    let autoT = null, pausado = false;
     let anunciado = !anunciarRival;
     let ciegas = false, ocultadas = false;
     const falladas = new Set(), limpias = new Set();   // índices de tus jugadas: falladas y acertadas a la primera
@@ -4228,6 +4311,7 @@ async function vRepaso(v, _id, q) {
       <article class="rep-tarjeta" style="--c:${css}">
         ${etiqueta}
         <p class="rep-pregunta">${resPrevio ? `<b>Más allá de la jugada ${Math.ceil(inicio / 2)}</b> · Sigue tu línea hasta el final. Es práctica: lo que cuenta ya está anotado.` : pregunta}</p>
+        ${auto && ver > inicio ? '<p class="rep-viendo" id="rep-viendo" aria-live="polite"></p>' : ''}
         <div class="rep-tablero"></div>
         ${aprender ? leyendaFlechas() : ''}
         <p class="rep-prog" id="rep-prog"></p>
@@ -4237,8 +4321,10 @@ async function vRepaso(v, _id, q) {
         <div id="rep-fin" hidden></div>
         <div class="rep-accion" id="rep-accion">
         <div class="fila-btn rep-ver" id="rep-ver"${ver > inicio ? '' : ' hidden'}>
-          <button class="btn primario" id="rep-ver-sig">Siguiente jugada ▸</button>
-          <button class="btn" id="rep-ver-fin">Ir a la pregunta ⏭</button>
+          ${auto ? `<button class="btn" id="rep-pausa">⏸ Pausa</button>
+          <button class="btn primario" id="rep-ver-fin">⏭ Ir a tu turno</button>`
+          : `<button class="btn primario" id="rep-ver-sig">Siguiente jugada ▸</button>
+          <button class="btn" id="rep-ver-fin">Ir a la pregunta ⏭</button>`}
         </div>
         <div class="fila-btn" id="rep-ayuda"${aprender || ver > inicio ? ' hidden' : ''}>
           <button class="btn" id="rep-pista">${ico('guia', 'peq')} Pista</button>
@@ -4274,8 +4360,16 @@ async function vRepaso(v, _id, q) {
     const entreno = crearEntrenoLinea(v.querySelector('.rep-tablero'), ej, {
       color, inicio, fin, ver, aprender, pedirPromocion, verIdeas: !!sesion[i]._rep, pausaInicio: anunciarRival ? 1400 : 550, pistas: pistasEscritas, explicarAuto,
       alVer: (jugada, comentario, ultima) => {   // cómo se llega a la pregunta, jugada a jugada, a tu ritmo
+        const viendo = v.querySelector('#rep-viendo');
+        if (viendo && !ultima) {
+          viendo.innerHTML = `<b>${esc(jugada)}</b> ${F.conFuentes(primeraFrase(comentario))}`;
+          v.querySelector('#rep-prog').textContent = `Viendo cómo se llega · jugada ${Math.ceil(entreno.ply() / 2)} de ${Math.ceil(ver / 2)}`;
+          return avisar('');
+        }
+        viendo?.remove();   // ya en tu turno: el porqué de la última jugada, debajo, mientras piensas
         v.querySelector('#rep-pistas').innerHTML = comentario ? `<p class="pista-rep rival"><b>${esc(jugada)}</b> ${F.conFuentes(comentario)}</p>` : '';
         if (ultima) {
+          clearTimeout(autoT);
           v.querySelector('#rep-ver').hidden = true;
           v.querySelector('#rep-ayuda').hidden = aprender;
           avisar('Ahora tú: ¿cuál es la mejor jugada?');
@@ -4337,7 +4431,7 @@ async function vRepaso(v, _id, q) {
         mostrarFin();
         function mostrarFin() {
         const texto = resPrevio ? `Línea completa. Lo que cuenta es hasta la jugada ${Math.ceil(inicio / 2)}: ${res === 'bien' ? 'Bien' : res === 'regular' ? 'Regular' : 'Mal'}.`
-          : aprender ? 'Línea aprendida. Volverá mañana para que la juegues tú solo.'
+          : aprender ? `${unidad === 'tramo' ? 'Tramo aprendido' : 'Línea aprendida'}. Volverá mañana para que ${unidad === 'tramo' ? 'lo' : 'la'} juegues tú solo.`
           : res === 'bien' ? `¡Perfecto, todo a la primera${ocultadas ? ' y a ciegas' : ''}!` : res === 'regular' ? 'Bien, con algún tropiezo o pista: cuenta como Regular.'
           : `${perdidas === 1 ? 'Se te escapó 1 jugada' : `Se te escaparon ${perdidas} jugadas`}.${practica ? '' : ' Volverá mañana.'}`;
         v.querySelector('#rep-ayuda').hidden = true;
@@ -4363,7 +4457,7 @@ async function vRepaso(v, _id, q) {
         }
       },
     });
-    cerrarTablero = entreno.cerrar;
+    cerrarTablero = () => { clearTimeout(autoT); entreno.cerrar(); };
     prog();
     if (!anunciado) avisar(`Mira la posición: ${color === 'white' ? 'juegan las negras' : 'juegan las blancas'}…`);
     // Pista por escalones: 1) tu comentario y la pieza que hay que mover; 2) tus flechas de esta
@@ -4388,11 +4482,25 @@ async function vRepaso(v, _id, q) {
       caja.insertAdjacentHTML('beforeend', '<p class="pista-rep">No hay más pistas. Escribe un comentario en esta jugada al editar y la tendrás la próxima vez.</p>');
     });
     v.querySelector('#rep-nose').addEventListener('click', () => entreno.noLoSe());
-    v.querySelector('#rep-ver-sig').addEventListener('click', () => entreno.verSiguiente());
-    v.querySelector('#rep-ver-fin').addEventListener('click', () => entreno.verHastaPregunta());
+    v.querySelector('#rep-ver-sig')?.addEventListener('click', () => entreno.verSiguiente());
+    v.querySelector('#rep-ver-fin').addEventListener('click', () => { clearTimeout(autoT); entreno.verHastaPregunta(); });
+    // Pasar solas: la siguiente jugada a su ritmo; tocar el tablero (o →) también pasa y sigue
+    const programar = () => {
+      clearTimeout(autoT);
+      if (!auto || pausado || !entreno.viendo()) return;
+      autoT = setTimeout(() => { if (!v.isConnected || !entreno.viendo()) return; entreno.verSiguiente(); programar(); }, auto(entreno.ply()));
+    };
+    v.querySelector('#rep-pausa')?.addEventListener('click', e => {
+      pausado = !pausado;
+      e.currentTarget.textContent = pausado ? '▶ Seguir' : '⏸ Pausa';
+      if (pausado) clearTimeout(autoT); else { entreno.verSiguiente(); programar(); }
+    });
     if (entreno.viendo()) {   // antes de la primera jugada: la introducción del ejemplo y cómo pasar
-      if (ej.comentario0) v.querySelector('#rep-pistas').innerHTML = `<p class="pista-rep rival">${F.conFuentes(ej.comentario0.trim())}</p>`;
-      avisar('Pasa las jugadas a tu ritmo: «Siguiente jugada» (o la flecha →, espacio). «Ir a la pregunta» salta hasta tu turno.');
+      if (ej.comentario0 && !auto) v.querySelector('#rep-pistas').innerHTML = `<p class="pista-rep rival">${F.conFuentes(ej.comentario0.trim())}</p>`;
+      if (auto) v.querySelector('#rep-viendo').innerHTML = '<span class="nota">Mira cómo se llega: las jugadas pasan solas, con su porqué. «⏭ Ir a tu turno» salta hasta tu tramo.</span>';
+      avisar(auto ? ''
+        : 'Pasa las jugadas a tu ritmo: «Siguiente jugada» (o la flecha →, espacio). «Ir a la pregunta» salta hasta tu turno.');
+      if (auto) { v.querySelector('.rep-tablero').addEventListener('click', () => programar()); autoT = setTimeout(programar, 900); }
     }
     v.querySelector('#rep-ciegas').addEventListener('click', () => {
       if (ciegas) pistas++;   // volver a mirar cuenta como pista
@@ -4459,19 +4567,20 @@ async function vRepaso(v, _id, q) {
     });
   }
 
-  // Una línea del repertorio, desde el principio: la app juega las del rival
+  // Fin de un tramo suelto («1 tramo») o de la línea entera
   function finalLinea() {
     const t = sesion[0], r = lineaDeTarjeta(t), res = resultados[0];
-    const desde = q.get('desde') ? '&desde=' + q.get('desde') : '';
+    const desde = q.get('desde') ? '&desde=' + q.get('desde') : '', vol = volver ? '&volver=' + encodeURIComponent(volver) : '';
+    const repite = lineaEntera ? `#/repaso?entera=${lineaEntera.l.id}${inversa ? '&inversa=1' : ''}${desde}${vol}` : `#/repaso?linea=${t.id}&practica=1${desde}${vol}`;
     v.innerHTML = `
       <div class="rep-final">
-        <span class="etq">${practica ? 'Práctica terminada' : 'Línea repasada'}</span>
+        <span class="etq">${practica ? 'Práctica terminada' : 'Tramo repasado'}</span>
         <h2>${esc(r?.l.nombre || 'Línea')}</h2>
-        <p class="nota">${esc(r?.a.nombre || '')}${inversa ? ' · con el bando del rival' : ''}</p>
+        <p class="nota">${esc(r?.a.nombre || '')}${r?.tramo ? ` · tramo ${r.tramo.n} de ${r.tramo.de}` : ' · la línea entera'}${inversa ? ' · con el bando del rival' : ''}</p>
         <p class="rep-msg"><span class="res-punto ${res}"></span> ${res === 'bien' ? 'Bien' : res === 'regular' ? 'Regular' : 'Mal'}${practica ? ' · no cuenta en tu repaso' : ''}</p>
         <div class="botones col rep-accion">
-          <a class="btn primario" href="#/repaso?linea=auto${inversa ? '&inversa=1' : ''}">Otra línea</a>
-          <a class="btn" href="#/repaso?linea=${t.id}&practica=1${inversa ? '&inversa=1' : ''}${desde}">Repetir esta <small>(práctica)</small></a>
+          ${lineaEntera ? '' : `<a class="btn primario" href="#/repaso?linea=auto">Otro tramo</a>`}
+          <a class="btn${lineaEntera ? ' primario' : ''}" href="${repite}&otra=${Date.now()}">Repetir ${lineaEntera ? 'la línea' : 'este tramo'} <small>(práctica)</small></a>
           <a class="btn" href="${salida}">Salir</a>
         </div>
       </div>`;
@@ -4524,22 +4633,36 @@ async function vRepaso(v, _id, q) {
       </div>`;
   }
 
+  // Una línea: un tramo (la app hace pasar el inicio y tú juegas el tramo) o la línea entera
   function pintarLinea(t) {
-    const { a, l, ej } = lineaDeTarjeta(t);
-    // modo aprender (flechas verdes): la primera vez, y otra vez si la última salió mal o con pista
-    const nueva = !practica && !t._rep && ((!t.ultimo_resultado && !t.datos?.aprendida) || t.ultimo_resultado === 'mal' || t.ultimo_resultado === 'regular');
+    const { a, l, ej, tramo } = lineaDeTarjeta(t);
+    const nombre = esc(l.nombre || tipoLinea(a, l));
     const suColor = colorLinea(a, l), color = inversa ? (suColor === 'white' ? 'black' : 'white') : suColor;
+    if (!tramo) {   // la línea entera, desde su pantalla: práctica
+      return pintarEntreno({
+        ej, color, unidad: 'línea',
+        etiqueta: `<span class="etq-bloque">${a.color === 'white' ? '♔' : '♚'} ${esc(a.nombre)} · ${tipoLinea(a, l)}</span>`,
+        pregunta: `<b>${nombre}</b> · ${inversa ? `Juegas con ${color === 'white' ? 'blancas' : 'negras'}, el bando del rival` : `La línea entera, con ${color === 'white' ? 'blancas' : 'negras'}`}. Práctica: no cuenta en tu repaso.`,
+        extras: [['La idea de la línea', l.nota]], nota: l.nota,
+        pie: `<a href="#/linea/${a.id}?l=${l.id}">Ver la línea</a> · <a href="#/apertura/${a.id}">${esc(a.nombre)}</a>`,
+      });
+    }
+    // Aprender con la flecha: la primera vez (salvo lo que ya aprendiste con la línea entera) y
+    // otra vez si la última salió mal o con pista
+    const nueva = !practica && !t._rep && ((!t.ultimo_resultado && !t.datos?.aprendida && !t.datos?.conocida) || t.ultimo_resultado === 'mal' || t.ultimo_resultado === 'regular');
+    // El inicio pasa solo: lo de tramos anteriores, deprisa; el tramo de justo antes, despacio
+    const trs = tramosDe(a, l, ej), previo = trs[tramo.n - 2];
+    const celada = l.tipo === 'trampa';
     pintarEntreno({
-      ej, color, fin: Math.min(RP.limitePlies(a), ej.jugadas.length), seguir: ej.jugadas.length, aprender: nueva,
+      ej, color, ver: tramo.desde, fin: tramo.hasta, aprender: nueva, unidad: 'tramo',
+      auto: k => (previo && k >= previo.desde ? 1500 : 750),
       alFinal: ({ falladas, limpias }) => {
         if (practica || t._rep) return;   // la práctica no toca tus jugadas difíciles ni el calendario
         anotarDificiles(t, falladas, limpias);
         if (nueva) t.datos = { ...t.datos, aprendida: true, aprendidaEn: R.hoyISO() };
       },
-      etiqueta: `<span class="etq-bloque">${a.color === 'white' ? '♔' : '♚'} ${esc(a.nombre)} · ${tipoLinea(a, l)}</span>`,
-      pregunta: nueva ? `<b>Aprender: ${esc(l.nombre || tipoLinea(a, l))}</b> · Línea nueva: sigue la flecha y repite cada jugada tuya.`
-        : inversa ? `<b>${esc(l.nombre || tipoLinea(a, l))}</b> · Juegas con ${color === 'white' ? 'blancas' : 'negras'}, el bando del rival. Práctica: no cuenta en tu repaso.`
-        : `<b>${esc(l.nombre || tipoLinea(a, l))}</b> · Juegas con ${color === 'white' ? 'blancas' : 'negras'}${practica ? ' · Práctica: no cuenta' : ''}${l.juega && l.juega !== a.color ? ' (el bando que castiga: así aprendes a no caer)' : ''}; el rival juega solo.`,
+      etiqueta: `<span class="etq-bloque">${a.color === 'white' ? '♔' : '♚'} ${esc(a.nombre)} · ${celada ? 'Celada' : tramo.de > 1 ? `Tramo ${tramo.n} de ${tramo.de}` : 'Tramo'}</span>`,
+      pregunta: `<b>${nombre}</b> · ${celada ? 'El rival se equivoca: castígalo.' : `Tus ${textoTramo(tramo)}.`}${nueva ? ' Nuevo: sigue la flecha.' : ''}`,
       extras: [['La idea de la línea', l.nota]], nota: l.nota,
       pie: `<a href="#/linea/${a.id}?l=${l.id}">Ver la línea</a> · <a href="#/apertura/${a.id}">${esc(a.nombre)}</a>`,
     });
@@ -4633,6 +4756,7 @@ function estadisticas() {
   const porTarjeta = historialPorTarjeta();
   const ts = tarjetas().filter(t => !t.borrado_en && (t.tipo === 'momento' ? momentoDeTarjeta(t) : fichaDeTarjeta(t) || lineaDeTarjeta(t)));
   const tPorId = new Map(ts.map(t => [t.id, t]));
+  for (const [vieja, nueva] of aliasTarjetas()) if (tPorId.has(nueva)) tPorId.set(vieja, tPorId.get(nueva));   // líneas enteras de antes de los tramos
   const catalogo = Object.fromEntries(MODULOS.map(([k]) => [k, { nueva: 0, descubierta: 0, aprendiendo: 0, consolidada: 0 }]));
   for (const t of ts) catalogo[moduloDe(t)][R.estadoTarjeta(t, porTarjeta.get(t.id) || [])]++;
   const pct = l => (l.length ? Math.round(l.filter(r => acierto(r.resultado)).length / l.length * 100) : null);
@@ -4726,7 +4850,7 @@ function vProgreso(v, _id, q) {
 // Nombre y enlace de una tarjeta, para las listas de estudio
 function describirTarjeta(t) {
   const ln = t.tipo === 'linea' && lineaDeTarjeta(t);
-  if (ln) return { titulo: ln.l.nombre || tipoLinea(ln.a, ln.l), sub: ln.a.nombre, href: `#/linea/${ln.a.id}?l=${ln.l.id}`, clase: 'linea' };
+  if (ln) return { titulo: ln.l.nombre || tipoLinea(ln.a, ln.l), sub: ln.a.nombre + (ln.tramo?.de > 1 ? ` · tramo ${ln.tramo.n}` : ''), href: `#/linea/${ln.a.id}?l=${ln.l.id}`, clase: 'linea' };
   if (t.tipo === 'momento') { const x = momentoDeTarjeta(t); return x ? { titulo: `${etiquetaJ(leerPgn(x.p.pgn) || x.ej, x.m.ply) || 'Momento'}`, sub: esModelo(x.p) ? tituloModelo(x.p) : `Tu partida contra ${x.p.rival || 'tu rival'}`, href: `#/momento/${x.m.id}`, clase: 'momento' } : null; }
   const c = fichaDeTarjeta(t); if (!c) return null;
   if (t.tipo === 'ejemplo') { const e = D.obtener('ejemplos', t.ref_id); return { titulo: e?.titulo || 'Ejercicio', sub: c.titulo, href: `#/concepto/${c.id}`, clase: 'ejercicio' }; }
@@ -4874,9 +4998,8 @@ function htmlPorApertura(ps = partidas()) {
     g.ps.push(p); mias.set(r.apertura.id, g);
     let k, sub, acc = '';
     if (r.estado === 'completa') {
-      const t = r.linea && tarjetaDeLinea(r.linea);
       k = 'l' + (r.linea?.id || ''); sub = r.linea ? (r.linea.nombre || 'tu línea') : 'dentro de tu apertura';
-      if (t) acc = `<a class="btn primario peq" href="#/repaso?linea=${t.id}&desde=linea">Entrenar la línea</a>`;
+      if (r.linea && lineaEntrenable(r.apertura, leerRO(r.linea.pgn), r.linea)) acc = `<a class="btn primario peq" href="#/repaso?entera=${r.linea.id}&desde=linea">Practicar la línea</a>`;
     } else if (r.estado === 'rival') {
       const ej = leerRO(p.pgn), sal = ej?.jugadas[r.ply] ? etiquetaJ(ej, r.ply) : '';
       k = 'r' + sal; sub = `el rival se salió con ${sal || 'otra jugada'} · sin preparar`;
@@ -5039,13 +5162,21 @@ const ESTADO_TEC = [['nuevo', 'Pendiente'], ['repasar', 'Practicando'], ['domino
 // Pendiente (sin ficha o sin repasar) · Practicando · Dominada (todas sus tarjetas dominadas)
 // Resultados de cada tarjeta, del más antiguo al más reciente (se rehace solo si cambia el registro)
 let historiales = { clave: '', mapa: new Map() };
+// Tarjetas viejas → la tarjeta que heredó su historial (las líneas enteras de antes de los tramos)
+function aliasTarjetas() {
+  const m = new Map();
+  for (const t of tarjetas()) for (const id of t.datos?.antes || []) m.set(id, t.id);
+  return m;
+}
 function historialPorTarjeta() {
-  const regs = D.lista('registro_repaso'), clave = `${regs.length}:${regs.at(-1)?.id || ''}`;
+  const regs = D.lista('registro_repaso'), alias = aliasTarjetas();
+  const clave = `${regs.length}:${regs.at(-1)?.id || ''}:${alias.size}`;
   if (historiales.clave === clave) return historiales.mapa;
   const m = new Map();
   for (const r of regs.filter(r => !r.borrado_en).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)))) {
-    if (!m.has(r.tarjeta_id)) m.set(r.tarjeta_id, []);
-    m.get(r.tarjeta_id).push(r.resultado === 'dudoso' ? 'regular' : r.resultado);
+    const id = alias.get(r.tarjeta_id) || r.tarjeta_id;
+    if (!m.has(id)) m.set(id, []);
+    m.get(id).push(r.resultado === 'dudoso' ? 'regular' : r.resultado);
   }
   historiales = { clave, mapa: m };
   return m;
@@ -5214,16 +5345,86 @@ const fenFinal = ej => (ej.jugadas.length ? ej.jugadas[ej.jugadas.length - 1].fe
 // Cada línea se entrena con el color de la apertura, salvo las trampas «para no caer», que juegas con el bando que castiga
 const colorLinea = (a, l) => l?.juega || a.color;
 const lineaEntrenable = (a, ej, l) => !!ej && ej.fen0 === FEN_INICIAL && RP.jugadasPropias(ej, colorLinea(a, l)) >= RP.MIN_PROPIAS;
+
+// ---------------------------------------------------------------------
+//  TRAMOS: una línea se estudia entera, pero se repasa por tramos de 3 jugadas tuyas, como un
+//  puzzle: la app hace pasar el inicio (con el porqué de cada jugada) y te pregunta en el tramo.
+//  Se cortan siempre en el mismo sitio desde la jugada 1 (1–3, 4–6…), así las líneas que
+//  empiezan igual comparten el tramo y su tarjeta. Al final no queda una jugada suelta: se une
+//  a la anterior. Una celada es un solo tramo: tus últimas jugadas, hasta el castigo.
+//  [%tramo] en el comentario de una jugada tuya hace empezar ahí un tramo (opcional).
+// ---------------------------------------------------------------------
+const TRAMO = 3;
+const cacheTramos = new Map();
+function tramosDe(a, l, ej) {
+  if (!lineaEntrenable(a, ej, l)) return [];
+  const color = colorLinea(a, l), k0 = `${color}|${l.tipo}|${l.pgn}`;
+  if (cacheTramos.has(k0)) return cacheTramos.get(k0);
+  const mias = ej.jugadas.map((_, k) => k).filter(k => (k % 2 === 0) === (color === 'white'));
+  let grupos = [];
+  if (l.tipo === 'trampa') grupos = [mias.slice(-TRAMO)];
+  else for (const k of mias) {
+    const g = grupos.at(-1);
+    if (!g || g.length >= TRAMO || /\[%tramo\]/.test(ej.jugadas[k].comentario || '')) grupos.push([k]);
+    else g.push(k);
+  }
+  if (grupos.length > 1 && grupos.at(-1).length === 1) grupos.at(-2).push(...grupos.pop());
+  const sans = ej.jugadas.map(j => j.san);
+  const r = grupos.map((g, i) => ({ n: i + 1, de: grupos.length, desde: g[0], hasta: g.at(-1) + 1, mias: g.length, clave: `${color}|${sans.slice(0, g.at(-1) + 1).join(' ')}` }));
+  if (cacheTramos.size > 2000) cacheTramos.clear();
+  cacheTramos.set(k0, r);
+  return r;
+}
+const numJ = k => Math.floor(k / 2) + 1;   // índice de jugada → número de jugada
+// La primera frase de un comentario (al ver pasar las jugadas: lo justo para seguir el porqué)
+const primeraFrase = s => { const t = String(s || '').trim(); const m = t.match(/^(?:\[[^\]]*\]\s*)*.*?[.!?…](?=\s|$)/); return (m ? m[0] : t).trim(); };
+const textoTramo = tr => (tr.mias === 1 ? `jugada ${numJ(tr.desde)}` : `jugadas ${numJ(tr.desde)}–${numJ(tr.hasta - 1)}`);
+// Las tarjetas de tramo, por su clave (las jugadas desde el principio)
+const tarjetasPorClave = () => new Map(tarjetas().filter(t => t.tipo === 'linea' && t.datos?.clave).map(t => [t.datos.clave, t]));
+// Los tramos de una línea, cada uno con su tarjeta (si ya la tiene)
+function tramosConTarjeta(a, l, m = tarjetasPorClave()) {
+  return tramosDe(a, l, leerRO(l.pgn)).map(tr => ({ ...tr, t: m.get(tr.clave) || null }));
+}
+const lineaPorId = id => { for (const a of aperturas()) { const l = (a.lineas || []).find(x => x.id === id); if (l) return { a, l }; } return null; };
+// La línea (y el tramo) de una tarjeta. La línea entera, para practicarla desde su pantalla, es una
+// tarjeta de paso ({ _entera: true }); las tarjetas antiguas, de antes de los tramos, también la línea entera.
 // soloLeer: cuando solo hace falta saber de qué línea y apertura es (sin tablero)
 function lineaDeTarjeta(t, soloLeer = false) {
   if (!t || t.tipo !== 'linea') return null;
-  for (const a of aperturas()) {
-    const l = (a.lineas || []).find(x => x.id === t.ref_id);
-    if (l) { const ej = soloLeer ? leerRO(l.pgn) : leerPgn(l.pgn); return ej ? { a, l, ej } : null; }
-  }
-  return null;
+  const x = lineaPorId(t.ref_id);
+  if (!x) return null;
+  const ej = soloLeer ? leerRO(x.l.pgn) : leerPgn(x.l.pgn);
+  if (!ej) return null;
+  if (t._entera || !t.datos?.clave) return { ...x, ej, tramo: null };
+  const tramo = tramosDe(x.a, x.l, leerRO(x.l.pgn)).find(tr => tr.clave === t.datos.clave);
+  return tramo ? { ...x, ej, tramo } : null;
 }
-const tarjetasDeApertura = a => { const ids = new Set((a.lineas || []).map(l => l.id)); return tarjetas().filter(t => t.tipo === 'linea' && ids.has(t.ref_id)); };
+// Un tramo nuevo no sale hasta que hayas empezado el anterior de su línea
+function tramoBloqueado(t, m) {
+  if (t.tipo !== 'linea' || !R.esNueva(t)) return false;
+  const ln = lineaDeTarjeta(t, true);
+  if (!ln?.tramo || ln.tramo.n === 1) return false;
+  const prev = tramosDe(ln.a, ln.l, ln.ej)[ln.tramo.n - 2], tp = prev && (m || tarjetasPorClave()).get(prev.clave);
+  return !!tp && R.esNueva(tp);
+}
+const tarjetasDeApertura = a => { const m = tarjetasPorClave(), out = new Set(); for (const l of a.lineas || []) for (const tr of tramosConTarjeta(a, l, m)) if (tr.t) out.add(tr.t); return [...out]; };
+// Cuánto has estudiado una línea: sus tramos, la línea entera y las tarjetas de antes de los tramos
+function estudioLinea(a, l) {
+  const ids = new Set(['entera:' + l.id]);
+  for (const tr of tramosConTarjeta(a, l)) if (tr.t) ids.add(tr.t.id);
+  const r = { total: 0, mal: 0 };
+  for (const id of ids) { const e = estudioDe(id); r.total += e.total; r.mal += e.mal; }
+  return r;
+}
+// Estado de un tramo, en palabras y en color (para la pantalla de la línea)
+function estadoTramo(t) {
+  if (!t) return ['nu', 'Nuevo'];
+  const h = historialPorTarjeta().get(t.id) || [], e = R.estadoTarjeta(t, h), hoy = R.tocaHoy(t, R.hoyISO());
+  if (e === 'nueva') return ['nu', 'Nuevo'];
+  if (e === 'consolidada') return ['ok', 'Asimilado'];
+  const u = t.ultimo_resultado;
+  return [u === 'mal' ? 'ko' : u === 'regular' ? 're' : 'bi', (u === 'mal' ? 'Fallado' : u === 'regular' ? 'Regular' : 'Aprendiendo') + (hoy ? ' · hoy' : '')];
+}
 // Jugadas difíciles: las que más fallas de tus líneas (cada tarjeta recuerda en
 // datos.dificiles cuántas veces fallaste cada jugada tuya)
 function jugadasDificiles(a) {
@@ -5231,8 +5432,7 @@ function jugadasDificiles(a) {
   for (const t of (a ? tarjetasDeApertura(a) : tarjetas().filter(x => x.tipo === 'linea'))) {
     const ln = lineaDeTarjeta(t);
     if (!ln) continue;
-    const tope = Math.min(RP.limitePlies(ln.a), ln.ej.jugadas.length);
-    for (const [k, veces] of Object.entries(t.datos?.dificiles || {})) if (veces > 0 && +k < tope) lista.push({ dificil: true, t, idx: +k, veces, ...ln });
+    for (const [k, veces] of Object.entries(t.datos?.dificiles || {})) if (veces > 0 && +k < ln.ej.jugadas.length) lista.push({ dificil: true, t, idx: +k, veces, ...ln });
   }
   return lista.sort((x, y) => y.veces - x.veces);
 }
@@ -5244,7 +5444,6 @@ function anotarDificiles(t, falladas, limpias) {
   d.dificiles = f;
   t.datos = d;
 }
-const tarjetaDeLinea = l => tarjetas().find(t => t.tipo === 'linea' && t.ref_id === l.id);
 const RES_TXT = { bien: 'Te sale bien', regular: 'Regular', mal: 'Fallada' };
 const filaAvisos = l => l.map(x => `<li class="${x.tipo}">${ico(ESTADO_PASO[x.tipo][0], 'peq')}<span>${esc(x.texto)}</span></li>`).join('');
 
@@ -5306,10 +5505,12 @@ function vApertura(v, id) {
   const padre = padreDe(a);
   const hijas = padre ? [] : RP.hijasDe(aperturas(), a.id);
   const fichas = (a.conceptos || []).map(cid => D.obtener('conceptos', cid)).filter(Boolean);
-  const estadoLinea = l => {
+  const mClave = tarjetasPorClave();
+  const estadoLinea = l => {   // el peor de sus tramos (y cuántos llevas)
     if (!lineaEntrenable(a, l.ej, l)) return `<span class="res-punto corta" title="Aún corta para entrenar"></span>`;
-    const t = tarjetaDeLinea(l);
-    return `<span class="res-punto ${t?.ultimo_resultado || ''}" title="${t?.ultimo_resultado ? RES_TXT[t.ultimo_resultado] : 'Sin entrenar'}"></span>`;
+    const trs = tramosConTarjeta(a, l, mClave), hechos = trs.filter(x => x.t?.ultimo_resultado);
+    const peor = hechos.map(x => x.t.ultimo_resultado).sort((x, y) => (RANGO_RES[y] || 0) - (RANGO_RES[x] || 0))[0];
+    return `<span class="res-punto ${peor || ''}" title="${peor ? RES_TXT[peor] : 'Sin entrenar'} · ${hechos.length} de ${trs.length} ${trs.length === 1 ? 'tramo' : 'tramos'}"></span>`;
   };
   const filaLinea = l => {
     const sep = r.principal && l.tipo !== 'principal' && l.ej ? RP.separacion(l.ej, r.principal.ej) : -1;
@@ -5321,7 +5522,7 @@ function vApertura(v, id) {
       ${insigniaRevisada((a.lineas || []).find(x => x.id === l.id) || l)}${ico('flecha', 'peq')}</a>`;
   };
   const entrenables = (a.lineas || []).filter(l => lineaEntrenable(a, leerRO(l.pgn), l));
-  const hoyToca = R.pendientes(tarjetasDeApertura(a)).length;
+  const tramosAp = tarjetasDeApertura(a), hoyToca = R.pendientes(tramosAp.filter(t => !R.esNueva(t))).length;
   const dificiles = jugadasDificiles(a).length;
   const seccion = (titulo, contenido, clave) => contenido ? `<h3 class="sec">${titulo} <a class="btn-ico peq" href="#/editar-apertura/${a.id}?campo=${clave}" aria-label="Editar">${ico('editar')}</a></h3><div class="md">${md(contenido)}</div>` : '';
   v.innerHTML = `
@@ -5343,7 +5544,7 @@ function vApertura(v, id) {
       <p class="nota">Preparada al <b>${r.pct}%</b></p>
     </article>
     ${entrenables.length ? `<a class="tarjeta practicar" href="#/repaso?ap=${a.id}">${ico('entrenar')}<span><b>Entrenar esta apertura</b>
-        <small>${entrenables.length} ${entrenables.length === 1 ? 'línea' : 'líneas'}${hoyToca ? ` · ${hoyToca} ${hoyToca === 1 ? 'toca' : 'tocan'} hoy` : ''} · primero las que peor llevas</small></span>${ico('flecha', 'peq')}</a>` : ''}
+        <small>${entrenables.length} ${entrenables.length === 1 ? 'línea' : 'líneas'} · ${tramosAp.length} ${tramosAp.length === 1 ? 'tramo' : 'tramos'}${hoyToca ? ` · ${hoyToca} ${hoyToca === 1 ? 'toca' : 'tocan'} hoy` : ''} · primero lo que peor llevas</small></span>${ico('flecha', 'peq')}</a>` : ''}
     ${dificiles ? `<a class="tarjeta practicar" href="#/repaso?dificiles=1&ap=${a.id}">${ico('rayo')}<span><b>Mis jugadas difíciles</b>
         <small>${dificiles} ${dificiles === 1 ? 'jugada que sueles fallar' : 'jugadas que sueles fallar'} en esta apertura</small></span>${ico('flecha', 'peq')}</a>` : ''}
     ${padre ? '' : `<h3 class="sec">Ramas de la apertura <small>${hijas.length || ''}</small></h3>
@@ -6655,7 +6856,7 @@ function vPartida(v, id, q) {
         ${rep.estado === 'rival' && rep.apertura ? `<a class="btn primario peq" href="#/editar-linea/${rep.apertura.id}?l=nueva&tipo=secundaria&partida=${id}&desde=${rep.ply}&hasta=${Math.min(rep.ply + 8, ej.jugadas.length)}">${ico('mas', 'peq')} Añadirla a mi repertorio</a>` : ''}
         ${rep.estado === 'yo' && rep.linea ? `<a class="btn primario peq" href="#/linea/${rep.apertura.id}?l=${rep.linea.id}">Repasar mi línea</a><a class="btn peq" href="#/repaso?ap=${rep.apertura.id}">Entrenar la apertura</a>` : ''}
         ${rep.estado === 'sin-color' ? `<a class="btn peq" href="#/editar-partida/${id}">Indicar mi color</a>` : ''}
-        ${rep.estado === 'completa' && rep.linea && tarjetaDeLinea(rep.linea) ? `<a class="btn primario peq" href="#/repaso?linea=${tarjetaDeLinea(rep.linea).id}&desde=linea">${ico('entrenar', 'peq')} Entrenar esta línea</a>` : ''}
+        ${rep.estado === 'completa' && rep.linea && lineaEntrenable(rep.apertura, leerRO(rep.linea.pgn), rep.linea) ? `<a class="btn primario peq" href="#/repaso?entera=${rep.linea.id}&desde=linea">${ico('entrenar', 'peq')} Practicar esta línea</a>` : ''}
         ${rep.apertura ? `<a class="btn peq" href="#/partidas?ap=a:${rep.apertura.id}">Ver todas con esta apertura</a>` : ''}
         ${p.apertura_vista ? `<span class="estado hecho">${ico('check', 'peq')} Revisado</span>` : `<button class="btn peq" id="rep-visto">${ico('check', 'peq')} Visto</button>`}
       </div></section>
@@ -7181,7 +7382,9 @@ function vLinea(v, apId, q) {
   const sep = principal && l.tipo !== 'principal' ? RP.separacion(ej, leerPgn(principal.pgn)) : -1;
   const fichasAp = (a.conceptos || []).map(cid => D.obtener('conceptos', cid)).filter(Boolean);
   const librosLinea = librosCitados(l.pgn, l.nota);
-  const tarjetaLn = tarjetas().find(t => t.tipo === 'linea' && t.ref_id === l.id);
+  // Sus tramos (cada uno, su tarjeta de repaso) y practicarla entera, que es práctica
+  const trs = tramosConTarjeta(a, l), aqui = encodeURIComponent(`#/linea/${a.id}?l=${l.id}`), est = estudioLinea(a, l);
+  const entera = `#/repaso?entera=${l.id}&desde=linea`;
   v.innerHTML = `
     <div class="cab-vista">
       <a href="#/apertura/${a.id}" class="btn-ico" aria-label="Volver">${ico('atras')}</a>
@@ -7190,11 +7393,15 @@ function vLinea(v, apId, q) {
     </div>
     <div class="fila-rev">${botonRevisada(l)}</div>
     ${sep >= 0 ? `<p class="nota">Se separa de tu línea principal en <b>${esc(RP.etiquetaPly(ej, sep, verSan))}</b>.</p>` : ''}
-    ${tarjetaLn ? `<div class="fila-btn entrenar-linea">
-      <a class="btn primario" href="#/repaso?linea=${tarjetaLn.id}&desde=linea">${ico('entrenar', 'peq')} Entrenar esta línea</a>
-      ${botonesRepetir(`#/repaso?linea=${tarjetaLn.id}&desde=linea`, 'Repetir la línea')}
-      ${(() => { const e = estudioDe(tarjetaLn.id); return e.total ? `<p class="nota est-linea">Estudiada ${vecesTxt(e.total)}${e.mal ? ` · ${e.mal} ${e.mal === 1 ? 'fallo' : 'fallos'}` : ''}${tarjetaLn.datos?.asimiladaTras ? ` · <b>asimilada tras ${vecesTxt(tarjetaLn.datos.asimiladaTras)}</b>` : ''}</p>` : ''; })()}
-      <a class="btn" href="#/repaso?linea=${tarjetaLn.id}&inversa=1&desde=linea" title="Práctica: no cuenta en tu repaso">⇄ Con el bando del rival</a></div>` : ''}
+    ${trs.length ? `<div class="tramos-linea" role="list">${trs.map(tr => { const [c, txt] = estadoTramo(tr.t);
+        return `<a class="tramo-l ${c}" role="listitem" ${tr.t ? `href="#/repaso?linea=${tr.t.id}&volver=${aqui}"` : 'aria-disabled="true"'} title="Practicar este tramo (cuenta en tu repaso)">
+          <b>${l.tipo === 'trampa' ? 'Celada' : `Tramo ${tr.n}`}${c === 'ok' ? ' ✓' : ''}</b><span>${textoTramo(tr)}</span><small>${txt}</small></a>`; }).join('')}</div>
+      <p class="nota tramos-nota">Toca un tramo para practicarlo: cuenta en tu repaso. ${trs.length > 1 ? 'Los tramos que comparte con otras líneas son una sola tarjeta.' : ''}</p>
+      <div class="fila-btn entrenar-linea">
+      <a class="btn primario" href="${entera}">${ico('entrenar', 'peq')} Practicar la línea entera</a>
+      ${botonesRepetir(entera, 'Repetir la línea')}
+      ${est.total ? `<p class="nota est-linea">Estudiada ${vecesTxt(est.total)}${est.mal ? ` · ${est.mal} ${est.mal === 1 ? 'fallo' : 'fallos'}` : ''} · la línea entera es práctica: no toca tu calendario</p>` : ''}
+      <a class="btn" href="${entera}&inversa=1" title="Práctica: no cuenta en tu repaso">⇄ Con el bando del rival</a></div>` : ''}
     <div class="visor" id="visor-linea"></div>
     ${l.tipo !== 'trampa' ? `<div class="fila-btn"><a class="btn" id="cambiar-l">${ico('editar', 'peq')} <span>Cambiar mi jugada</span></a></div>
       <p class="nota">Ve con las flechas a la jugada que quieres cambiar, compruébala con «Analizar en Lichess» y pulsa «Cambiar mi jugada»: la guardas como alternativa o como nueva principal.</p>` : ''}

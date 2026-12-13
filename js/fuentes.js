@@ -52,7 +52,7 @@ function pastilla(e) {
 
 // Texto de un comentario, ya escapado, con las etiquetas convertidas en pastillas
 export function conFuentes(texto) {
-  const s = String(texto || '').replace(/\[%(critico|clase)\s+[^\]]*\]/g, '').trim();   // las marcas (momento crítico, clase) no se leen
+  const s = String(texto || '').replace(/\[%(critico|clase|tramo)\b[^\]]*\]/g, '').trim();   // las marcas (momento crítico, clase, tramo) no se leen
   let html = '', desde = 0;
   for (const m of s.matchAll(RE)) {
     const e = leerEtiqueta(m[1]);
