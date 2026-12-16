@@ -2117,3 +2117,9 @@ body.enfoque .barra-leido { bottom: calc(16px + env(safe-area-inset-bottom)); }
 .cambiar-clave summary { cursor: pointer; font-weight: 700; }
 .cambiar-clave label { margin-top: 8px; }
 .indice li.intro { margin: 0; color: inherit; }
+/* Línea de Stockfish de un error, en la partida */
+.v-motor { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0 0; }
+.v-motor .vm-t { font: 700 12px var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--suave); }
+.v-motor .vm-l { display: flex; flex-wrap: wrap; gap: 2px 4px; flex: 1 1 100%; padding: 6px 8px; border-radius: 10px; background: color-mix(in srgb, var(--texto) 7%, var(--papel)); border-left: 3px solid color-mix(in srgb, var(--texto) 35%, transparent); }
+.v-motor .vm-l .jug.on { outline: 2.5px solid var(--texto); outline-offset: 1px; font-weight: 800; background: transparent; }
+.visor-caja.con-columna .v-motor { order: 2; flex: none; margin: 0; }

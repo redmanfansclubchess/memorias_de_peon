@@ -478,6 +478,7 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     <div class="tablero"></div>
     <div class="v-lado">
       ${navJugadas()}
+      <div class="v-motor" hidden></div>
       <div class="comentario-jug"></div>
       <div class="lista-jug"></div>
       <div class="v-extra"></div>
@@ -485,11 +486,13 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     </div></div>`;
   let ply = Math.max(0, Math.min(plyInicial, ej.jugadas.length));
   let vari = null;   // viendo otra jugada buena ({ k, n }), al tocarla en la lista
+  // viendo la línea de Stockfish de un error: { k: índice de la jugada fallada, jug: la línea, volver: ply }
+  let motor = null;
   // Plegable (tarjetas de ejercicio): recogido, solo el tablero en la pregunta, sin flechas
   // (son la pista); tocar el tablero despliega las jugadas y volver a tocarlo las recoge
   let recogido = plegable;
   contenedor.classList.toggle('recogido', recogido);
-  const L = () => lineaDe(ej, vari);
+  const L = () => (motor ? { ...ej, jugadas: [...ej.jugadas.slice(0, motor.k), ...motor.jug] } : lineaDe(ej, vari));
   const nav = contenedor.querySelector('.nav-jug'), ladoCol = contenedor.querySelector('.v-lado');
   const { api, cerrar } = montar(contenedor.querySelector('.tablero'), {
     viewOnly: true, orientation: orientacion, fen: ej.fen0,
@@ -508,11 +511,21 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     const l = L(), fen = fenDe(l, ply);
     const j = ply ? l.jugadas[ply - 1] : null;
     api.set({ fen, lastMove: j ? [j.uci.slice(0, 2), j.uci.slice(2, 4)] : undefined, check: new Chess(fen).inCheck() ? colorDe(fen) : false });
-    const det = !vari && ply ? detalles?.[ply - 1] : null;
+    const det = !vari && !motor && ply ? detalles?.[ply - 1] : null;
     let mejor = null;
     if (det?.mejor) { try { const m = new Chess(fenDe(l, ply - 1)).move(det.mejor); if (m) mejor = { orig: m.from, dest: m.to, brush: 'paleGrey' }; } catch (e) { /* jugada que no cuadra: sin flecha */ } }
     api.setAutoShapes(recogido ? [] : [...formasDe(l, ply), ...(mejor ? [mejor] : [])]);
-    const txt = (vari ? 'Otra buena · ' : '') + (ply ? etiquetaJugada(l, ply) : (ej.jugadas.length ? 'Posición inicial' : ''));
+    const txt = (vari ? 'Otra buena · ' : motor && ply > motor.k ? 'Stockfish · ' : '') + (ply ? etiquetaJugada(l, ply) : (ej.jugadas.length ? 'Posición inicial' : ''));
+    // La línea de Stockfish de este error: se ve en el tablero, a tu ritmo, y vuelves a la partida
+    const vm = contenedor.querySelector('.v-motor');
+    if (motor) {
+      vm.innerHTML = `<span class="vm-t">Línea de Stockfish</span><span class="vm-l">${motor.jug.map((x, i) => { const n = motor.k + i + 1;
+        return `<button type="button" class="jug${n === ply ? ' on' : ''}" data-mply="${n}">${esc(etiquetaJugada(l, n))}</button>`; }).join(' ')}</span><button type="button" class="btn peq" data-salir-motor>Volver a la partida</button>`;
+      vm.hidden = false;
+    } else if (det?.linea?.length) {
+      vm.innerHTML = `<button type="button" class="btn peq" data-motor>▶ Ver la línea de Stockfish</button>`;
+      vm.hidden = false;
+    } else { vm.innerHTML = ''; vm.hidden = true; }
     contenedor.querySelector('.ply-txt').innerHTML = det
       ? `<span class="ev-etq ev-${det.rival ? 'r' : det.t}" title="${det.mejor ? esc('Lo mejor (Stockfish): ' + verSan(det.mejor) + ' · la flecha gris') : ''}">${NOMBRE_ERROR[det.t]}${det.rival ? ' del rival' : ''}</span>${esc(txt)}`
       : esc(txt);
@@ -523,24 +536,33 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     cc.classList.toggle('con-critico', ids.length > 0);
     cc.hidden = !texto && !ids.length;
     const lj = contenedor.querySelector('.lista-jug');
-    lj.innerHTML = listaJugadas(ej, ply, null, errores, vari);
+    lj.innerHTML = listaJugadas(ej, motor ? motor.volver : ply, null, errores, vari);
     contenedor.querySelector('.nav-jug').hidden = !ej.jugadas.length;
     centrarLista();
-    alMover(ply);
+    alMover(motor ? motor.volver : ply);
   }
   contenedor.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.hasAttribute('data-lichess')) return abrirEnLichess(vari ? L() : ej, ply, { pgn: vari ? null : pgnLichess, id: vari ? null : idLichess, color: orientacion });
     if (b.dataset.ir) return paso(b.dataset.ir);
+    if (b.hasAttribute('data-motor')) {
+      const d = detalles?.[ply - 1], k = ply - 1, jug = [];
+      try { const c = new Chess(fenDe(ej, k)); for (const san of d.linea) { const m = c.move(san); jug.push({ san: m.san, uci: m.from + m.to + (m.promotion || ''), fen: c.fen(), comentario: '', formas: [] }); } } catch (e) { /* hasta donde se pueda leer */ }
+      if (!jug.length) return;
+      motor = { k, jug, volver: ply }; vari = null; ply = k + 1;
+      return pintar();
+    }
+    if (b.hasAttribute('data-salir-motor')) { ply = motor.volver; motor = null; return pintar(); }
+    if (b.dataset.mply) { ply = +b.dataset.mply; return pintar(); }
     if (b.dataset.alt) { const [k, n] = b.dataset.alt.split('.').map(Number); vari = { k, n }; ply = +b.dataset.ply; }
-    else if (b.dataset.ply) { vari = null; ply = +b.dataset.ply; }
+    else if (b.dataset.ply) { vari = null; motor = null; ply = +b.dataset.ply; }
     pintar();
   });
   // Botones y teclado; retroceder hasta antes de la otra jugada buena vuelve a la principal
   function paso(dir) {
-    if (dir === 'ini') { vari = null; ply = 0; }
-    if (dir === 'ant') { ply = Math.max(0, ply - 1); if (vari && ply <= vari.k) vari = null; }
+    if (dir === 'ini') { vari = null; motor = null; ply = 0; }
+    if (dir === 'ant') { ply = Math.max(0, ply - 1); if (vari && ply <= vari.k) vari = null; if (motor && ply <= motor.k) { ply = motor.volver; motor = null; } }
     if (dir === 'sig') ply = Math.min(L().jugadas.length, ply + 1);
     if (dir === 'fin') ply = L().jugadas.length;
     pintar();
@@ -554,7 +576,7 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     window.dispatchEvent(new Event('resize'));   // el tablero se reajusta a lo que ocupa ahora
   });
   pintar();
-  return { cerrar: () => { soltarTeclas(); cerrar(); }, ply: () => ply, ir(n) { vari = null; ply = Math.max(0, Math.min(n, ej.jugadas.length)); pintar(); },
+  return { cerrar: () => { soltarTeclas(); cerrar(); }, ply: () => (motor ? motor.volver : ply), ir(n) { vari = null; motor = null; ply = Math.max(0, Math.min(n, ej.jugadas.length)); pintar(); },
     marcarErrores(m, d = null) { errores = m; detalles = d; pintar(); },
     extra: contenedor.querySelector('.v-extra'),
     abrirLichess: () => abrirEnLichess(vari ? L() : ej, ply, { pgn: vari ? null : pgnLichess, id: vari ? null : idLichess, color: orientacion }) };
@@ -1375,3 +1397,37 @@ export function textoJugadas(ej) {
 }
 
 export { esc as escapar };
+
+// ---------------------------------------------------------------------
+//  ¿Qué tipo de error fue? Una pista para sugerir la ficha al convertir los errores de Lichess.
+//  fen: la posición antes de tu jugada · jugada: la que hiciste · mejor: la de Stockfish (SAN).
+//  'doble' (la buena atacaba dos piezas), 'colgada' (comía algo sin defensa), 'enroque' (moviste
+//  un peón delante de tu rey enrocado), 'directa' (la buena era un jaque o una captura) o null.
+// ---------------------------------------------------------------------
+const VALOR_P = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+export function motivoError(fen, jugada, mejor) {
+  let best = null, tras = null;
+  try { tras = new Chess(fen); best = tras.move(mejor); } catch (e) { best = null; }
+  const yo = fen.split(' ')[1], rival = yo === 'w' ? 'b' : 'w';
+  if (best) {
+    let atacadas = [];
+    try {
+      const f = tras.fen().split(' '); f[1] = yo; f[3] = '-';
+      atacadas = new Chess(f.join(' ')).moves({ square: best.to, verbose: true }).filter(m => m.captured && VALOR_P[m.captured] >= 3).map(m => m.to);
+    } catch (e) { /* posición rara: sin ataque doble */ }
+    if (tras.inCheck()) atacadas.push('rey');
+    if (new Set(atacadas).size >= 2) return 'doble';
+    if (best.captured && VALOR_P[best.captured] >= 3) { try { if (!tras.isAttacked(best.to, rival)) return 'colgada'; } catch (e) { /* sin isAttacked */ } }
+  }
+  // Tu jugada: un peón delante de tu rey enrocado (f, g, h con el rey en g/h; a, b, c con el rey en a/b/c)
+  try {
+    const c = new Chess(fen), m = c.move(jugada);
+    if (m && m.piece === 'p' && !m.captured) {
+      const filas = c.board().flat().filter(Boolean), rey = filas.find(x => x.type === 'k' && x.color === yo);
+      const fr = rey?.square?.[0], fp = m.from[0];
+      if (fr && ((/[gh]/.test(fr) && /[fgh]/.test(fp)) || (/[abc]/.test(fr) && /[abc]/.test(fp)))) return 'enroque';
+    }
+  } catch (e) { /* jugada que no cuadra */ }
+  if (best && (best.captured || /[+#]/.test(best.san))) return 'directa';
+  return null;
+}
