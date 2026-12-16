@@ -138,3 +138,42 @@ export function entradaCitada(indice, detalle) {
   const k = /^(cap|ch)/i.test(m[1]) ? 'cap' : /^part/i.test(m[1]) && !/partida/i.test(m[1]) ? 'parte' : 'partida';
   return indice.findIndex(e => e.k === k && e.n === m[2].toUpperCase());
 }
+
+// ---------------------------------------------------------------------
+//  BUSCAR EN UN LIBRO: sin distinguir mayúsculas ni tildes. Una jugada en español (Cf3, Axb5)
+//  se busca también en inglés (Nf3, Bxb5), que es como vienen los libros.
+// ---------------------------------------------------------------------
+// Minúsculas y sin tildes, con la misma longitud que el original (para resaltar en su sitio)
+function plano(s) {
+  let o = '';
+  for (let i = 0; i < s.length; i++) { const d = s[i].normalize('NFD')[0].toLowerCase(); o += d.length === 1 ? d : s[i]; }
+  return o;
+}
+const PIEZA_EN = { C: 'N', A: 'B', T: 'R', D: 'Q', R: 'K' };
+function variantesBusqueda(q) {
+  const v = [q.trim()];
+  const m = /^([CATDR])(x?[a-h]?[1-8]?x?[a-h][1-8].*)$/.exec(q.trim());
+  if (m) v.push(PIEZA_EN[m[1]] + m[2]);
+  return [...new Set(v.map(plano).filter(x => x.length >= 2))];
+}
+// Dónde aparece q en un texto: [{ i, len }], en orden
+export function buscarEnTexto(texto, q, maximo = Infinity) {
+  const p = plano(String(texto)), r = [];
+  for (const v of variantesBusqueda(q)) {
+    let i = p.indexOf(v);
+    while (i >= 0 && r.length < maximo * 2) { r.push({ i, len: v.length }); i = p.indexOf(v, i + v.length); }
+  }
+  return r.sort((a, b) => a.i - b.i).slice(0, maximo);
+}
+// Resultados en el libro entero: capítulo (k), el número de aparición dentro de ese capítulo (n)
+// y un trocito de texto alrededor
+export function buscarEnLibro(texto, indice, q, maximo = 200) {
+  const t = String(texto), ix = indice || [];
+  const capDe = pos => { let k = 0; for (let j = 0; j < ix.length; j++) if (ix[j].i <= pos) k = j; else break; return k; };
+  const vistos = new Map();
+  return buscarEnTexto(t, q, maximo).map(h => {
+    const k = capDe(h.i), n = vistos.get(k) || 0; vistos.set(k, n + 1);
+    const limpio = x => x.replace(/\s+/g, ' ');
+    return { k, n, antes: limpio(t.slice(Math.max(0, h.i - 50), h.i)).trimStart(), txt: t.slice(h.i, h.i + h.len), despues: limpio(t.slice(h.i + h.len, h.i + h.len + 60)).trimEnd() };
+  });
+}

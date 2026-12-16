@@ -460,8 +460,9 @@ export async function restaurarCopia(copia) {
 }
 
 // ---------------------------------------------------------------------
-//  Texto completo de los libros (tabla libros_texto). No se guarda en el
-//  dispositivo ni va en la copia de seguridad: se baja solo cuando lo pides.
+//  Texto completo de los libros (tabla libros_texto). No va en la copia de seguridad: se baja
+//  cuando lo abres y se queda guardado en el dispositivo (caché del navegador), para leerlo y
+//  buscar en él sin conexión. Si lo sustituyes en otro dispositivo, cambia su fecha y se baja otra vez.
 // ---------------------------------------------------------------------
 const textos = new Map();   // lo ya bajado en esta sesión
 async function conexion() {
@@ -473,13 +474,28 @@ function errorTexto(error) {
   if (faltaTabla(error.message)) return new Error('Falta la tabla de libros en Supabase: ejecuta el SQL de la versión 12.');
   return new Error(traducirError(error.message));
 }
+const CACHE_TEXTOS = 'mdp-libros-texto';
+const claveTexto = id => `./libro-texto/${id}?v=${encodeURIComponent(mem.libros?.get(id)?.texto_fecha || '')}`;
+async function textoDeCache(id) {
+  try { const r = await (await caches.open(CACHE_TEXTOS)).match(claveTexto(id)); return r ? await r.text() : undefined; } catch (e) { return undefined; }
+}
+async function textoACache(id, texto) {
+  try {
+    const c = await caches.open(CACHE_TEXTOS);
+    for (const k of await c.keys()) if (k.url.includes(`/libro-texto/${id}?`)) await c.delete(k);   // versiones viejas
+    if (texto != null) await c.put(claveTexto(id), new Response(texto, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
+  } catch (e) { /* sin caché (modo privado…): se baja cada vez */ }
+}
 export async function leerTextoLibro(id) {
   if (textos.has(id)) return textos.get(id);
+  const guardado = await textoDeCache(id);
+  if (guardado !== undefined) { textos.set(id, guardado); return guardado; }
   await conexion();
   const { data, error } = await sb.from('libros_texto').select('texto').eq('libro_id', id).maybeSingle();
   if (error) throw errorTexto(error);
   const t = data ? data.texto : null;
   textos.set(id, t);
+  if (t) textoACache(id, t);
   return t;
 }
 export async function guardarTextoLibro(id, texto) {
@@ -492,12 +508,14 @@ export async function guardarTextoLibro(id, texto) {
   const { error } = await sb.from('libros_texto').upsert([{ libro_id: id, texto, editado_en: new Date().toISOString() }], { onConflict: 'libro_id' });
   if (error) throw errorTexto(error);
   textos.set(id, texto);
+  textoACache(id, texto);
 }
 export async function quitarTextoLibro(id) {
   await conexion();
   const { error } = await sb.from('libros_texto').delete().eq('libro_id', id);
   if (error) throw errorTexto(error);
   textos.set(id, null);
+  textoACache(id, null);
 }
 
 window.addEventListener('online', () => { avisar('red'); sincronizar(); });

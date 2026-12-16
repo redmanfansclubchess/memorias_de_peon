@@ -212,13 +212,15 @@ function encajarAlto(el, ajuste) {
       if (fx && !lateral) {
         // Caja de texto justo encima (el porqué de cada jugada): alto fijo mientras miras, para que
         // el tablero no suba ni baje. Manda el tablero entero en pantalla; la caja se queda con lo
-        // que sobre (entre 2 y 5 líneas) y, si el texto es largo, se desliza dentro.
+        // que sobre (2 líneas en el móvil, hasta 4 en pantallas anchas) y, si el texto es largo, se desliza dentro.
         // Si lo de arriba (títulos) no deja sitio para el tablero a lo ancho, la página baja sola
         // hasta dejar la caja justo bajo la cabecera (solo al entrar: luego no se mueve).
         const y = r => r.getBoundingClientRect().top + window.scrollY;
         const hueco = y(el) - (y(fx) + fx.offsetHeight);
         const cab = document.body.classList.contains('enfoque') ? 0 : (document.querySelector('.cab')?.offsetHeight || 0);
-        const MIN = 54, MAX = 120;
+        // En el móvil, 2 líneas de texto (lo largo se desliza dentro); en pantallas anchas, hasta 4
+        const lh = parseFloat(getComputedStyle(fx).lineHeight) || 19.6, pad = 16;
+        const MIN = Math.ceil(2 * lh + pad), MAX = ancho < 560 ? MIN : Math.ceil(4 * lh + pad);
         const libre = desde => alto - desde - hueco - ajuste.abajo() - barra - 12;
         if (bajar == null) bajar = libre(y(fx)) - MIN >= ancho - 4 ? 0 : Math.max(0, y(fx) - cab - 8);
         const espacio = libre(y(fx) - bajar);
@@ -465,7 +467,9 @@ const navJugadas = (extra = '') => `<div class="nav-jug">
       <button data-ir="fin" class="nav-ext" aria-label="Final">${icoNav('fin')}</button>${extra}
     </div>`;
 
-export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInicial = 0, alMover = () => {}, pgnLichess = null, idLichess = null, botonLichess = true, alColumna = null, critico = null, errores = null, plegable = false } = {}) {
+export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInicial = 0, alMover = () => {}, pgnLichess = null, idLichess = null, botonLichess = true, alColumna = null, critico = null, errores = null, detalles = null, plegable = false } = {}) {
+  // detalles (partida analizada): { índice de jugada: { t, rival, mejor } } para rotular la jugada y
+  // dibujar en gris transparente la mejor según Stockfish (solo esa jugada, sin amenazas)
   // En pantalla estrecha: tablero, flechas, comentario y jugadas, uno debajo de otro.
   // En pantalla ancha (CSS + encajarAlto): el tablero a la izquierda y «.v-lado» a la derecha,
   // con las jugadas arriba (se desplazan dentro), el comentario y las flechas abajo.
@@ -504,8 +508,14 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     const l = L(), fen = fenDe(l, ply);
     const j = ply ? l.jugadas[ply - 1] : null;
     api.set({ fen, lastMove: j ? [j.uci.slice(0, 2), j.uci.slice(2, 4)] : undefined, check: new Chess(fen).inCheck() ? colorDe(fen) : false });
-    api.setAutoShapes(recogido ? [] : formasDe(l, ply));
-    contenedor.querySelector('.ply-txt').textContent = (vari ? 'Otra buena · ' : '') + (ply ? etiquetaJugada(l, ply) : (ej.jugadas.length ? 'Posición inicial' : ''));
+    const det = !vari && ply ? detalles?.[ply - 1] : null;
+    let mejor = null;
+    if (det?.mejor) { try { const m = new Chess(fenDe(l, ply - 1)).move(det.mejor); if (m) mejor = { orig: m.from, dest: m.to, brush: 'paleGrey' }; } catch (e) { /* jugada que no cuadra: sin flecha */ } }
+    api.setAutoShapes(recogido ? [] : [...formasDe(l, ply), ...(mejor ? [mejor] : [])]);
+    const txt = (vari ? 'Otra buena · ' : '') + (ply ? etiquetaJugada(l, ply) : (ej.jugadas.length ? 'Posición inicial' : ''));
+    contenedor.querySelector('.ply-txt').innerHTML = det
+      ? `<span class="ev-etq ev-${det.rival ? 'r' : det.t}" title="${det.mejor ? esc('Lo mejor (Stockfish): ' + verSan(det.mejor) + ' · la flecha gris') : ''}">${NOMBRE_ERROR[det.t]}${det.rival ? ' del rival' : ''}</span>${esc(txt)}`
+      : esc(txt);
     const com = ply ? j.comentario : ej.comentario0;
     const cc = contenedor.querySelector('.comentario-jug');
     const ids = criticosDe(com), texto = conFuentes(com);
@@ -545,7 +555,7 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
   });
   pintar();
   return { cerrar: () => { soltarTeclas(); cerrar(); }, ply: () => ply, ir(n) { vari = null; ply = Math.max(0, Math.min(n, ej.jugadas.length)); pintar(); },
-    marcarErrores(m) { errores = m; pintar(); },
+    marcarErrores(m, d = null) { errores = m; detalles = d; pintar(); },
     extra: contenedor.querySelector('.v-extra'),
     abrirLichess: () => abrirEnLichess(vari ? L() : ej, ply, { pgn: vari ? null : pgnLichess, id: vari ? null : idLichess, color: orientacion }) };
 }
@@ -1083,7 +1093,7 @@ export function leyendaFlechas() {
     <p><b>Círculos</b> ${COLORES_CIRCULO.map(([k, n]) => `<span><u class="${k}"></u>${n}</span>`).join('')}</p></details>`;
 }
 
-export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pausaInicio = 550, pedirPromocion, pistas = null, explicarAuto = false, cajaVer = null, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {} } = {}) {
+export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pausaInicio = 550, pedirPromocion, pistas = null, explicarAuto = false, cajaVer = null, otraLinea = null, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {} } = {}) {
   contenedor.innerHTML = `<div class="tablero"></div>`;
   const turnoEn = ply => colorDe(fenDe(ej, ply));
   let ultima = Math.min(fin, ej.jugadas.length);   // hasta dónde se entrena
@@ -1216,6 +1226,14 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
       alJugada({ ok: true, ply, comentario: explicar(ply - 1) });
       ponerPosicion(ideas);
       avanzar();
+      return;
+    }
+    // ¿Es la jugada de otra línea tuya? No es un fallo: te avisa y repites (no gasta intento)
+    const deOtra = otraLinea ? otraLinea(fenDe(ej, ply), orig + dest + (promotion || '')) : null;
+    if (deOtra) {
+      intentos--;
+      ponerPosicion(aprender ? [flechaBuena()] : []);
+      alJugada({ ok: false, otraLinea: deOtra, ply });
       return;
     }
     efecto('mal');

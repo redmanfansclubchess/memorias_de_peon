@@ -196,7 +196,9 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; margin: 0; }
 .lista-jug:empty { display: none; }
 .jnum { color: var(--suave); margin-left: 4px; font-variant-numeric: tabular-nums; }
 .jug { border: 0; background: none; padding: 2px 5px; border-radius: 6px; cursor: pointer; font-weight: 500; }
-.jug.on { background: var(--acento); color: var(--acento-txt); }
+.jug.on { background: color-mix(in srgb, var(--acento) 22%, transparent); }
+/* La jugada en la que estás: un marco fijo, que no tapa el color del error de Lichess */
+.lista-jug .jug.on, .lista-jug .jug.alt.on { outline: 2.5px solid var(--texto); outline-offset: 1px; font-weight: 800; position: relative; z-index: 1; }
 
 /* ---------- Editor de ejemplo ---------- */
 .editor { margin-top: 12px; }
@@ -552,6 +554,7 @@ body.enfoque .ej-pie { margin-top: 12px; }
 .rep-notas .mal { background: var(--mal); } .rep-notas .regular { background: var(--regular); } .rep-notas .bien { background: var(--bien); }
 .rep-aviso { margin: 10px 0 0; font-weight: 600; }
 .rep-aviso.mal { color: var(--mal); }
+.rep-aviso.info { color: var(--texto); background: color-mix(in srgb, var(--s-re) 12%, var(--papel)); border-radius: 8px; padding: 6px 10px; font-weight: 600; }
 .rep-pistas { margin-top: 10px; }
 .pista-rep { margin: 6px 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--acento) 10%, transparent); font-family: var(--serif); }
 #rep-ayuda { margin-top: 12px; }
@@ -775,8 +778,7 @@ body.enfoque .ej-pie { margin-top: 12px; }
 /* ---------- 5.2: la pregunta del ejercicio y «Sugerir comentario» ---------- */
 .lista-jug .jug.preg { background: color-mix(in srgb, var(--acento) 18%, var(--papel)); outline: 2px solid var(--acento); outline-offset: -2px; font-weight: 700; }
 .lista-jug .jug.preg i { font-style: normal; font-weight: 800; color: var(--acento); margin-right: 3px; }
-.lista-jug .jug.preg.on { background: var(--acento); color: var(--acento-txt); }
-.lista-jug .jug.preg.on i { color: var(--acento-txt); }
+.lista-jug .jug.preg.on { background: color-mix(in srgb, var(--acento) 18%, var(--papel)); }
 .lista-jug .jug.previa { opacity: .5; }
 .ej-preg { margin: 4px 0 8px; }
 .ej-preg p { margin: 4px 0; }
@@ -852,12 +854,25 @@ textarea.soltar { outline: 2px dashed var(--acento); outline-offset: 2px; }
 .fuente-modelo small { text-transform: uppercase; letter-spacing: .04em; color: var(--suave); margin-right: 4px; }
 /* Índice de los libros (v5.9) */
 .indice { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
-.indice li a { display: block; padding: 7px 8px; border-radius: 8px; color: inherit; text-decoration: none; font-size: 14px; }
-.indice li a:hover { background: var(--fondo); }
+.indice { gap: 6px; }
+.indice li a { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 12px; border-radius: 10px; color: inherit; text-decoration: none; font-size: 15px;
+  background: var(--papel); border: 1px solid var(--linea); box-shadow: 0 1px 0 color-mix(in srgb, var(--texto) 6%, transparent); }
+.indice li a:active { transform: scale(.99); background: var(--fondo); }
+@media (hover: hover) { .indice li a:hover { background: var(--fondo); border-color: color-mix(in srgb, var(--acento) 45%, var(--linea)); } }
+.indice .ix-t { flex: 1; min-width: 0; }
+.indice .ix-ir { font-size: 22px; line-height: 1; color: var(--suave); }
+.indice .ix-ok { font-weight: 800; color: var(--bien); }
+.indice .ix-nota { color: var(--suave); font-size: 13px; }
+.indice li.leido a { border-color: color-mix(in srgb, var(--bien) 45%, var(--linea)); background: color-mix(in srgb, var(--bien) 6%, var(--papel)); }
 .indice li.parte a { font-weight: 700; margin-top: 6px; }
 .indice li.cap a, .indice li.partida a { padding-left: 18px; }
 .indice li.citado a { background: color-mix(in srgb, var(--acento) 14%, var(--papel)); font-weight: 600; }
-.texto-libro { white-space: pre-wrap; word-break: break-word; font: 13px/1.55 var(--sans); max-height: 70vh; overflow: auto; background: var(--fondo); padding: 12px; border-radius: 10px; }
+.texto-libro { word-break: break-word; font: 17px/1.65 var(--serif); max-width: 40em; margin: 6px auto 14px; }
+.texto-libro p { margin: 0 0 .85em; }
+.texto-libro p.lj { font: 600 15px/1.5 var(--sans); margin: 0 0 .5em; padding: 4px 10px; border-left: 3px solid var(--linea); background: var(--fondo); border-radius: 0 8px 8px 0; }
+.texto-libro mark, .cap-busca mark, .b-hall mark { background: color-mix(in srgb, var(--ev-i, #f2d35c) 60%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.texto-libro mark.actual { outline: 2.5px solid var(--texto); outline-offset: 1px; }
+@media (min-width: 700px) { .texto-libro { font-size: 18px; } }
 .capitulo h2 { font-family: var(--serif); margin: 2px 0 10px; }
 .ix-lista { display: grid; gap: 6px; margin: 10px 0; }
 .ix-fila { display: flex; gap: 6px; align-items: center; }
@@ -1028,13 +1043,14 @@ details.sin-empezar:not([open]) > summary h3::after { content: ' ▸'; }
 .visor-caja.con-columna .lista-jug .jhueco { display: block; padding: 5px 10px; color: var(--suave); }
 .visor-caja.con-columna .lista-jug .jhueco::before { content: '…'; }
 .visor-caja.con-columna .lista-jug .jug { text-align: left; padding: 5px 10px; border-radius: 0; width: 100%; }
-.visor-caja.con-columna .lista-jug .jug:hover { background: color-mix(in srgb, var(--acento) 14%, transparent); }
-.visor-caja.con-columna .lista-jug .jug.on { background: var(--acento); color: var(--acento-txt); }
+@media (hover: hover) { .visor-caja.con-columna .lista-jug .jug:not([class*="ev-"]):not(.on):hover { background: color-mix(in srgb, var(--acento) 14%, transparent); } }
+.visor-caja.con-columna .lista-jug .jug.on { outline-offset: -3px; }
 .visor-caja.con-columna .comentario-jug { order: 2; margin: 0; max-height: 32%; overflow-y: auto; flex: none; font-size: 15px; }
 .visor-caja.con-columna .v-extra { order: 3; flex: none; max-height: 45%; overflow-y: auto; }
 .visor-caja.con-columna .v-extra .pista, .visor-caja.con-columna .v-extra .guia-ap { margin: 0 0 8px; }
 .visor-caja.con-columna .nav-jug { order: 4; flex: none; margin: 0; width: auto; justify-content: space-between; }
-.visor-caja.con-columna .nav-jug .ply-txt { flex: 1; text-align: center; }
+.visor-caja.con-columna .nav-jug { flex-wrap: wrap; row-gap: 6px; }
+.visor-caja.con-columna .nav-jug .ply-txt { order: -1; flex: 0 0 100%; text-align: center; }
 .visor-caja.con-columna .btn-lichess { order: 5; flex: none; margin: 0; }
 
 /* Al practicar: el tablero a la izquierda; el enunciado, las pistas y los botones, a la derecha */
@@ -1330,8 +1346,6 @@ main:has(.rep-tarjeta.con-columna) { padding-bottom: calc(var(--barra) + env(saf
 .lista-jug .jug.ev-b { background: color-mix(in srgb, var(--ev-b) 26%, transparent); }
 .lista-jug .jug sup { font-size: .72em; font-weight: 800; margin-left: 1px; vertical-align: .35em; line-height: 0; }
 .lista-jug .jug.ev-i sup { color: var(--ev-i-txt); } .lista-jug .jug.ev-m sup { color: var(--ev-m); } .lista-jug .jug.ev-b sup { color: var(--ev-b); }
-.lista-jug .jug.on sup { color: inherit; }
-.lista-jug .jug.on.ev-b { box-shadow: inset 0 -3px 0 var(--ev-b); } .lista-jug .jug.on.ev-m { box-shadow: inset 0 -3px 0 var(--ev-m); } .lista-jug .jug.on.ev-i { box-shadow: inset 0 -3px 0 var(--ev-i); }
 .ev-ley { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--suave); white-space: nowrap; margin-right: 8px; }
 .ev-ley::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--ev-i); }
 .ev-ley.ev-m::before { background: var(--ev-m); } .ev-ley.ev-b::before { background: var(--ev-b); }
@@ -2037,7 +2051,7 @@ a.volver .ico { width: 18px; height: 18px; stroke-width: 2.4; }
 .lib-resumen { font-size: 13px; color: var(--suave); margin: 0 0 8px; }
 .libro-ficha .lib-est { font-size: 12.5px; }
 /* Ver pasar el inicio de un tramo: el porqué de cada jugada, encima del tablero */
-.rep-viendo { height: 4.6em; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; box-sizing: border-box; margin: 0 0 8px; padding: 7px 10px; border-radius: 10px; background: color-mix(in srgb, var(--s-re) 9%, var(--papel)); border-left: 4px solid var(--s-re); font-size: 14px; line-height: 1.4; }
+.rep-viendo { height: calc(2.8em + 16px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; box-sizing: border-box; margin: 0 0 8px; padding: 7px 10px; border-radius: 10px; background: color-mix(in srgb, var(--s-re) 9%, var(--papel)); border-left: 4px solid var(--s-re); font-size: 14px; line-height: 1.4; }
 .rep-viendo .nota { margin: 0; }
 
 /* ---------- 6.11.0 · Tramos en el Cuaderno · marca de tramo en el editor ---------- */
@@ -2061,3 +2075,45 @@ a.volver .ico { width: 18px; height: 18px; stroke-width: 2.4; }
 .rep-ver #rep-ver-ant:disabled { opacity: .4; }
 .rep-tarjeta.con-columna .rep-viendo { height: auto !important; max-height: 16em; }
 #rep-ayuda .btn { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+/* 6.12.1 · destello al tocar el tablero para pasar */
+.rep-tablero { position: relative; }
+.rep-destello { position: absolute; top: 50%; z-index: 6; transform: translateY(-50%); width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 24px; color: #fff; background: rgb(0 0 0 / .45); pointer-events: none; animation: destello .45s ease-out forwards; }
+.rep-destello.izq { left: 12px; } .rep-destello.der { right: 12px; }
+@keyframes destello { from { opacity: 1; } to { opacity: 0; } }
+
+/* 6.12.1 · Bajo el tablero de una partida analizada: qué fue la jugada (tuya o del rival), con su color */
+.ply-txt .ev-etq { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; font-size: .8em; font-weight: 700; vertical-align: .08em; color: var(--texto); }
+.ply-txt .ev-etq.ev-i { background: color-mix(in srgb, var(--ev-i) 45%, var(--papel)); }
+.ply-txt .ev-etq.ev-m { background: color-mix(in srgb, var(--ev-m) 40%, var(--papel)); }
+.ply-txt .ev-etq.ev-b { background: color-mix(in srgb, var(--ev-b) 34%, var(--papel)); }
+.ply-txt .ev-etq.ev-r { background: color-mix(in srgb, var(--ev-r) 34%, var(--papel)); }
+.visor-caja:not(.con-columna) .lista-jug { max-height: 8.6em; overflow-y: auto; overscroll-behavior: contain; padding: 3px; }
+.err-acc .ya-ejercicio { background: color-mix(in srgb, var(--bien) 16%, var(--papel)); border-color: var(--bien); color: var(--bien); font-weight: 800; }
+.err-acc .ya-ejercicio svg { width: 18px; height: 18px; }
+
+/* 6.12.1 · Biblioteca */
+.lib-cols { display: flex; gap: 12px; margin: 10px 0 2px 12px; font: 700 10.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+.lib-cols span:first-child { min-width: 42px; text-align: center; }
+.notas-libro { width: 100%; box-sizing: border-box; font: 15px/1.5 var(--sans); padding: 9px 11px; border-radius: 10px; border: 1px solid var(--linea); background: var(--papel); color: var(--texto); resize: vertical; }
+.buscar-libro form { flex-wrap: nowrap; }
+.buscar-libro input { flex: 1; min-width: 0; font: 16px var(--sans); padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linea); background: var(--papel); color: var(--texto); }
+.b-hall small { white-space: normal; }
+.cap-consultados { margin-top: 18px; }
+.cap-consultados summary { cursor: pointer; font-weight: 700; color: var(--suave); }
+.cap-estado { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 6px; min-height: 1.4em; }
+.cap-leido { font-weight: 700; color: var(--bien); }
+.btn-txt { border: 0; background: none; color: var(--suave); text-decoration: underline; cursor: pointer; font-size: 13px; padding: 2px 4px; }
+.cap-notas-t { font-size: 14px; margin: 18px 0 6px; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; }
+.barra-leido { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 60; width: min(520px, calc(100% - 24px)); box-sizing: border-box;
+  background: var(--papel); border: 1px solid var(--linea); border-left: 4px solid var(--bien); border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 28px rgba(0,0,0,.18); }
+.barra-leido p { margin: 0 0 8px; font-size: 15px; }
+.barra-leido .fila-btn { margin: 0; }
+body.enfoque .barra-leido { bottom: calc(16px + env(safe-area-inset-bottom)); }
+.indice.largo { max-height: min(60vh, 34rem); overflow-y: auto; overscroll-behavior: contain; padding: 4px 4px 4px 1px; }
+#f-entrar .btn-txt { display: block; margin: 10px auto 0; }
+#olvide-txt { text-align: center; margin-top: 8px; }
+.cambiar-clave { margin: 8px 0 12px; }
+.cambiar-clave summary { cursor: pointer; font-weight: 700; }
+.cambiar-clave label { margin-top: 8px; }
+.indice li.intro { margin: 0; color: inherit; }
