@@ -1120,7 +1120,7 @@ export function leyendaFlechas() {
     <p><b>Círculos</b> ${COLORES_CIRCULO.map(([k, n]) => `<span><u class="${k}"></u>${n}</span>`).join('')}</p></details>`;
 }
 
-export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pausaInicio = 550, pedirPromocion, pistas = null, explicarAuto = false, cajaVer = null, otraLinea = null, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {} } = {}) {
+export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pausaInicio = 550, pedirPromocion, pistas = null, explicarAuto = false, cajaVer = null, otraLinea = null, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {}, mirarAtras = false, alMirar = () => {} } = {}) {
   contenedor.innerHTML = `<div class="tablero"></div>`;
   const turnoEn = ply => colorDe(fenDe(ej, ply));
   let ultima = Math.min(fin, ej.jugadas.length);   // hasta dónde se entrena
@@ -1149,6 +1149,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   // si en algún móvil el segundo toque no llega a mover, lo completamos aquí.
   let tocada = null;
   function tocar(key) {
+    if (mirando !== null) { volverDeMirar(); return; }   // mirando atrás, tocar el tablero vuelve a tu posición
     const antes = tocada;
     setTimeout(() => {
       const st = api.state; if (!st?.movable) return;
@@ -1212,7 +1213,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     if (turnoEn(ply) !== color) {        // juega el rival (si acabas de acertar y hay flechas, da tiempo a verlas)
       const pausa = ideas.length ? 1600 : ply === plyInicio ? pausaInicio : 550;
       ponerPosicion(ideas); ideas = [];
-      espera = setTimeout(() => { ply++; const jr = ej.jugadas[ply - 1]; ponerPosicion(aprender ? jr.formas || [] : []); alRival(etiquetaJugada(ej, ply), explicar(ply - 1)); avanzar(); }, pausa);
+      espera = setTimeout(() => { espera = null; ply++; const jr = ej.jugadas[ply - 1]; ponerPosicion(aprender ? jr.formas || [] : []); alRival(etiquetaJugada(ej, ply), explicar(ply - 1)); avanzar(); }, pausa);
       return;
     }
     intentos = 0; ideas = [];
@@ -1285,12 +1286,13 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     ply++;
     ponerPosicion([...tuyas, { orig: sol.uci.slice(0, 2), dest: sol.uci.slice(2, 4), brush: 'green' }]);   // la buena, con tus flechas
     alJugada({ ok: false, perdida: true, ply, jugada: etiquetaJugada(ej, ply), comentario: explicar(ply - 1) });
-    espera = setTimeout(avanzar, tuyas.length ? 2000 : 1200);
+    espera = setTimeout(() => { espera = null; avanzar(); }, tuyas.length ? 2000 : 1200);
   }
   // Pista en el tablero, por escalones (como los puzzles de Lichess): 1) el círculo en la pieza
   // que hay que mover; 2) tus flechas de esta posición o, si no dibujaste ninguna, la flecha de la
   // jugada con el color de sus reglas (rojo, ataca sin defensa; amarillo, defendida; verde, nada)
   function pistaTablero(nivel) {
+    volverDeMirar();
     if (terminado || ply >= ultima || ply < ver || turnoEn(ply) !== color) return 0;
     const s = ej.jugadas[ply], pieza = circuloPista(s.uci.slice(0, 2)), tuyas = formasEn(ply);
     if (nivel <= 1) { api.setAutoShapes([pieza]); return 1; }
@@ -1326,24 +1328,51 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     ponerPosicion(formasEn(ply));
     alVer(ply > 0 ? etiquetaJugada(ej, ply) : '', ply > inicio ? (ej.jugadas[ply - 1].comentario || '').trim() : '', false, { atras: true, alInicio: ply === inicio });
   }
+  // Mirar atrás (ejercicios): en tu turno, ‹ › pasan por las jugadas de antes sin tocar el ejercicio.
+  // El tablero solo se mira; tocarlo, o › hasta el final, te devuelve a tu posición para jugar.
+  let mirando = null;
+  const puedeMirar = () => mirarAtras && !terminado && !espera && ply > 0 && ply < ultima && ply >= ver && turnoEn(ply) === color;
+  function mirar(paso) {
+    if (mirando === null && !puedeMirar()) return;
+    const k = Math.max(0, Math.min(ply, (mirando ?? ply) + paso));
+    if (k === ply) return volverDeMirar();
+    mirando = k;
+    const fen = fenDe(ej, k), j = k ? ej.jugadas[k - 1] : null;
+    api.set({ fen, turnColor: colorDe(fen), lastMove: j ? [j.uci.slice(0, 2), j.uci.slice(2, 4)] : undefined, check: false,
+      movable: { color: undefined, dests: new Map() } });
+    api.setAutoShapes([]); tocada = null; marcar(null);
+    if (j && paso > 0) sonidoDe(j.san);
+    alMirar({ k, jugada: k ? etiquetaJugada(ej, k) : 'antes de ' + etiquetaJugada(ej, 1) });
+  }
+  function volverDeMirar() {
+    if (mirando === null) return;
+    mirando = null; sonado = ply; ponerPosicion([]);
+    alMirar(null);
+  }
   const tecla = e => {
     if (!contenedor.isConnected) return document.removeEventListener('keydown', tecla);
     if (terminado || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (mirarAtras && ply >= ver && (mirando !== null || puedeMirar()) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      if (e.key === 'ArrowRight' && mirando === null) return;
+      e.preventDefault(); mirar(e.key === 'ArrowLeft' ? -1 : 1); return;
+    }
     if (e.key === 'ArrowLeft') { if (puedeAtras()) { e.preventDefault(); verAnterior(); } return; }
     if (ply >= ver) return;
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); verSiguiente(); }
     else if (e.key === 'End') { e.preventDefault(); verHastaPregunta(); }
   };
-  if (ver > ply) document.addEventListener('keydown', tecla);
+  if (ver > ply || mirarAtras) document.addEventListener('keydown', tecla);
   avanzar();
   return {
     cerrar: () => { clearTimeout(espera); document.removeEventListener('keydown', tecla); cerrar(); },
     verSiguiente, verHastaPregunta, verAnterior, puedeAtras,
+    mirar, volverDeMirar, puedeMirar, mirando: () => mirando,
     viendo: () => ply < ver && !terminado,
     pista, pistaTablero,
     ply: () => ply,
     total: () => ultima,
     noLoSe() {
+      volverDeMirar();
       if (terminado || aprender || ply >= ultima || ply < ver || turnoEn(ply) !== color) return;
       errores++;
       ensenar();

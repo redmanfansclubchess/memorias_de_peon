@@ -2185,10 +2185,6 @@ body.enfoque .barra-leido { bottom: calc(16px + env(safe-area-inset-bottom)); }
 .rev-lista { margin: 4px 0 10px; padding-left: 20px; font-size: 14px; }
 .rev-lista small { color: var(--suave); }
 
-/* 6.16.0 · Inicio: ejemplos y, debajo, lo que puedes entrenar */
-.cifras .cifra-doble { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
-.cifras .cifra-doble b.c2 { font-size: 19px; margin-top: 6px; }
-.cifras .cifra-doble span { line-height: 1.25; }
 /* El tick solo (sin números), en las pantallas principales */
 .tick-auto.solo { padding: 0; border: 0; background: none; }
 .tick-auto.solo.grande { padding: 4px 12px 4px 4px; border: 1.5px solid color-mix(in srgb, var(--ok) 55%, transparent); background: color-mix(in srgb, var(--ok) 9%, var(--papel)); }
@@ -2211,3 +2207,42 @@ body.enfoque .barra-leido { bottom: calc(16px + env(safe-area-inset-bottom)); }
 .mates-ap .tick-auto { display: inline-flex; flex-direction: row; white-space: nowrap; }
 .mates-ap .tick-auto > span, .mates-ap .tick-auto > .tick-c { display: inline-grid; }
 .mates-ap .tick-auto > span { display: inline; }
+
+/* 6.17.0 · Inicio: las cuatro cifras iguales, en dos filas, centradas */
+.ini-lado .cifras { grid-template-columns: repeat(2, 1fr); gap: 14px 8px; max-width: 360px; width: 100%; margin-left: auto; margin-right: auto; }
+.ini-lado .cifras div { padding: 6px 0; }
+.ini-lado .cifras b { font-size: 30px; }
+.ini-lado .cifras span { display: block; margin-top: 4px; letter-spacing: .01em; }
+@media (min-width: 960px) { .ini-lado .cifras { max-width: none; padding: 18px 10px; } }
+
+/* 6.17.0 · Tu Elo en Partidas: una casilla por ritmo y la gráfica ancha debajo */
+.tarjeta.elo2 { --r-blitz: #8b5e34; --r-rapid: #2f69a3; --r-classical: #2b7a6a; display: flex; flex-direction: column; gap: 16px; }
+:root[data-tema="oscuro"] .tarjeta.elo2 { --r-blitz: #d6a46c; --r-rapid: #86afe0; --r-classical: #6fc2ad; }
+@media (prefers-color-scheme: dark) { :root[data-tema="auto"] .tarjeta.elo2 { --r-blitz: #d6a46c; --r-rapid: #86afe0; --r-classical: #6fc2ad; } }
+.elo2 .r-blitz { --c: var(--r-blitz); } .elo2 .r-rapid { --c: var(--r-rapid); } .elo2 .r-classical { --c: var(--r-classical); }
+.elo-casillas { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.elo-cas { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 12px 6px 10px; border-radius: 12px;
+  background: color-mix(in srgb, var(--fondo) 45%, var(--papel)); border: 1px solid var(--linea); }
+.elo-cas-t { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--suave); }
+.elo-pt { width: 8px; height: 8px; border-radius: 50%; background: var(--c); display: inline-block; flex: none; }
+.elo-cas b { font-family: var(--serif); font-size: 34px; line-height: 1.1; margin: 4px 0 2px; font-weight: 600; }
+.elo-cas small { font-size: 13px; color: var(--suave); }
+.elo-cas small .ok { color: var(--ok); font-weight: 600; } .elo-cas small .ko { color: var(--peligro); font-weight: 600; }
+.elo-ley { display: flex; justify-content: center; gap: 16px; font-size: 13px; color: var(--suave); margin-bottom: 8px; }
+.elo-ley span { display: inline-flex; align-items: center; gap: 6px; }
+.eg-plano { position: relative; height: 170px; margin-left: 40px; border-bottom: 1px solid var(--linea); touch-action: pan-y; cursor: crosshair; }
+.eg-plano svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.eg-plano .gl-y { left: -42px; width: 34px; }
+.eg-trazo { fill: none; stroke: var(--c); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.eg-fin, .eg-sel { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--c); border: 2px solid var(--papel); transform: translate(-50%, -50%); pointer-events: none; }
+.eg-sel { width: 11px; height: 11px; }
+.eg-eje { margin-left: 40px; }
+.eg-info { margin: 6px 0 0; text-align: center; font-size: 13px; color: var(--suave); min-height: 1.4em; }
+.eg-info b { color: var(--texto); }
+
+/* 6.17.0 · Ejercicios: ‹ › para mirar las jugadas de antes, debajo del tablero */
+.rep-mirar { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 8px auto 0; font-size: 13px; color: var(--suave); }
+.rep-mirar .btn { min-width: 44px; min-height: 36px; padding: 4px 10px; font-size: 20px; line-height: 1; }
+.rep-mirar .rm-txt { text-align: center; }
+.rep-mirar.on .rm-txt { color: var(--texto); }
+.rep-mirar.on .rm-txt b { color: var(--acento); }
