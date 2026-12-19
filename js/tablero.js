@@ -662,6 +662,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
       </span>
       <button data-acc="deshacer" class="chip" aria-label="Deshacer el último dibujo" title="Deshacer">↶ Deshacer</button>
       <button data-acc="limpiar" class="chip">Borrar todo</button>
+      <button data-acc="auto" class="chip" title="Flechas automáticas de esta jugada, con tu código de colores (sin motor)">✦ Automáticas</button>
       <p class="dib-nota" hidden></p>
       <p class="ayuda">Toca la casilla de salida y la de llegada para una flecha; dos veces la misma casilla, para un círculo. Repetir una flecha o un círculo lo quita; ↶ deshace el último dibujo.</p>
     </div>
@@ -1007,6 +1008,10 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     const l = L();
     if (acc === 'girar') { orientacion = orientacion === 'white' ? 'black' : 'white'; api.set({ orientation: orientacion }); alCambiar(ej, orientacion); }
     if (acc === 'limpiar' && formasDe(l, ply).length) { recordar(); formasDe(l, ply).length = 0; cambio(); }
+    if (acc === 'auto' && ply) {   // flechas automáticas de la jugada que se ve (sustituyen a las que hubiera)
+      const f = flechasAuto(fenDe(l, ply - 1), l.jugadas[ply - 1].uci);
+      if (f.length) { recordar(); const fs = formasDe(l, ply); fs.length = 0; fs.push(...f); cambio(); }
+    }
     if (acc === 'deshacer') deshacer();
     if (acc === 'sugerir' && ply && sugerencia) {
       const j = l.jugadas[ply - 1];
@@ -1431,3 +1436,68 @@ export function motivoError(fen, jugada, mejor) {
   if (best && (best.captured || /[+#]/.test(best.san))) return 'directa';
   return null;
 }
+
+// ---------------------------------------------------------------------
+//  FLECHAS AUTOMÁTICAS, con el código de colores de MdP y solo con las reglas del tablero
+//  (sin motor): la jugada, verde si va a una casilla segura y roja si captura o se entrega
+//  (sacrificio); y lo que la pieza ataca al llegar: roja si da jaque o ataca algo sin defensa,
+//  amarilla si amenaza algo defendido que vale al menos lo mismo. Como mucho 3 por jugada.
+//  La azul (planes) la pones tú.
+// ---------------------------------------------------------------------
+const VALOR_FL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+export function flechasAuto(fen, uci) {
+  let c, m;
+  try { c = new Chess(fen); m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' }); } catch { return []; }
+  if (!m) return [];
+  const yo = m.color, el = yo === 'w' ? 'b' : 'w';
+  const seEntrega = c.isAttacked(m.to, el) && !c.isAttacked(m.to, yo);
+  const formas = [{ orig: m.from, dest: m.to, brush: m.captured || seEntrega ? 'red' : 'green' }];
+  const extra = [];
+  if (c.inCheck()) {   // jaque: al rey
+    const rey = c.board().flat().find(p => p && p.type === 'k' && p.color === el);
+    if (rey) extra.push({ v: 1000, f: { orig: m.to, dest: rey.square, brush: 'red' } });
+  } else {
+    // Lo que ataca la pieza desde su casilla nueva: en la misma posición, como si volviera a mover ella
+    const partes = c.fen().split(' '); partes[1] = yo; partes[3] = '-';
+    let c2 = null; try { c2 = new Chess(partes.join(' ')); } catch { c2 = null; }
+    for (const x of c2 ? c2.moves({ square: m.to, verbose: true }).filter(x => x.captured && x.captured !== 'k') : []) {
+      const defendida = c.isAttacked(x.to, el), v = VALOR_FL[x.captured];
+      if (!defendida) extra.push({ v: v + 50, f: { orig: m.to, dest: x.to, brush: 'red' } });
+      else if (v >= VALOR_FL[m.piece]) extra.push({ v, f: { orig: m.to, dest: x.to, brush: 'yellow' } });
+    }
+  }
+  const vistos = new Set();
+  for (const { f } of extra.sort((a, b) => b.v - a.v)) {
+    if (formas.length >= 3 || vistos.has(f.dest)) continue;
+    vistos.add(f.dest); formas.push(f);
+  }
+  return formas;
+}
+// Pone flechas automáticas en las jugadas de un bando ('w' | 'b') que no tengan dibujo tuyo.
+// Devuelve cuántas jugadas ha completado.
+export function completarFlechas(ej, lado, desde = 0) {
+  let n = 0;
+  ej.jugadas.forEach((j, k) => {
+    if (k < desde || j.formas?.length) return;
+    const fen = fenDe(ej, k);
+    if (fen.split(' ')[1] !== lado) return;
+    const f = flechasAuto(fen, j.uci);
+    if (f.length) { j.formas = f; n++; }
+  });
+  return n;
+}
+// Lo revisado en Lichess sobre lo que había en MdP: manda la línea principal de Lichess; tus
+// comentarios, dibujos y «otras jugadas buenas» se conservan mientras la línea siga igual hasta
+// esa jugada (desde la primera jugada distinta, lo nuevo llega sin comentario). Los comentarios
+// se escriben en MdP, no en Lichess. → { ej, cambia, desde }
+export function fusionarRevision(viejo, pgnLichess) {
+  const nuevo = dePgn(pgnLichess);
+  if (!nuevo.jugadas.length && viejo.jugadas.length) return { ej: viejo, cambia: false, desde: -1 };
+  if (fenClave4(nuevo.fen0) !== fenClave4(viejo.fen0)) return { ej: viejo, cambia: false, desde: -1, otraPosicion: true };
+  let k = 0;
+  while (k < viejo.jugadas.length && k < nuevo.jugadas.length && viejo.jugadas[k].san === nuevo.jugadas[k].san) k++;
+  const cambia = k !== viejo.jugadas.length || k !== nuevo.jugadas.length;
+  const ej = { ...viejo, jugadas: [...viejo.jugadas.slice(0, k), ...nuevo.jugadas.slice(k).map(j => ({ san: j.san, uci: j.uci, fen: j.fen, comentario: '', formas: [] }))] };
+  return { ej, cambia, desde: cambia ? k : -1 };
+}
+const fenClave4 = f => String(f || '').split(' ').slice(0, 4).join(' ');

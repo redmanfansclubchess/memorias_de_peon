@@ -29,6 +29,8 @@ export function textoApuntes(ap) {
   return limpio(partes.filter(Boolean).join(' '));
 }
 
+// La clave de un apartado (su texto): con ella se guarda su tick en apuntes.rev
+export const claveApartado = b => limpio(b.x).trim().toLowerCase();
 // Los apartados, para el índice (en pantallas anchas)
 export const apartados = ap => (ap?.b || []).map((b, i) => (b.t === 'h' ? { id: 'apu-' + i, x: limpio(b.x) } : null)).filter(Boolean);
 
@@ -56,12 +58,13 @@ function solucion(info) {
 //  ejercicio(b) → lo que la app sabe del ejercicio o partida del bloque (o null si ya no está):
 //  { titulo, ej, ply, orientacion, ejercicio, pregunta, practicar, abrir }  ·  partida: { titulo, sub, html }
 //  Devuelve { html, visores: [{ i, info }] }: los tableros que se mueven ([data-apu-visor=i]) los monta la app.
-export function htmlApuntes(ap, { imp = false, ejercicio = () => null } = {}) {
+//  tickH(b, i) y tickEj(b, info): el tick de cada apartado y de cada ejercicio (en pantalla, no en papel)
+export function htmlApuntes(ap, { imp = false, ejercicio = () => null, tickH = null, tickEj = null } = {}) {
   const visores = [];
   const html = ap.b.map((b, i) => {
     switch (b.t) {
       case 'p': return `<p>${inl(b.x)}</p>`;
-      case 'h': return `<h2 class="apu-h" id="apu-${i}">${inl(b.x)}</h2>`;
+      case 'h': return !imp && tickH ? `<div class="apu-h-fila" id="apu-${i}"><h2 class="apu-h">${inl(b.x)}</h2>${tickH(b, i)}</div>` : `<h2 class="apu-h" id="apu-${i}">${inl(b.x)}</h2>`;
       case 'h3': return `<h3 class="apu-h3">${inl(b.x)}</h3>`;
       case 'ul': case 'ol': return `<${b.t} class="apu-lista">${b.items.map(x => `<li>${inl(x)}</li>`).join('')}</${b.t}>`;
       case 'caja': return `<aside class="apu-caja ${esc(b.tipo || 'clave')}"><b class="apu-caja-t">${inl(b.tit)}</b>${b.x ? `<p>${inl(b.x)}</p>` : ''}
@@ -84,7 +87,7 @@ export function htmlApuntes(ap, { imp = false, ejercicio = () => null } = {}) {
           <div class="apu-ej-cuerpo"><div class="apu-ej-tab"><div class="visor" data-apu-visor="${i}"></div>
             <p class="toca-ver"><span class="tv-abrir">Toca el tablero para ver las jugadas</span><span class="tv-cerrar">Toca el tablero para recogerlas</span></p></div>
             <div class="apu-ej-txt">${info.pregunta ? `<p class="apu-preg">${info.pregunta}</p>` : ''}${filasEj(b)}
-              <div class="apu-ej-acc">${info.practicar ? `<a class="btn peq primario" href="${info.practicar}">▶ Practicar</a>` : ''}
+              <div class="apu-ej-acc">${tickEj ? tickEj(b, info) : ''}${info.practicar ? `<a class="btn peq primario" href="${info.practicar}">▶ Practicar</a>` : ''}
                 <button type="button" class="enlace-acc" data-apu-lichess="${i}">Analizar en Lichess ↗</button></div></div></div>
         </section>`;
       }

@@ -2131,3 +2131,56 @@ body.enfoque .barra-leido { bottom: calc(16px + env(safe-area-inset-bottom)); }
 .rep-caja .que-hacer { margin: 4px 0 10px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--acento) 10%, transparent); }
 .elo-ritmos button small { font-size: 11px; opacity: .75; margin-left: 2px; }
 .guia-ap .paso[href] { cursor: pointer; }
+
+/* 6.15.0 · EL TICK, igual en toda la app. Pequeño: lo pones tú (botón). Intermedio y grande: salen
+   solos cuando todas sus piezas lo tienen, con su contador. */
+.tick { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 4px 12px 4px 6px; border-radius: 999px;
+  border: 1.5px solid var(--linea); background: var(--papel); color: var(--suave); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.tick small, .tick-auto small { font-weight: 500; font-size: 12px; opacity: .8; }
+.tick-c { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 50%;
+  border: 2px solid currentColor; box-sizing: border-box; }
+.tick-c .ico { width: 13px; height: 13px; fill: currentColor; }
+.tick.on, .tick-auto.on { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 55%, transparent); background: color-mix(in srgb, var(--ok) 9%, var(--papel)); }
+.tick.on .tick-c, .tick-auto.on .tick-c { background: var(--ok); border-color: var(--ok); color: #fff; }
+:root[data-tema="oscuro"] .tick.on .tick-c, :root[data-tema="oscuro"] .tick-auto.on .tick-c { color: #10210c; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .tick.on .tick-c, :root:not([data-tema="claro"]) .tick-auto.on .tick-c { color: #10210c; } }
+.tick:hover:not(.on) { border-color: var(--ok); color: var(--ok); }
+.tick-auto { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 999px; border: 1.5px dashed var(--linea);
+  color: var(--suave); font-size: 13px; font-weight: 600; }
+.tick-auto .tick-c { width: 20px; height: 20px; }
+.tick-auto.grande { font-size: 15px; padding: 5px 14px 5px 6px; border-style: solid; }
+.tick-auto.grande .tick-c { width: 28px; height: 28px; border-width: 2.5px; }
+.tick-auto.grande .tick-c .ico { width: 17px; height: 17px; }
+.ticks-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.ins-rev { padding: 0; border: 0; background: none; color: var(--ok); }
+.ins-rev .tick-c { width: 20px; height: 20px; background: var(--ok); border-color: var(--ok); color: #fff; }
+.sec .tick-auto { margin-left: 8px; vertical-align: middle; text-transform: none; letter-spacing: 0; }
+/* Grupos de una ficha */
+.grupo-ej { margin: 10px 0; border: 1px solid var(--linea); border-radius: 14px; background: color-mix(in srgb, var(--papel) 55%, transparent); }
+.grupo-ej > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; cursor: pointer; list-style: none; font-size: 16px; }
+.grupo-ej > summary::-webkit-details-marker { display: none; }
+.grupo-ej > summary::before { content: '▸'; color: var(--suave); margin-right: -4px; transition: transform .15s; }
+.grupo-ej[open] > summary::before { transform: rotate(90deg); }
+.grupo-ej > summary b { flex: 1; }
+.grupo-ej > .ejemplos { padding: 0 10px 10px; }
+/* Tramos con su tick */
+.tramo-c { display: flex; flex-direction: column; gap: 6px; }
+.tramo-c .fila-rev { display: flex; justify-content: center; }
+.tramo-c .tick { min-height: 30px; font-size: 13px; padding: 3px 10px 3px 4px; }
+/* Apartados de los apuntes con su tick */
+.apu-h-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; scroll-margin-top: 80px; }
+.apu-h-fila .apu-h { flex: 1 1 60%; }
+.apu-ej-acc .fila-rev { margin-right: auto; }
+.ej-clase .fila-rev { flex: none; }
+/* Revisión en Lichess */
+.revision-l { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px; }
+.revision-l .btn small { opacity: .75; margin-left: 2px; }
+.rev-ayuda { display: inline-block; position: relative; }
+.rev-ayuda > summary { list-style: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  border: 1.5px solid var(--linea); color: var(--suave); font-weight: 700; font-size: 14px; cursor: pointer; }
+.rev-ayuda > summary::-webkit-details-marker { display: none; }
+.rev-ayuda[open] > ol { margin: 8px 0 0; padding: 10px 14px 10px 30px; border-radius: 12px; background: var(--papel); border: 1px solid var(--linea); font-size: 14px; line-height: 1.45; max-width: 520px; }
+.revision-l .rev-ayuda[open] { flex-basis: 100%; }
+.rev-estado.ok { color: var(--ok); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rev-lista { margin: 4px 0 10px; padding-left: 20px; font-size: 14px; }
+.rev-lista small { color: var(--suave); }
