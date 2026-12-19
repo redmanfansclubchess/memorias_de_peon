@@ -2123,3 +2123,11 @@ body.enfoque .barra-leido { bottom: calc(16px + env(safe-area-inset-bottom)); }
 .v-motor .vm-l { display: flex; flex-wrap: wrap; gap: 2px 4px; flex: 1 1 100%; padding: 6px 8px; border-radius: 10px; background: color-mix(in srgb, var(--texto) 7%, var(--papel)); border-left: 3px solid color-mix(in srgb, var(--texto) 35%, transparent); }
 .v-motor .vm-l .jug.on { outline: 2.5px solid var(--texto); outline-offset: 1px; font-weight: 800; background: transparent; }
 .visor-caja.con-columna .v-motor { order: 2; flex: none; margin: 0; }
+
+/* 6.14.0 · Los dos jugadores con su Elo, el «qué hacer» de Tu apertura y el Elo por ritmo */
+.ap-cab .ficha-tit { font-size: 25px; overflow-wrap: anywhere; }
+.yo-nombre, .jug-nombre { font-weight: inherit; white-space: nowrap; }
+.ficha-tit small, .fila-txt b small { font-size: .62em; color: var(--suave); font-weight: 500; }
+.rep-caja .que-hacer { margin: 4px 0 10px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--acento) 10%, transparent); }
+.elo-ritmos button small { font-size: 11px; opacity: .75; margin-left: 2px; }
+.guia-ap .paso[href] { cursor: pointer; }
