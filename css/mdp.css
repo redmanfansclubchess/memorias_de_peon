@@ -2184,3 +2184,30 @@ body.enfoque .barra-leido { bottom: calc(16px + env(safe-area-inset-bottom)); }
 .rev-estado.ok { color: var(--ok); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .rev-lista { margin: 4px 0 10px; padding-left: 20px; font-size: 14px; }
 .rev-lista small { color: var(--suave); }
+
+/* 6.16.0 · Inicio: ejemplos y, debajo, lo que puedes entrenar */
+.cifras .cifra-doble { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+.cifras .cifra-doble b.c2 { font-size: 19px; margin-top: 6px; }
+.cifras .cifra-doble span { line-height: 1.25; }
+/* El tick solo (sin números), en las pantallas principales */
+.tick-auto.solo { padding: 0; border: 0; background: none; }
+.tick-auto.solo.grande { padding: 4px 12px 4px 4px; border: 1.5px solid color-mix(in srgb, var(--ok) 55%, transparent); background: color-mix(in srgb, var(--ok) 9%, var(--papel)); }
+.ap-l1 > .tick-auto.solo { margin-left: 6px; vertical-align: -5px; }
+.ap-l1 > .tick-auto.solo .tick-c { width: 20px; height: 20px; }
+/* La apertura: sus conceptos, discretos, arriba; y sus mates, como una tarjeta de entrenar */
+.ap-conceptos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
+.ap-conceptos > small { color: var(--suave); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin-right: 2px; }
+.ap-conceptos .chip { font-size: 13px; padding: 3px 10px; }
+.tarjeta.mates-ap { display: flex; align-items: center; gap: 12px; }
+.mates-ap .mates-ir { display: flex; align-items: center; gap: 12px; flex: 1; color: inherit; text-decoration: none; min-width: 0; }
+.mates-ap .mates-ico { font-size: 26px; line-height: 1; width: 28px; text-align: center; color: var(--acento); }
+.mates-ap .mates-ir small { display: block; color: var(--suave); }
+.mates-ap .enlace-acc, .mates-ap .tick-auto { flex: none; }
+.mates-ap .mates-ir > span:last-child { min-width: 0; }
+.ap-rama.ap-mates { border-color: color-mix(in srgb, var(--acento) 45%, var(--linea)); color: var(--acento); font-weight: 600; }
+/* Cuaderno: lo revisado, por piezas */
+.cu-rev-des { margin: 8px 0 0; font-size: 13px; color: var(--suave); line-height: 1.5; }
+.cu-rev-des b { color: var(--texto); font-weight: 600; }
+.mates-ap .tick-auto { display: inline-flex; flex-direction: row; white-space: nowrap; }
+.mates-ap .tick-auto > span, .mates-ap .tick-auto > .tick-c { display: inline-grid; }
+.mates-ap .tick-auto > span { display: inline; }

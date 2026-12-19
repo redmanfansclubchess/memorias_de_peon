@@ -12,7 +12,7 @@ import * as AP from './apuntes.js';
 import { sugerirConIdeas } from './comentar.js';
 import { FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, motivoError, dePgn, aPgn, flechasAuto, completarFlechas, fusionarRevision, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, leyendaFlechas, escapar as esc } from './tablero.js';
 
-export const VERSION = '6.15.1 (Woodpecker: en un ciclo entra todo lo que elijas, tenga tick o no, como al practicar a mano. Antes, 6.15.0: El tick de revisado en toda la app, con el mismo aspecto: el pequeño lo pones tú en cada pieza (tramo, ejemplo, ejercicio de partida, teoría de ficha, apartado de clase, capítulo) y el intermedio y el grande salen solos con su contador; el repaso diario solo usa lo que tiene tick y, al ponerlo, entra como nuevo; los ejemplos de cada ficha, en grupos plegables por el comienzo de su título; revisión en Lichess: conectar en Ajustes, «Enviar a revisar» a tu estudio y «Traer revisión», con flechas automáticas con tu código (y botón «Automáticas» en el editor). Antes, 6.14.1: Tu Elo de Lichess, también cuando Lichess no le da tu historial a la app: el Elo de cada ritmo sale de tu perfil y la gráfica se hace con tus partidas puntuadas del último año. Antes, 6.14.0: Tu nombre de Lichess y tu Elo de cada partida junto a los de tu rival («♔ ManuelEsteve (1117) vs fherrero (1219)»), arriba de la partida y en las listas; tu Elo de Lichess vuelve a verse en Mi progreso y en Partidas, por ritmo y con el «?» de Lichess cuando es provisional (Lichess cambió cómo escribe los ritmos); al elegir partidas de Lichess, la app dice cuántas amistosas quedan ocultas por «Solo puntuadas»; la guía de revisión de cada partida, tocable paso a paso, y «Tu repertorio» dice qué hacer: «Repasar mi línea» la practica entera y al terminar marca el paso y vuelve a la partida. Antes, 6.13.0: Todos los ejercicios de tus partidas empiezan enseñando la última jugada del rival («Las blancas acaban de jugar…»), como en Lichess; en la partida analizada, «▶ Ver la línea de Stockfish» de cada error, a tu ritmo, y «Volver a la partida»; «Convertir todos» los errores en ejercicios, y al convertir la app te propone la ficha y el tipo de error y anota las oportunidades perdidas. Antes, 6.12.1: Entrenar abre al instante (no repasa cada línea una y otra vez); al entrenar una línea, si juegas la de otra línea tuya no es fallo: te avisa y repites; toques finos en el tablero para pasar jugadas y caja de comentarios de 2 líneas en el móvil; partida analizada: marco fijo en la jugada en la que estás, etiqueta de error (tuyo o del rival) y la mejor jugada de Stockfish en gris, la lista sigue a la jugada y «✓ Ya es ejercicio»; Biblioteca: «Cita» explicada, índice tocable con ✓ de leídos (te pregunta al salir), notas del libro y de cada capítulo, lectura cómoda en párrafos, «Buscar en el libro» (palabras o jugadas, también en español) y el texto guardado para leerlo sin conexión; subir un libro ya no se rechaza por unos pocos caracteres raros; «¿Has olvidado la contraseña?» y «Cambiar contraseña» en Ajustes. Antes, 6.12.0: Las jugadas de antes de tu tramo las pasas tú, a tu ritmo: ◀ ▶, tocando el tablero (mitad izquierda atrás, derecha adelante) o con las flechas; el comentario entero de cada jugada en una caja fija encima del tablero, que ya no se mueve y cabe entero en pantalla; al llegar a tu turno la caja te avisa «🎯 Tu turno» y puedes volver a mirar. Antes, 6.11.0: Tramos en el Cuaderno, para revisarlos uno a uno: una línea está revisada cuando lo están todos sus tramos; cada tramo con su tarjeta, como un ejercicio; los tramos ya no se cortan en medio de un cambio o un jaque; si editas una línea, el historial de sus tramos pasa al tramo que cubre esas jugadas; Entrenar: «1 tramo» y «1 línea» (entera, tramo a tramo); en el editor, «✂ Empieza tramo aquí». Antes, 6.10.0: Líneas por tramos: el repaso de tus aperturas, como un puzzle de 3 jugadas tuyas; la app hace pasar solas las de antes con su porqué y puedes parar o saltar a tu turno; los tramos que comparten varias líneas son una sola tarjeta y uno nuevo espera al anterior; tu historial de las líneas pasa a sus tramos; en cada línea, sus tramos y practicar la línea entera (práctica); Libros: en verde los que tienes completos en tu Supabase y en rojo los que faltan. Antes, 6.9.0: Apuntes de clase: la guía de estudio de cada clase, con sus ejercicios y partidas en el tablero, índice en pantallas anchas y notas de revisión; pestañas Resumen, Apuntes y Ejercicios en cada clase; Biblioteca › Apuntes de clase; imprimir los apuntes de una clase o todos, con la solución debajo de cada ejercicio; los apuntes salen en el buscador. Antes, 6.8.0: Cuaderno en la barra de abajo (Conceptos, en el menú de Inicio); cambiar la ficha principal de un ejercicio, o «Hacer principal» una de «También en». Antes, 6.7.0: En Ejercicios, todos tus puzzles: también los de tus partidas (P) y de partidas modelo (M), con su tarjeta, su editor y «Ver la partida»; un ejercicio puede estar «También en» otras fichas sin repetirse; «Celada» en vez de «trampa»; convertir una celada en ejercicio. Antes, 6.6.0: Ejercicios como los puzzles de Lichess: al empezar solo la pregunta; pista escrita y círculo en la pieza, y luego tus flechas o la de la jugada con su color; al mover, tu explicación (o la de la app, con palabras de ajedrez) y el porqué del rival; el editor dice en qué momento estás, qué escribes y qué dibujas; «Sugerir»; colores con significado (también los círculos). Antes, 6.5.1: Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
+export const VERSION = '6.16.0 (Los tres tamaños del tick (tramo, línea, apertura; ejemplo, grupo, ficha; apartado, apuntes, clase); fuera del Cuaderno, solo el tick; dentro, los contadores. En la apertura, la tarjeta de sus mates y sus conceptos arriba; en el Repertorio, el tick de cada apertura revisada y «♛ Mates»; en Inicio, «para entrenar»; el Cuaderno cuenta lo revisado por piezas; todos los bloques activos de serie. Antes, 6.15.1: Woodpecker: en un ciclo entra todo lo que elijas, tenga tick o no, como al practicar a mano. Antes, 6.15.0: El tick de revisado en toda la app, con el mismo aspecto: el pequeño lo pones tú en cada pieza (tramo, ejemplo, ejercicio de partida, teoría de ficha, apartado de clase, capítulo) y el intermedio y el grande salen solos con su contador; el repaso diario solo usa lo que tiene tick y, al ponerlo, entra como nuevo; los ejemplos de cada ficha, en grupos plegables por el comienzo de su título; revisión en Lichess: conectar en Ajustes, «Enviar a revisar» a tu estudio y «Traer revisión», con flechas automáticas con tu código (y botón «Automáticas» en el editor). Antes, 6.14.1: Tu Elo de Lichess, también cuando Lichess no le da tu historial a la app: el Elo de cada ritmo sale de tu perfil y la gráfica se hace con tus partidas puntuadas del último año. Antes, 6.14.0: Tu nombre de Lichess y tu Elo de cada partida junto a los de tu rival («♔ ManuelEsteve (1117) vs fherrero (1219)»), arriba de la partida y en las listas; tu Elo de Lichess vuelve a verse en Mi progreso y en Partidas, por ritmo y con el «?» de Lichess cuando es provisional (Lichess cambió cómo escribe los ritmos); al elegir partidas de Lichess, la app dice cuántas amistosas quedan ocultas por «Solo puntuadas»; la guía de revisión de cada partida, tocable paso a paso, y «Tu repertorio» dice qué hacer: «Repasar mi línea» la practica entera y al terminar marca el paso y vuelve a la partida. Antes, 6.13.0: Todos los ejercicios de tus partidas empiezan enseñando la última jugada del rival («Las blancas acaban de jugar…»), como en Lichess; en la partida analizada, «▶ Ver la línea de Stockfish» de cada error, a tu ritmo, y «Volver a la partida»; «Convertir todos» los errores en ejercicios, y al convertir la app te propone la ficha y el tipo de error y anota las oportunidades perdidas. Antes, 6.12.1: Entrenar abre al instante (no repasa cada línea una y otra vez); al entrenar una línea, si juegas la de otra línea tuya no es fallo: te avisa y repites; toques finos en el tablero para pasar jugadas y caja de comentarios de 2 líneas en el móvil; partida analizada: marco fijo en la jugada en la que estás, etiqueta de error (tuyo o del rival) y la mejor jugada de Stockfish en gris, la lista sigue a la jugada y «✓ Ya es ejercicio»; Biblioteca: «Cita» explicada, índice tocable con ✓ de leídos (te pregunta al salir), notas del libro y de cada capítulo, lectura cómoda en párrafos, «Buscar en el libro» (palabras o jugadas, también en español) y el texto guardado para leerlo sin conexión; subir un libro ya no se rechaza por unos pocos caracteres raros; «¿Has olvidado la contraseña?» y «Cambiar contraseña» en Ajustes. Antes, 6.12.0: Las jugadas de antes de tu tramo las pasas tú, a tu ritmo: ◀ ▶, tocando el tablero (mitad izquierda atrás, derecha adelante) o con las flechas; el comentario entero de cada jugada en una caja fija encima del tablero, que ya no se mueve y cabe entero en pantalla; al llegar a tu turno la caja te avisa «🎯 Tu turno» y puedes volver a mirar. Antes, 6.11.0: Tramos en el Cuaderno, para revisarlos uno a uno: una línea está revisada cuando lo están todos sus tramos; cada tramo con su tarjeta, como un ejercicio; los tramos ya no se cortan en medio de un cambio o un jaque; si editas una línea, el historial de sus tramos pasa al tramo que cubre esas jugadas; Entrenar: «1 tramo» y «1 línea» (entera, tramo a tramo); en el editor, «✂ Empieza tramo aquí». Antes, 6.10.0: Líneas por tramos: el repaso de tus aperturas, como un puzzle de 3 jugadas tuyas; la app hace pasar solas las de antes con su porqué y puedes parar o saltar a tu turno; los tramos que comparten varias líneas son una sola tarjeta y uno nuevo espera al anterior; tu historial de las líneas pasa a sus tramos; en cada línea, sus tramos y practicar la línea entera (práctica); Libros: en verde los que tienes completos en tu Supabase y en rojo los que faltan. Antes, 6.9.0: Apuntes de clase: la guía de estudio de cada clase, con sus ejercicios y partidas en el tablero, índice en pantallas anchas y notas de revisión; pestañas Resumen, Apuntes y Ejercicios en cada clase; Biblioteca › Apuntes de clase; imprimir los apuntes de una clase o todos, con la solución debajo de cada ejercicio; los apuntes salen en el buscador. Antes, 6.8.0: Cuaderno en la barra de abajo (Conceptos, en el menú de Inicio); cambiar la ficha principal de un ejercicio, o «Hacer principal» una de «También en». Antes, 6.7.0: En Ejercicios, todos tus puzzles: también los de tus partidas (P) y de partidas modelo (M), con su tarjeta, su editor y «Ver la partida»; un ejercicio puede estar «También en» otras fichas sin repetirse; «Celada» en vez de «trampa»; convertir una celada en ejercicio. Antes, 6.6.0: Ejercicios como los puzzles de Lichess: al empezar solo la pregunta; pista escrita y círculo en la pieza, y luego tus flechas o la de la jugada con su color; al mover, tu explicación (o la de la app, con palabras de ajedrez) y el porqué del rival; el editor dice en qué momento estás, qué escribes y qué dibujas; «Sugerir»; colores con significado (también los círculos). Antes, 6.5.1: Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -596,6 +596,7 @@ async function iniciarSesion(u) {
   await D.sincronizar();
   await moverAnalisis().catch(e => console.error(e));   // por si el análisis llegó de otro dispositivo con la 5.21
   await ejerciciosDirectos().then(nombresCelada).catch(e => console.error(e));
+  await activarTodosLosBloques().catch(e => console.error(e));
   const n = await sembrarBiblioteca();
   if (n) { aviso(`${n} fichas sugeridas de la biblioteca en tus temas activos`); pintar(true); }
   traerAlAbrir().catch(() => {});
@@ -635,6 +636,8 @@ const botonRevisada = (x, { txt = 'Revisado', marcar = 'Revisar' } = {}) => (x?.
 // cuando todas sus piezas tienen el suyo. Con el contador de cuántas lo tienen.
 const tickAuto = (hechos, total, txt, { grande = false } = {}) => (total
   ? `<span class="tick-auto${grande ? ' grande' : ''}${hechos >= total ? ' on' : ''}" title="${hechos >= total ? 'Todo revisado' : `${hechos} de ${total} con su tick`}"><i class="tick-c">${hechos >= total ? ico('check', 'peq') : ''}</i>${txt ? `<span>${esc(txt)}</span>` : ''}<small>${hechos}/${total}</small></span>` : '');
+// El tick sin números (pantallas principales): sale solo cuando todo está revisado
+const tickSolo = (txt = '', { grande = false } = {}) => `<span class="tick-auto on solo${grande ? ' grande' : ''}" title="Revisado"><i class="tick-c">${ico('check', 'peq')}</i>${txt ? `<span>${esc(txt)}</span>` : ''}</span>`;
 function montarRevisada(v, x, guardar, repintar, opciones) {
   v.querySelectorAll(`[data-rev][data-rid="${x.id}"]`).forEach(b => b.addEventListener('click', async () => {
     const marca = b.dataset.rev === 'marcar';
@@ -710,7 +713,7 @@ function vInicio(v) {
     <aside class="ini-lado">
       <div class="cifras">
         <div><b>${mias.length}</b><span>fichas</span></div>
-        <div><b>${nEj}</b><span>ejemplos</span></div>
+        <div class="cifra-doble"><b>${nEj}</b><span>ejemplos</span><b class="c2">${tarjetas().filter(t => t.tipo !== 'concepto' && !t.borrado_en).length}</b><span>para entrenar</span></div>
         <div><b>${bloquesActivos().length}</b><span>bloques</span></div>
       </div>
       <nav class="atajos">
@@ -2556,6 +2559,11 @@ function vClases(v) {
   });
 }
 
+// Las piezas de una clase (apartados de sus apuntes y sus ejercicios): [con tick, total]
+function piezasClase(k) {
+  const ap = AP.hayApuntes(k) ? k.apuntes.b.filter(b => b.t === 'h') : [], ejs = ejemplosDeClase(k.id);
+  return [ap.filter(b => (k.apuntes.rev || {})[AP.claveApartado(b)]).length + ejs.filter(e => e.revisada_en).length, ap.length + ejs.length];
+}
 function vClase(v, id, q) {
   const nueva = id === 'nueva';
   const k = nueva ? { fecha: hoyISO(), titulo: null, resumen: null, deberes: null } : D.obtener('clases', id);
@@ -3502,6 +3510,13 @@ async function calcularId(texto) {
   return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20, 32)}`;
 }
 let sembrando = false;
+// 6.16.0: todos los bloques y temas, activos de serie (los que vengan nuevos también, al instalar).
+// Se hace una vez; después puedes desactivar lo que quieras y se respeta.
+async function activarTodosLosBloques() {
+  if (ajustes().todosBloques) return;
+  for (const b of D.lista('bloques')) if (!b.borrado_en && !b.activo) { b.activo = true; await D.guardar('bloques', b); }
+  await guardarAjustes({ todosBloques: true });
+}
 async function sembrarBiblioteca() {
   if (sembrando || !usuario || !crypto.subtle) return 0;
   sembrando = true;
@@ -3683,7 +3698,7 @@ function tarjetaPrimerosPasos() {
 const AYUDAS = {
   conceptos: ['Conceptos', 'Tu cuaderno, ordenado en **Bloque → Tema → Ficha**. Arriba buscas. «Bloques» para activar lo que estudias o dejarlo en reserva; «Biblioteca» para leer toda la teoría de serie; con + creas una ficha. La Bandeja guarda las fichas sin clasificar.'],
   bloque: ['Un bloque', 'Sus temas y sus fichas. Las **translúcidas** son de la biblioteca: ábrelas, adáptalas a lo que te dijo tu maestro y añádeles tu ejemplo para que pasen a **Trabajada**.'],
-  catalogo: ['Bloques y temas', 'Activa con el interruptor solo lo que estés estudiando. Toca un bloque para ver sus temas. Al activar un tema aparecen sus fichas de la biblioteca, translúcidas. Lo que dejas en reserva **no se borra**.'],
+  catalogo: ['Bloques y temas', 'Vienen **todos activados**; con el interruptor desactivas lo que no quieras ver. Toca un bloque para ver sus temas. Al activar un tema aparecen sus fichas de la biblioteca, translúcidas. Lo que dejas en reserva **no se borra**.'],
   libros: ['Libros', 'Tu **bibliografía**, común a todo el cuaderno. Cada libro lleva una **cita** (B14, C21…): la inicial del apellido del autor y las dos últimas cifras del año. Úsala en los comentarios: «[Basado en C21, cap. 1]», «[Síntesis]» o «[Recreado]». Debajo de cada libro ves cuántos capítulos has leído. Si subes su **texto** (.txt), lo puedes leer, buscar, descargar o copiar para trabajarlo con una IA.'],
   libro: ['Un libro', 'Arriba, el **índice**: toca un capítulo para leerlo; el ✓ son los que marcaste como leídos (al salir de un capítulo, la app te pregunta). Debajo, tus **notas** del libro (se guardan solas) y **Buscar en el libro**: una palabra o una jugada (Cf3 busca también Nf3). Luego el texto, **dónde lo citas** y, abajo del todo, los capítulos consultados. Al leer un capítulo tienes sus propias notas y, si te equivocaste, «Quitar el ✓».'],
   'editar-libro': ['Editar el libro', 'El **código** es lo que escribes en los comentarios: «[Basado en C21, cap. 1]». Corto y sin espacios: inicial del autor y año (C21), o lo que prefieras, pero sin repetirlo.'],
@@ -3691,8 +3706,8 @@ const AYUDAS = {
   concepto: ['Una ficha', 'Principio, explicación y tus ejemplos. Las palabras subrayadas abren el glosario. **«Añadir ejemplo en el tablero»** la deja Trabajada y la mete en el repaso. «Editar» cambia el texto (abajo está «Borrar ficha»); la impresora la saca en PDF. **El tick ✓**: el de la teoría («Teoría leída») y el de cada ejemplo lo pones tú cuando los das por buenos; solo lo que tiene tick entra en tu repaso diario (practicar a mano se puede siempre). Los ejemplos se agrupan por el comienzo de su título («Clásica ·», «Mate en 1 ·»…), cada grupo con su contador, y la ficha entera lleva el tick grande cuando todo está revisado. **«Enviar a revisar»** manda lo que no tiene tick a tu estudio de Lichess (?).'],
   editar: ['Editar la ficha', 'Nombre, bloque y tema, el **principio** (la frase clave) y la explicación, con **negrita**, *cursiva* y listas empezando con «- ». Si el nombre está en la biblioteca, puedes traer su teoría.'],
   ejemplo: ['El tablero', 'Tres modos. **Posición**: «Vaciar» y coloca las piezas; indica quién juega. **Jugar**: mueve y la notación se escribe sola; comenta cada jugada. **Dibujar**: elige color y toca salida y llegada para una flecha. Marca «Usar como ejercicio» para que entre en el repaso.'],
-  repertorio: ['Repertorio', 'Tus aperturas, **elegidas por ti**: hasta 5 por color (3 principales y 2 secundarias). Cada una tiene su guía, su **árbol** de líneas y se puede **importar y exportar** a Lichess con variantes. Debajo de cada color, la app te avisa de las respuestas del rival que aún no tienes preparadas.'],
-  apertura: ['Una apertura', 'Arriba, el **siguiente paso** con «Hacerlo ahora»; en «La guía», los 12 pasos. Cada línea lleva un punto de color según cómo te sale al entrenarla. **«Entrenar esta apertura»** repasa todas sus líneas, primero las que peor llevas.'],
+  repertorio: ['Repertorio', 'Tus aperturas, **elegidas por ti**: hasta 5 por color (3 principales y 2 secundarias). Cada una tiene su guía, su **árbol** de líneas y se puede **importar y exportar** a Lichess con variantes. Debajo de cada color, la app te avisa de las respuestas del rival que aún no tienes preparadas. El **tick** junto al nombre sale cuando la apertura está revisada entera (todos los tramos de sus líneas); «♛ Mates» abre sus mates.'],
+  apertura: ['Una apertura', 'Arriba, el **siguiente paso** con «Hacerlo ahora»; en «La guía», los 12 pasos. Cada línea lleva un punto de color según cómo te sale al entrenarla. **«Entrenar esta apertura»** repasa todas sus líneas, primero las que peor llevas. Debajo de «Mis jugadas difíciles», sus **mates** (♛), con el tick grande cuando están todos revisados; los conceptos de la apertura, arriba, bajo «Preparada».'],
   'editar-linea': ['Una línea', 'Juega las jugadas desde la posición inicial, o pega un PGN copiado de Lichess. **«¿Qué juega el rival aquí?»** abre el explorador de Lichess donde has llegado. Comenta las jugadas clave: esos comentarios serán tus pistas al entrenar. **«Analizar en Lichess»** (abajo) abre lo que llevas jugado con Stockfish para comprobarlo. Desde una línea o una partida, **«Cambiar mi jugada»** crea una alternativa o una nueva principal (la antigua se sigue entrenando); **«Eliminar esta línea»** la quita del repaso y conserva tu historial.'],
   modelos: ['Partidas modelo', 'Partidas de grandes jugadores para estudiar. **Marca sus momentos críticos** (la jugada del maestro es la solución) y pulsa **Estudiar esta partida**: se para en cada uno y te pregunta qué jugarías. Esas preguntas entran en tus tandas. No cuentan en tus estadísticas de partidas.'],
   'editar-modelo': ['Partida modelo', 'Pega el PGN con su cabecera (jugadores, torneo, fecha). En **Fuente**, el código del libro si es de tu bibliografía («C21, cap. 7»), una publicación o un enlace.'],
@@ -3838,18 +3853,20 @@ function vCuaderno(v, _id, q) {
     const filas = l.map(c => {
       const sus = ejemplosDe(c.id).filter(e => !e.borrado_en && pasa(e));
       const ver = pasa(c) || sus.length;
-      return ver ? fila(`#/concepto/${c.id}`, c.titulo, `${ejemplosDe(c.id).length} ${ejemplosDe(c.id).length === 1 ? 'ejemplo' : 'ejemplos'}`, c, veces('concepto', c.id))
+      const todos = ejemplosDe(c.id).filter(e => !e.borrado_en);
+      return ver ? fila(`#/concepto/${c.id}`, c.titulo, `${todos.length} ${todos.length === 1 ? 'ejemplo' : 'ejemplos'}${todos.length ? ` · ${todos.filter(e => e.revisada_en).length}/${todos.length} con tick` : ''}`, c, veces('concepto', c.id))
         + sus.map(e => fila(`#/ej/${e.id}`, e.titulo || 'Ejemplo', e.es_ejercicio ? 'Ejercicio' : 'Sin pregunta todavía', e, veces('ejemplo', e.id), ' cu-sub')).join('') : '';
     }).join('');
     return filas ? `<details class="cu-grupo"${f !== 'todo' ? ' open' : ''}><summary><b>${esc(b.nombre)}</b><small>${l.length} ${l.length === 1 ? 'ficha' : 'fichas'} · ${l.filter(c => c.revisada_en).length} revisadas</small></summary><div class="lista">${filas}</div></details>` : '';
   }).join('');
   // --- Repertorio: apertura → líneas
-  const aps = aperturas(), lineas = aps.flatMap(a => (a.lineas || []).map(l => [a, l]));
+  const aps = aperturas(), lineas = aps.flatMap(a => (a.lineas || []).map(l => [a, l])), mTr = tarjetasPorClave();
   const htmlRep = aps.map(a => {
     const ls = (a.lineas || []).filter(pasa).sort((x, y) => (x.tipo === 'principal' ? -1 : 0) - (y.tipo === 'principal' ? -1 : 0));
     if (!ls.length) return '';
     return `<details class="cu-grupo"${f !== 'todo' ? ' open' : ''}><summary><b>${a.color === 'black' ? '♚' : '♔'} ${esc(a.nombre)}</b><small>${(a.lineas || []).length} líneas · ${(a.lineas || []).filter(l => l.revisada_en).length} revisadas${a.revisada ? ' · revisada con tu maestro' : ''}</small></summary>
-      <div class="lista">${ls.map(l => fila(`#/linea/${a.id}?l=${l.id}`, l.nombre || tipoLinea(a, l), tipoLinea(a, l), l, veces('linea', l.id))).join('')}</div></details>`;
+      <div class="lista">${ls.map(l => { const trs = tramosConTarjeta(a, l, mTr).filter(tr => tr.t);
+        return fila(`#/linea/${a.id}?l=${l.id}`, l.nombre || tipoLinea(a, l), `${tipoLinea(a, l)}${trs.length ? ` · ${trs.filter(tr => tr.t.datos?.revisada_en).length}/${trs.length} tramos con tick` : ''}`, l, veces('linea', l.id)); }).join('')}</div></details>`;
   }).join('');
   // --- Partidas: tuyas (análisis + tu revisión) y sus momentos; modelo; clases
   const mias = partidas(), mods = modelos();
@@ -3858,9 +3875,14 @@ function vCuaderno(v, _id, q) {
   const momMias = momentos.filter(m => !esModelo(D.obtener('partidas', m.partida_id))).filter(pasa);
   const conAn = mias.filter(p => analisisDe(p.id)).length, revP = mias.filter(revisadaP).length;
   const clases = D.lista('clases').filter(k => !k.borrado_en).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
-  const revisables = [...fichas, ...ejs, ...lineas.map(([, l]) => l), ...momentos];
   const nTramos = new Set(tarjetas().filter(t => t.tipo === 'linea' && t.datos?.clave).map(t => t.id)).size;
-  const nRev = revisables.filter(x => x.revisada_en).length;
+  // Lo revisado, por piezas: cada una lleva su tick pequeño
+  const tramosT = tarjetas().filter(t => t.tipo === 'linea' && t.datos?.clave && !t.borrado_en);
+  const aparts = clases.flatMap(k => (AP.hayApuntes(k) ? k.apuntes.b.filter(b => b.t === 'h').map(b => !!(k.apuntes.rev || {})[AP.claveApartado(b)]) : []));
+  const piezas = [['Tramos', tramosT.length, tramosT.filter(t => t.datos?.revisada_en).length], ['Ejemplos', ejs.length, ejs.filter(e => e.revisada_en).length],
+    ['Momentos', momentos.length, momentos.filter(m => m.revisada_en).length], ['Teoría', fichas.length, fichas.filter(c => c.revisada_en).length],
+    ['Apartados de clase', aparts.length, aparts.filter(Boolean).length]].filter(([, n]) => n);
+  const nTot = piezas.reduce((x, [, n]) => x + n, 0), nRev = piezas.reduce((x, [, , r]) => x + r, 0);
   v.innerHTML = `
     <div class="cab-vista"><h1>Cuaderno</h1></div>
     <details class="cu-colores"><summary>ⓘ Colores</summary>
@@ -3880,8 +3902,9 @@ function vCuaderno(v, _id, q) {
         ['pa', 'libro', '#/modelos', mods.length, 'Partidas modelo']]
         .map(([s, i, href, n, t]) => `<a class="cu-boton" href="${href}" style="--c:var(--s-${s})"><span class="cu-ico">${ico(i)}</span><span class="cu-txt"><b>${n}</b><span>${t}</span></span></a>`).join('')}
     </div>
-    <div class="tarjeta cu-rev"><div class="cu-rev-txt"><b>${nRev}</b> de ${revisables.length} revisados <small>(fichas, ejemplos, líneas y momentos)</small></div>
-      <div class="barra-dom"><span class="dom" style="width:${revisables.length ? Math.round(nRev / revisables.length * 100) : 0}%"></span></div></div>
+    <div class="tarjeta cu-rev"><div class="cu-rev-txt"><b>${nRev}</b> de ${nTot} revisados</div>
+      <div class="barra-dom"><span class="dom" style="width:${nTot ? Math.round(nRev / nTot * 100) : 0}%"></span></div>
+      <p class="cu-rev-des">${piezas.map(([t, n, r]) => `${t} <b>${r}/${n}</b>`).join(' · ')}</p></div>
     <nav class="segmento cu-filtros">${FILTROS_CU.map(([k, t]) => `<a href="#/cuaderno${k === 'todo' ? '' : '?f=' + k}" class="${k === f ? 'on' : ''}">${t}</a>`).join('')}</nav>
     <h2 class="sec-grande">Conceptos</h2>
     ${htmlConceptos || '<p class="nada peq">Nada con este filtro.</p>'}
@@ -3898,7 +3921,7 @@ function vCuaderno(v, _id, q) {
     <h2 class="sec-grande">Partidas modelo</h2>
     ${mods.length ? `<details class="cu-grupo"${f !== 'todo' ? ' open' : ''}><summary><b>Partidas modelo</b><small>${mods.length}</small></summary><div class="lista">${mods.filter(p => f !== 'nuevo' || esNuevo(p)).map(filaModelo).join('')}</div></details>` : '<p class="nada peq">Aún no tienes partidas modelo.</p>'}
     <h2 class="sec-grande">Clases</h2>
-    ${clases.length ? `<div class="lista">${clases.filter(k => f !== 'nuevo' || esNuevo(k)).map(k => `<a class="fila-c" href="#/clase/${k.id}"><span class="fila-txt"><b>${esc(k.titulo || 'Clase')}</b><small>${fechaLarga(k.fecha)} · ${ejemplosDeClase(k.id).length} ejemplos · ${partidasDeClase(k.id).length} partidas</small></span>${ico('flecha', 'peq')}</a>`).join('')}</div>` : '<p class="nada peq">Aún no tienes clases.</p>'}`;
+    ${clases.length ? `<div class="lista">${clases.filter(k => f !== 'nuevo' || esNuevo(k)).map(k => `<a class="fila-c" href="#/clase/${k.id}"><span class="fila-txt"><b>${esc(k.titulo || 'Clase')}</b><small>${fechaLarga(k.fecha)} · ${(([r, n]) => (n ? `${r}/${n} con tick · ` : ''))(piezasClase(k))}${ejemplosDeClase(k.id).length} ejemplos · ${partidasDeClase(k.id).length} partidas</small></span>${ico('flecha', 'peq')}</a>`).join('')}</div>` : '<p class="nada peq">Aún no tienes clases.</p>'}`;
 }
 
 // Listas de Mi cuaderno: todos los ejercicios (o los ejemplos aún sin pregunta, o los momentos de tus
@@ -6192,6 +6215,20 @@ const filaAvisos = l => l.map(x => `<li class="${x.tipo}">${ico(ESTADO_PASO[x.ti
 
 // «Contra la Siciliana · 2.Cf3 y Ab5» → «Siciliana» (para el resumen de las ramas)
 const nombreCorto = a => String(a.nombre || '').replace(/^contra\s+(la|el|los|las)?\s*/i, '').split(' · ')[0].trim() || a.nombre;
+// Una apertura está revisada cuando todos los tramos de todas sus líneas tienen el tick
+function aperturaRevisada(a, m = tarjetasPorClave()) {
+  const ls = (a.lineas || []).filter(l => leerRO(l.pgn)?.jugadas.length);
+  return !!ls.length && ls.every(l => { const trs = tramosConTarjeta(a, l, m); return trs.length && trs.every(tr => tr.t?.datos?.revisada_en); });
+}
+// Los mates de una apertura: las fichas del subbloque «Mates de mis aperturas» enlazadas a ella
+// (Editar › Fichas relacionadas) o que la nombran en su título («Mates de la Española»). Las ramas, los de su apertura.
+const esFichaMates = c => { const t = c?.bloque_id && D.obtener('bloques', c.bloque_id); return !!t && norm(t.nombre).includes('mates de mis aperturas'); };
+function matesDeApertura(a) {
+  const raiz = a.padre_id ? D.obtener('repertorio', a.padre_id) || a : a;
+  const palabras = norm(raiz.nombre.split('·')[0]).split(/[^a-zñ0-9]+/).filter(w => w.length >= 4 && !['sistema', 'defensa', 'apertura', 'variante', 'ataque'].includes(w));
+  return conceptos().filter(c => !c.borrado_en && esFichaMates(c) && ([raiz.id, a.id].some(id => (D.obtener('repertorio', id)?.conceptos || []).includes(c.id)) || palabras.some(w => norm(c.titulo).includes(w))));
+}
+const fichaRevisada = c => { const ejs = ejemplosDe(c.id).filter(e => !e.borrado_en); return !!ejs.length && ejs.every(e => e.revisada_en); };
 function vRepertorio(v) {
   const todas = aperturas();
   const cob = RP.cobertura(todas, leerRO, verSan);
@@ -6208,12 +6245,12 @@ function vRepertorio(v) {
         <a class="fila-ap" href="#/apertura/${a.id}">
           <span class="pieza-ap" aria-hidden="true">${color === 'white' ? '♔' : '♚'}</span>
           <span class="ap-cuerpo">
-            <span class="ap-l1"><b class="nombre-ap">${esc(a.nombre)}</b><span class="rol ${a.rol}">${a.rol === 'principal' ? 'Principal' : 'Secundaria'}</span>
+            <span class="ap-l1"><b class="nombre-ap">${esc(a.nombre)}</b>${aperturaRevisada(a) ? tickSolo() : ''}<span class="rol ${a.rol}">${a.rol === 'principal' ? 'Principal' : 'Secundaria'}</span>
               <small class="ap-jug">${r.tronco && r.tronco.jugadas.length ? esc(RP.jugadasTexto(r.tronco, verSan)) : 'Sin jugadas todavía'}</small></span>
             <span class="ap-l2"><span class="progreso-barra"><span style="width:${r.pct}%"></span></span><small class="sig">${r.siguiente ? `Siguiente: ${esc(r.siguiente.titulo)}` : '✓ Completa'} · ${r.pct}%</small></span>
           </span>
           ${ico('flecha', 'peq')}</a>
-        ${hs.length ? `<div class="ap-ramas"><span class="ap-ramas-t">${hs.length} ${hs.length === 1 ? 'rama' : 'ramas'}</span>${hs.map(h => `<a class="ap-rama" href="#/apertura/${h.id}" title="${esc(h.nombre)}">${esc(nombreCorto(h))}</a>`).join('')}</div>` : ''}
+        ${(ms => hs.length || ms.length ? `<div class="ap-ramas">${ms.map(c => `<a class="ap-rama ap-mates" href="#/repaso?ficha=${c.id}&volver=${encodeURIComponent('#/repertorio')}" title="Practicar ${esc(c.titulo)}">♛ Mates${fichaRevisada(c) ? ' ✓' : ''}</a>`).join('')}${hs.length ? `<span class="ap-ramas-t">${hs.length} ${hs.length === 1 ? 'rama' : 'ramas'}</span>${hs.map(h => `<a class="ap-rama" href="#/apertura/${h.id}" title="${esc(h.nombre)}">${esc(nombreCorto(h))}</a>`).join('')}` : ''}</div>` : '')(matesDeApertura(a))}
       </div>`;
     };
     return `
@@ -6248,6 +6285,7 @@ function vApertura(v, id) {
   const padre = padreDe(a);
   const hijas = padre ? [] : RP.hijasDe(aperturas(), a.id);
   const fichas = (a.conceptos || []).map(cid => D.obtener('conceptos', cid)).filter(Boolean);
+  const mates = matesDeApertura(a), fichasNoMates = fichas.filter(c => !mates.some(x => x.id === c.id) && !esFichaMates(c));
   const mClave = tarjetasPorClave();
   const estadoLinea = l => {   // el peor de sus tramos (y cuántos llevas)
     if (!lineaEntrenable(a, l.ej, l)) return `<span class="res-punto corta" title="Aún corta para entrenar"></span>`;
@@ -6285,11 +6323,15 @@ function vApertura(v, id) {
         <a href="${esc(RP.urlExplorador(fenFinal(r.tronco), color))}" target="_blank" rel="noopener" class="chip">${ico('externo', 'peq')} Explorador</a></p>` : ''}
       <div class="progreso-barra grande"><span style="width:${r.pct}%"></span></div>
       <p class="nota">Preparada al <b>${r.pct}%</b></p>
+      ${aperturaRevisada(a) ? `<div class="ticks-grupo">${tickSolo('Apertura revisada', { grande: true })}</div>` : ''}
+      ${fichasNoMates.length ? `<p class="ap-conceptos"><small>Conceptos</small>${fichasNoMates.map(c => `<a class="chip" href="#/concepto/${c.id}">${esc(c.titulo)}</a>`).join('')}</p>` : ''}
     </article>
     ${entrenables.length ? `<a class="tarjeta practicar" href="#/repaso?ap=${a.id}">${ico('entrenar')}<span><b>Entrenar esta apertura</b>
         <small>${entrenables.length} ${entrenables.length === 1 ? 'línea' : 'líneas'} · ${tramosAp.length} ${tramosAp.length === 1 ? 'tramo' : 'tramos'}${hoyToca ? ` · ${hoyToca} ${hoyToca === 1 ? 'toca' : 'tocan'} hoy` : ''} · primero lo que peor llevas</small></span>${ico('flecha', 'peq')}</a>` : ''}
     ${dificiles ? `<a class="tarjeta practicar" href="#/repaso?dificiles=1&ap=${a.id}">${ico('rayo')}<span><b>Mis jugadas difíciles</b>
         <small>${dificiles} ${dificiles === 1 ? 'jugada que sueles fallar' : 'jugadas que sueles fallar'} en esta apertura</small></span>${ico('flecha', 'peq')}</a>` : ''}
+    ${mates.map(c => `<div class="tarjeta practicar mates-ap"><a class="mates-ir" href="#/repaso?ficha=${c.id}&volver=${encodeURIComponent('#/apertura/' + a.id)}"><span class="mates-ico" aria-hidden="true">♛</span><span><b>${esc(c.titulo)}</b>
+        <small>Practícalos</small></span></a>${fichaRevisada(c) ? tickSolo('Revisados', { grande: true }) : ''}<a class="enlace-acc" href="#/concepto/${c.id}">Ver ›</a></div>`).join('')}
     ${padre ? '' : `<h3 class="sec">Ramas de la apertura <small>${hijas.length || ''}</small></h3>
     ${hijas.length ? `<div class="lista">${hijas.map(h => `<a class="fila-c" href="#/apertura/${h.id}"><span class="fila-txt"><b>${esc(h.nombre)}</b>
       <small>${esc(h.rol === 'principal' ? 'Principal' : 'Secundaria')} · ${esc(RP.jugadasTexto(leerRO(h.tronco) || { jugadas: [] }, verSan) || 'sin jugadas todavía')} · ${(h.lineas || []).length} ${(h.lineas || []).length === 1 ? 'línea' : 'líneas'}</small></span>${ico('flecha', 'peq')}</a>`).join('')}</div>`
@@ -6325,7 +6367,6 @@ function vApertura(v, id) {
     ${(a.partidas_modelo || []).length ? `<h3 class="sec">Partidas modelo</h3><div class="enlaces">${a.partidas_modelo.map(p => p.url
       ? `<a class="enlace" href="${esc(p.url)}" target="_blank" rel="noopener"><b>${esc(p.titulo || 'Partida')}</b><small>${ico('externo', 'peq')} Abrir</small></a>`
       : `<span class="enlace"><b>${esc(p.titulo || 'Partida')}</b></span>`).join('')}</div>` : ''}
-    ${fichas.length ? `<h3 class="sec">Conceptos de tu cuaderno</h3><div class="chips">${fichas.map(c => `<a class="chip" href="#/concepto/${c.id}">${ico('enlace', 'peq')} ${esc(c.titulo)}</a>`).join('')}</div>` : ''}
     ${(a.lineas || []).length ? `<h3 class="sec">Exportar a Lichess</h3>
       <p class="nota">Todas sus líneas juntas en un PGN con variantes. En Lichess: tu estudio → Añadir capítulo → PGN, y pega o sube el archivo.</p>
       <div class="fila-btn"><button class="btn" id="exp-copiar">${ico('copiar', 'peq')} Copiar PGN</button><button class="btn" id="exp-bajar">${ico('descargar', 'peq')} Descargar PGN</button></div>` : ''}`;
@@ -8269,7 +8310,7 @@ function vLinea(v, apId, q) {
       <div class="ej-tit"><h1>${esc(l.nombre || tipoLinea(a, l))}</h1><small>${esc(a.nombre)} · ${tipoLinea(a, l)}</small></div>
       <a href="#/editar-linea/${a.id}?l=${l.id}" class="btn peq">${ico('editar', 'peq')} Editar</a>
     </div>
-    <div class="ticks-grupo">${tickAuto(trs.filter(tr => tr.t?.datos?.revisada_en).length, trs.length, 'Línea revisada', { grande: true })}
+    <div class="ticks-grupo">${tickAuto(trs.filter(tr => tr.t?.datos?.revisada_en).length, trs.length, 'Línea revisada')}
       <span class="fila-rev">${botonRevisada(l, { txt: 'Todos sus tramos', marcar: 'Tick a todos sus tramos' })}</span></div>
     ${botonRevision('l', l, a)}
     ${sep >= 0 ? `<p class="nota">Se separa de tu línea principal en <b>${esc(RP.etiquetaPly(ej, sep, verSan))}</b>.</p>` : ''}
