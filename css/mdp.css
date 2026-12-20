@@ -2308,16 +2308,21 @@ details[open] > summary > .cu-fl { transform: rotate(225deg); margin-bottom: -4p
 .desafio-fin.perdido h2 { color: var(--peligro); }
 .desafio-fin .lista { text-align: left; }
 .desafio-t .ico:first-child { color: var(--acento); }
-/* Entrenar › abajo: Revisar ejercicios, a todo lo ancho */
-.franja-rev { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: start; padding: 16px 18px; margin: 4px 0 14px; border-top: 6px solid var(--s-co); }
-.franja-rev .ent-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: color-mix(in srgb, var(--s-co) 15%, var(--papel)); color: var(--s-co); }
-.franja-rev .fr-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.franja-rev .fr-txt > b { font-family: var(--serif); font-size: 20px; }
-.franja-rev .fr-txt > small { color: var(--suave); }
-.franja-rev .barra-dom { margin-top: 4px; }
-.franja-rev .fr-n { font-weight: 600; color: var(--texto) !important; }
-.franja-rev .fr-acc { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; justify-content: flex-end; }
-@media (min-width: 700px) { .franja-rev { grid-template-columns: auto 1fr auto; align-items: center; } .franja-rev .fr-acc { grid-column: auto; } }
+/* 6.19.0 · Entrenar: «Revisar ejercicios», un bloque más, a todo lo ancho */
+.ent-bloque.revisar { --c: var(--s-en); grid-column: 1 / -1; }
+.ent-bloque.revisar .ent-estado { color: var(--suave); font-weight: 500; }
+.rv-pend { color: #b7791f; font-weight: 700; } [data-tema="oscuro"] .rv-pend { color: #e6b450; }
+.rv-ok { color: var(--ok); font-weight: 700; }
+.rv-elegir { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 0 2px; }
+.rv-elegir select { flex: 1; min-width: 200px; }
+/* La ronda del Desafío: ✓ revisado o por revisar en cada ejercicio */
+.dr-fila { gap: 8px; flex-wrap: wrap; }
+.dr-enlace { display: flex; align-items: center; gap: 12px; flex: 1 1 240px; min-width: 0; color: inherit; text-decoration: none; }
+.dr-acc { display: inline-flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
+.dr-pend { font-size: 12.5px; }
+.dr-pend.on { border-color: #b7791f; color: #b7791f; background: color-mix(in srgb, #e6b450 18%, var(--papel)); }
+.desafio-fin .etq .ico, .desafio-ini .etq .ico { vertical-align: -2px; margin-right: 2px; }
+.desafio-ini .fila-btn .btn.primario { white-space: normal; }
 /* Revisar ejercicios, uno tras otro */
 .rv-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; position: sticky; top: 60px; z-index: 5; background: var(--fondo); padding: 6px 0; }
 .rv-pos { font-size: 13.5px; font-weight: 600; color: var(--suave); text-align: center; }
