@@ -20,78 +20,6 @@ export const BIBLIOTECA = [
   //  TÁCTICA (tanda 1)
   // ================================================================
 
-  // ------------------------------------------------ Motivos tácticos
-  {
-    id: 'tac-clavada', bloque: 'Táctica', tema: 'Motivos tácticos',
-    titulo: 'Clavada', en: 'Pin', lichess: 'pin', alias: ['clavado', 'clavada absoluta', 'clavada relativa'],
-    def: 'Una pieza no puede moverse sin dejar expuesta a otra más valiosa que tiene detrás.',
-    principio: 'La pieza clavada es una pieza paralizada: atácala otra vez.',
-    explicacion: `Una pieza de largo alcance (alfil, torre o dama) ataca a una pieza que tiene detrás, en la misma línea, otra más valiosa.
-- **Clavada absoluta**: detrás está el rey. La pieza clavada no puede moverse legalmente.
-- **Clavada relativa**: detrás hay otra pieza valiosa (la dama, una torre). Puede moverse, pero se pierde material.
-**Cómo aprovecharla**: ataca a la pieza clavada con un peón o con otra pieza; como no puede escapar, suele caer.
-**Cómo defenderte**: interpón otra pieza, aparta lo que hay detrás o ataca a la pieza que clava.`,
-    pista: 'Coloca un alfil que clave un caballo contra el rey o la dama, y un peón tuyo que pueda atacar a ese caballo.',
-  },
-  {
-    id: 'tac-enfilada', bloque: 'Táctica', tema: 'Motivos tácticos',
-    titulo: 'Enfilada', en: 'Skewer', lichess: 'skewer', alias: [],
-    def: 'Ataque en línea a una pieza valiosa que, al apartarse, deja indefensa a la que tiene detrás.',
-    principio: 'Es una clavada al revés: la pieza valiosa va delante y, al apartarse, deja caer la de detrás.',
-    explicacion: `Una pieza de largo alcance ataca en línea a una pieza valiosa que tiene otra detrás. La de delante tiene que apartarse (muchas veces porque es el rey y está en jaque) y la de detrás queda indefensa.
-- Es muy típica con el rey delante y la dama o una torre detrás.
-- Aparece mucho en las diagonales largas y en los finales de torres.
-**Diferencia con la clavada**: en la clavada, la pieza más valiosa está detrás; en la enfilada, delante.
-**Cómo evitarla**: no dejes tu rey y otra pieza importante en la misma línea abierta, y vigila los jaques largos del rival.`,
-    pista: 'Busca una posición con el rey y la dama rivales en la misma diagonal o columna, y una pieza tuya que pueda dar jaque por esa línea.',
-  },
-  {
-    id: 'tac-ataque-doble', bloque: 'Táctica', tema: 'Motivos tácticos',
-    titulo: 'Ataque doble', en: 'Fork', lichess: 'fork', alias: ['horquilla', 'doble ataque'],
-    def: 'Una sola pieza ataca a la vez dos objetivos. Con caballo se llama horquilla.',
-    principio: 'Una jugada, dos amenazas: el rival solo puede atender una.',
-    explicacion: `Una sola pieza ataca a la vez dos (o más) objetivos: piezas indefensas, piezas de más valor que la atacante, el rey o una casilla de mate.
-- Con el caballo se llama **horquilla**, y es especialmente traicionera porque sus ataques se ven peor.
-- Peones y dama también hacen ataques dobles con mucha frecuencia.
-- Es más fuerte si una de las amenazas es un **jaque**: el rival no tiene tiempo de salvar lo otro.
-**Cómo prevenirlo**: vigila las casillas desde las que un caballo enemigo atacaría dos piezas tuyas, y no dejes piezas sin defensa.`,
-    pista: 'Coloca un caballo que pueda saltar a una casilla desde la que dé jaque al rey y ataque a la vez a la dama o a una torre.',
-  },
-  {
-    id: 'tac-descubierta', bloque: 'Táctica', tema: 'Motivos tácticos',
-    titulo: 'Ataque a la descubierta', en: 'Discovered attack', lichess: 'discoveredAttack',
-    alias: ['ataque descubierto', 'jaque a la descubierta', 'descubierta'],
-    def: 'Una pieza se mueve y destapa el ataque de otra pieza propia que estaba detrás.',
-    principio: 'Mueves la pieza de delante y ataca la de detrás: dos golpes en una sola jugada.',
-    explicacion: `Dos piezas propias están en la misma línea: una de largo alcance detrás y otra delante que le tapa el camino. Al mover la de delante, se **descubre** el ataque de la de detrás.
-- La fuerza está en que la pieza que se mueve puede crear **otra amenaza** al mismo tiempo: capturar, atacar otra pieza o dar jaque.
-- Si lo que se descubre es un jaque, se llama **jaque a la descubierta**, uno de los recursos más fuertes del ajedrez.
-**Cómo detectarlo**: fíjate en las piezas que están delante de las torres, alfiles o dama, apuntando hacia un rey o una dama.`,
-    pista: 'Pon un alfil detrás de un caballo propio, apuntando a la dama rival, y busca la jugada de caballo que además amenace algo.',
-  },
-  {
-    id: 'tac-jaque-doble', bloque: 'Táctica', tema: 'Motivos tácticos',
-    titulo: 'Jaque doble', en: 'Double check', lichess: 'doubleCheck', alias: [],
-    def: 'Jaque de dos piezas a la vez: la única defensa es mover el rey.',
-    principio: 'Contra un jaque doble solo vale mover el rey.',
-    explicacion: `Es un caso especial del jaque a la descubierta en el que **dan jaque las dos piezas a la vez**: la que se mueve y la que queda descubierta.
-- No se puede capturar a las dos ni tapar dos líneas en una sola jugada, así que **la única defensa es mover el rey**.
-- Por eso permite sacrificios espectaculares: aunque la pieza que da jaque esté atacada, el rival no puede capturarla.
-- Está detrás de muchos mates, como el mate de la coz.`,
-    pista: 'Coloca una torre y un alfil propios apuntando al rey rival, uno tapando al otro, y busca la jugada que deje a los dos dando jaque.',
-  },
-  {
-    id: 'tac-rayos-x', bloque: 'Táctica', tema: 'Motivos tácticos',
-    titulo: 'Rayos X', en: 'X-ray', lichess: 'xRayAttack', alias: [],
-    def: 'Una pieza ataca o defiende a través de otra pieza que está en medio.',
-    principio: 'Una pieza sigue actuando a través de la que tiene delante.',
-    explicacion: `Una pieza de largo alcance ataca o defiende una casilla **a través** de otra pieza que se interpone, propia o contraria.
-- **Rayos X defensivos**: una torre defiende una casilla a través de la torre o la dama rival; tras los cambios en esa línea, la casilla sigue defendida.
-- **Rayos X ofensivos**: al doblar torres o poner la dama detrás de una torre, cuando se cambia la primera, la segunda llega a la casilla clave.
-**Para qué sirve**: para contar bien atacantes y defensores. Una pieza «tapada» también cuenta si los cambios la destapan.`,
-    pista: 'Monta una columna con tus dos torres dobladas frente a una torre rival y cuenta qué queda tras los cambios.',
-  },
-
   // ------------------------------------------------ Piezas desprotegidas
   {
     id: 'tac-colgada', bloque: 'Táctica', tema: 'Piezas desprotegidas',
@@ -143,7 +71,91 @@ export const BIBLIOTECA = [
     pista: 'Coloca un alfil blanco que acabe de capturar el peón de a7 y busca la jugada de peón negro que lo deja sin salida.',
   },
 
+  // ------------------------------------------------ Motivos tácticos
+  {
+    id: 'tac-ataque-doble', bloque: 'Táctica', tema: 'Motivos tácticos',
+    titulo: 'Ataque doble', en: 'Fork', lichess: 'fork', alias: ['horquilla', 'doble ataque'],
+    def: 'Una sola pieza ataca a la vez dos objetivos. Con caballo se llama horquilla.',
+    principio: 'Una jugada, dos amenazas: el rival solo puede atender una.',
+    explicacion: `Una sola pieza ataca a la vez dos (o más) objetivos: piezas indefensas, piezas de más valor que la atacante, el rey o una casilla de mate.
+- Con el caballo se llama **horquilla**, y es especialmente traicionera porque sus ataques se ven peor.
+- Peones y dama también hacen ataques dobles con mucha frecuencia.
+- Es más fuerte si una de las amenazas es un **jaque**: el rival no tiene tiempo de salvar lo otro.
+**Cómo prevenirlo**: vigila las casillas desde las que un caballo enemigo atacaría dos piezas tuyas, y no dejes piezas sin defensa.`,
+    pista: 'Coloca un caballo que pueda saltar a una casilla desde la que dé jaque al rey y ataque a la vez a la dama o a una torre.',
+  },
+  {
+    id: 'tac-clavada', bloque: 'Táctica', tema: 'Motivos tácticos',
+    titulo: 'Clavada', en: 'Pin', lichess: 'pin', alias: ['clavado', 'clavada absoluta', 'clavada relativa'],
+    def: 'Una pieza no puede moverse sin dejar expuesta a otra más valiosa que tiene detrás.',
+    principio: 'La pieza clavada es una pieza paralizada: atácala otra vez.',
+    explicacion: `Una pieza de largo alcance (alfil, torre o dama) ataca a una pieza que tiene detrás, en la misma línea, otra más valiosa.
+- **Clavada absoluta**: detrás está el rey. La pieza clavada no puede moverse legalmente.
+- **Clavada relativa**: detrás hay otra pieza valiosa (la dama, una torre). Puede moverse, pero se pierde material.
+**Cómo aprovecharla**: ataca a la pieza clavada con un peón o con otra pieza; como no puede escapar, suele caer.
+**Cómo defenderte**: interpón otra pieza, aparta lo que hay detrás o ataca a la pieza que clava.`,
+    pista: 'Coloca un alfil que clave un caballo contra el rey o la dama, y un peón tuyo que pueda atacar a ese caballo.',
+  },
+  {
+    id: 'tac-enfilada', bloque: 'Táctica', tema: 'Motivos tácticos',
+    titulo: 'Enfilada', en: 'Skewer', lichess: 'skewer', alias: [],
+    def: 'Ataque en línea a una pieza valiosa que, al apartarse, deja indefensa a la que tiene detrás.',
+    principio: 'Es una clavada al revés: la pieza valiosa va delante y, al apartarse, deja caer la de detrás.',
+    explicacion: `Una pieza de largo alcance ataca en línea a una pieza valiosa que tiene otra detrás. La de delante tiene que apartarse (muchas veces porque es el rey y está en jaque) y la de detrás queda indefensa.
+- Es muy típica con el rey delante y la dama o una torre detrás.
+- Aparece mucho en las diagonales largas y en los finales de torres.
+**Diferencia con la clavada**: en la clavada, la pieza más valiosa está detrás; en la enfilada, delante.
+**Cómo evitarla**: no dejes tu rey y otra pieza importante en la misma línea abierta, y vigila los jaques largos del rival.`,
+    pista: 'Busca una posición con el rey y la dama rivales en la misma diagonal o columna, y una pieza tuya que pueda dar jaque por esa línea.',
+  },
+  {
+    id: 'tac-descubierta', bloque: 'Táctica', tema: 'Motivos tácticos',
+    titulo: 'Ataque a la descubierta', en: 'Discovered attack', lichess: 'discoveredAttack',
+    alias: ['ataque descubierto', 'jaque a la descubierta', 'descubierta'],
+    def: 'Una pieza se mueve y destapa el ataque de otra pieza propia que estaba detrás.',
+    principio: 'Mueves la pieza de delante y ataca la de detrás: dos golpes en una sola jugada.',
+    explicacion: `Dos piezas propias están en la misma línea: una de largo alcance detrás y otra delante que le tapa el camino. Al mover la de delante, se **descubre** el ataque de la de detrás.
+- La fuerza está en que la pieza que se mueve puede crear **otra amenaza** al mismo tiempo: capturar, atacar otra pieza o dar jaque.
+- Si lo que se descubre es un jaque, se llama **jaque a la descubierta**, uno de los recursos más fuertes del ajedrez.
+**Cómo detectarlo**: fíjate en las piezas que están delante de las torres, alfiles o dama, apuntando hacia un rey o una dama.`,
+    pista: 'Pon un alfil detrás de un caballo propio, apuntando a la dama rival, y busca la jugada de caballo que además amenace algo.',
+  },
+  {
+    id: 'tac-jaque-doble', bloque: 'Táctica', tema: 'Motivos tácticos',
+    titulo: 'Jaque doble', en: 'Double check', lichess: 'doubleCheck', alias: [],
+    def: 'Jaque de dos piezas a la vez: la única defensa es mover el rey.',
+    principio: 'Contra un jaque doble solo vale mover el rey.',
+    explicacion: `Es un caso especial del jaque a la descubierta en el que **dan jaque las dos piezas a la vez**: la que se mueve y la que queda descubierta.
+- No se puede capturar a las dos ni tapar dos líneas en una sola jugada, así que **la única defensa es mover el rey**.
+- Por eso permite sacrificios espectaculares: aunque la pieza que da jaque esté atacada, el rival no puede capturarla.
+- Está detrás de muchos mates, como el mate de la coz.`,
+    pista: 'Coloca una torre y un alfil propios apuntando al rey rival, uno tapando al otro, y busca la jugada que deje a los dos dando jaque.',
+  },
+  {
+    id: 'tac-rayos-x', bloque: 'Táctica', tema: 'Motivos tácticos',
+    titulo: 'Rayos X', en: 'X-ray', lichess: 'xRayAttack', alias: [],
+    def: 'Una pieza ataca o defiende a través de otra pieza que está en medio.',
+    principio: 'Una pieza sigue actuando a través de la que tiene delante.',
+    explicacion: `Una pieza de largo alcance ataca o defiende una casilla **a través** de otra pieza que se interpone, propia o contraria.
+- **Rayos X defensivos**: una torre defiende una casilla a través de la torre o la dama rival; tras los cambios en esa línea, la casilla sigue defendida.
+- **Rayos X ofensivos**: al doblar torres o poner la dama detrás de una torre, cuando se cambia la primera, la segunda llega a la casilla clave.
+**Para qué sirve**: para contar bien atacantes y defensores. Una pieza «tapada» también cuenta si los cambios la destapan.`,
+    pista: 'Monta una columna con tus dos torres dobladas frente a una torre rival y cuenta qué queda tras los cambios.',
+  },
+
   // ------------------------------------------------ Mecanismos de combinación
+  {
+    id: 'tac-eliminacion', bloque: 'Táctica', tema: 'Mecanismos de combinación',
+    titulo: 'Eliminación del defensor', en: 'Removing the defender', lichess: 'capturingDefender',
+    alias: ['eliminar al defensor', 'eliminación de la defensa'],
+    def: 'Capturar o cambiar la pieza que protege algo importante para ganarlo después.',
+    principio: 'Captura al que defiende y lo defendido caerá.',
+    explicacion: `Capturar o cambiar la pieza que protege una casilla o una pieza importante, para conseguir después esa casilla o esa pieza.
+- A menudo se entrega material: una torre por el caballo que defendía el mate, y después mate.
+- Se parece a la desviación, pero aquí el defensor no se aparta: **desaparece**.
+**Pregunta clave**: ¿qué pieza impide mi táctica? ¿La puedo capturar, aunque me cueste material?`,
+    pista: 'Monta una posición en la que un caballo rival sea lo único que impide un mate, y una pieza tuya pueda capturarlo.',
+  },
   {
     id: 'tac-desviacion', bloque: 'Táctica', tema: 'Mecanismos de combinación',
     titulo: 'Desviación', en: 'Deflection', lichess: 'deflection', alias: ['desviar'],
@@ -176,18 +188,6 @@ export const BIBLIOTECA = [
 - Casi siempre se combina con la desviación: amenazas o capturas una de las cosas que defiende y, al responder, deja caer la otra.
 **Cómo detectarla**: para cada defensor del rival, pregúntate «¿qué está defendiendo?». Si la respuesta tiene dos cosas, hay táctica.`,
     pista: 'Coloca una dama rival que defienda a la vez una torre y la casilla de mate de su rey.',
-  },
-  {
-    id: 'tac-eliminacion', bloque: 'Táctica', tema: 'Mecanismos de combinación',
-    titulo: 'Eliminación del defensor', en: 'Removing the defender', lichess: 'capturingDefender',
-    alias: ['eliminar al defensor', 'eliminación de la defensa'],
-    def: 'Capturar o cambiar la pieza que protege algo importante para ganarlo después.',
-    principio: 'Captura al que defiende y lo defendido caerá.',
-    explicacion: `Capturar o cambiar la pieza que protege una casilla o una pieza importante, para conseguir después esa casilla o esa pieza.
-- A menudo se entrega material: una torre por el caballo que defendía el mate, y después mate.
-- Se parece a la desviación, pero aquí el defensor no se aparta: **desaparece**.
-**Pregunta clave**: ¿qué pieza impide mi táctica? ¿La puedo capturar, aunque me cueste material?`,
-    pista: 'Monta una posición en la que un caballo rival sea lo único que impide un mate, y una pieza tuya pueda capturarlo.',
   },
   {
     id: 'tac-interferencia', bloque: 'Táctica', tema: 'Mecanismos de combinación',
@@ -233,6 +233,7 @@ export const BIBLIOTECA = [
 - El ejemplo más famoso es la partida Torre–Lasker, Moscú 1925.`,
     pista: 'Coloca tu torre en la séptima fila y tu alfil apuntando al rey rival, de forma que la torre tape el jaque del alfil.',
   },
+
   // ================================================================
   //  ESTRUCTURAS DE PEONES (tanda 2)
   // ================================================================

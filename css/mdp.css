@@ -2246,3 +2246,37 @@ body.enfoque .barra-leido { bottom: calc(16px + env(safe-area-inset-bottom)); }
 .rep-mirar .rm-txt { text-align: center; }
 .rep-mirar.on .rm-txt { color: var(--texto); }
 .rep-mirar.on .rm-txt b { color: var(--acento); }
+
+/* 6.17.1 · Cuaderno: cada ficha plegada; desplegada, su nombre es el enlace a la ficha */
+.cu-fichas { border-top: 1px solid var(--linea); }
+.cu-ficha { border-bottom: 1px solid var(--linea); }
+.cu-ficha:last-child { border-bottom: 0; }
+.cu-ficha > summary { list-style: none; cursor: pointer; border-bottom: 0; }
+.cu-ficha > summary::-webkit-details-marker, .cu-gr > summary::-webkit-details-marker { display: none; }
+.cu-nombre { color: inherit; text-decoration: none; align-self: flex-start; }
+.cu-ficha[open] > summary .cu-nombre b { color: var(--acento); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.cu-ficha[open] > summary .cu-nombre b::after { content: " ›"; text-decoration: none; display: inline-block; margin-left: 2px; }
+.cu-fl { flex: none; width: 10px; height: 10px; border-right: 2px solid var(--suave); border-bottom: 2px solid var(--suave); transform: rotate(45deg); margin: 0 6px 4px 4px; transition: transform .15s; }
+details[open] > summary > .cu-fl { transform: rotate(225deg); margin-bottom: -4px; }
+.cu-dentro { background: color-mix(in srgb, var(--fondo) 40%, var(--papel)); border-top: 1px solid var(--linea); padding: 4px 0; }
+.cu-dentro > .lista { margin: 0; box-shadow: none; border-radius: 0; background: transparent; }
+.cu-gr > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 9px 14px 9px 22px; font-weight: 600; font-size: 14px; }
+.cu-gr > summary > span:first-child { flex: 1; min-width: 0; }
+.cu-gr > summary small { color: var(--suave); font-weight: 400; font-size: 12.5px; white-space: nowrap; }
+.cu-gr > .lista { margin: 0 0 4px; box-shadow: none; border-radius: 0; background: transparent; }
+.cu-gr + .cu-gr { border-top: 1px dashed var(--linea); }
+.cu-vacio { padding: 6px 22px; margin: 0; }
+
+/* 6.17.1 · Tu Elo en Partidas, compacto: una franja con las casillas en línea y la gráfica baja,
+   para que al abrir se vean también tus primeras partidas */
+.tarjeta.elo2 { gap: 8px; padding: 10px 12px; }
+.elo2 .elo-casillas { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.elo2 .elo-cas { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: 8px; row-gap: 0; padding: 6px 8px; border-radius: 10px; }
+.elo2 .elo-cas-t { font-size: 11px; letter-spacing: .05em; }
+.elo2 .elo-cas b { font-size: 22px; margin: 0; }
+.elo2 .elo-cas small { font-size: 12px; flex-basis: 100%; text-align: center; line-height: 1.2; }
+.elo2 .eg-plano { height: 76px; margin-left: 34px; }
+.elo2 .eg-plano .gl-y { left: -36px; width: 30px; font-size: 10.5px; }
+.elo2 .eg-eje { margin-left: 34px; font-size: 11px; }
+.elo2 .eg-info { margin-top: 2px; font-size: 12px; }
+@media (min-width: 700px) { .elo2 .elo-cas small { flex-basis: auto; } .elo2 .eg-plano { height: 90px; } }

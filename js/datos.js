@@ -206,7 +206,11 @@ const POR_DEFECTO = {
   partidas: { origen: 'lichess', clase: 'mia', analizada: false, apertura_vista: false },
   momentos: { tipo: 'clave', es_ejercicio: false },
 };
+// Columnas de número entero en la base de datos: un decimal (93.1, de un archivo preparado fuera)
+// haría fallar toda la subida. Se redondea aquí, al restaurar y al subir.
+const ENTEROS = ['orden', 'ply', 'ply_pregunta'];
 function sinNulos(t, f) {
+  for (const k of ENTEROS) if (typeof f[k] === 'number' && !Number.isInteger(f[k])) f[k] = Math.round(f[k]);
   const def = POR_DEFECTO[t];
   if (!def) return f;
   for (const [k, v] of Object.entries(def)) {
