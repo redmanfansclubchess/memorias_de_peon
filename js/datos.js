@@ -279,6 +279,10 @@ export async function sincronizar({ forzar = false } = {}) {
       }
     }
     // 2) Bajar lo nuevo de otros dispositivos
+    // Una vez (6.18.0): bajada completa desde cero, para recuperar filas que el orden de antes
+    // (solo por actualizado_en, con empates en los cortes de 1000) pudo saltarse
+    const completa = !(await metaLeer('bajada_completa_6180'));
+    if (completa) for (const t of TABLAS) await metaPoner('cursor_' + t, null);
     let nuevos = 0;
     for (const t of TABLAS) {
       const cursor = (await metaLeer('cursor_' + t)) || '1970-01-01T00:00:00Z';
@@ -286,7 +290,7 @@ export async function sincronizar({ forzar = false } = {}) {
       let maximo = cursor, inicio = 0;
       for (;;) {
         const { data, error } = await sb.from(t).select('*').gt('actualizado_en', desde)
-          .order('actualizado_en').range(inicio, inicio + 999);
+          .order('actualizado_en').order(clave(t)).range(inicio, inicio + 999);   // 2.º orden: sin empates, ninguna fila se salta ni se repite
         if (error && OPCIONALES.has(t) && faltaTabla(error.message)) { estadoSync.faltan.add(t); break; }
         if (error) throw new Error(`${t}: ${error.message}`);
         estadoSync.faltan.delete(t);
@@ -305,6 +309,7 @@ export async function sincronizar({ forzar = false } = {}) {
       }
       await metaPoner('cursor_' + t, maximo);
     }
+    if (completa) await metaPoner('bajada_completa_6180', '1');
     estadoSync.ultima = new Date();
     await metaPoner('ultima_sync', estadoSync.ultima.toISOString());
     if (nuevos || vaciado || estadoSync.juntadas) avisar('datos');
