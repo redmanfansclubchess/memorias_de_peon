@@ -57,7 +57,7 @@ function leerInfo(l) {
   return { mpv, depth: +(/ depth (\d+)/.exec(l)?.[1] || 0), cp: sc[1] === 'cp' ? +sc[2] : null, mate: sc[1] === 'mate' ? +sc[2] : null, pv: l.split(' pv ')[1].trim().split(/\s+/) };
 }
 
-//  buscar({ fen, multipv, depth, movetime, nodes, elo }) → { best, lineas: [{ cp, mate, pv }] }
+//  buscar({ fen, multipv, depth, movetime, nodes, elo, alInfo }) → { best, lineas: [{ cp, mate, pv }] }
 //  elo (≥ 1320): Stockfish se limita a ese Elo (UCI_LimitStrength)
 export function buscar(o) {
   return enCola(async () => {
@@ -69,7 +69,13 @@ export function buscar(o) {
     return new Promise(ok => {
       const lineas = new Map();
       oyente = l => {
-        if (l.startsWith('info ')) { const x = leerInfo(l); if (x) lineas.set(x.mpv, x); return; }
+        if (l.startsWith('info ')) {
+          const x = leerInfo(l); if (!x) return;
+          lineas.set(x.mpv, x);
+          // (6.21.0) Para el tablero de análisis: lo que va viendo, cada vez que termina una profundidad
+          if (o.alInfo && x.mpv === (o.multipv || 1)) o.alInfo([...lineas.values()].sort((a, b) => a.mpv - b.mpv));
+          return;
+        }
         if (l.startsWith('bestmove')) {
           oyente = null; buscando = false;
           const best = l.split(/\s+/)[1];
@@ -153,7 +159,8 @@ function creible(fen, uci, elo) {
 export async function jugadaMotor(fen, elo, { ply = 0 } = {}) {
   elo = Math.max(ELO_MIN, Math.min(ELO_MAX, elo));
   // Vistazo rápido: las candidatas, para saber si la posición es complicada u obvia
-  const vista = await buscar({ fen, multipv: elo < ELO_SF ? 6 : 4, depth: elo < ELO_SF ? Math.round(3 + (elo - ELO_MIN) / 100) : 10 });
+  // (6.21.0) Por debajo de 1200, más flojo: mira menos (800 → 2 jugadas, 1000 → 4, 1200 → 5) y entre más candidatas
+  const vista = await buscar({ fen, multipv: elo < 1100 ? 8 : elo < ELO_SF ? 6 : 4, depth: elo < ELO_SF ? Math.round(2 + (elo - ELO_MIN) / 120) : 10 });
   const cands = vista.lineas.filter(x => x.pv?.length).map(x => ({ uci: x.pv[0], cp: cpDe(x) }));
   if (!cands.length) return { uci: vista.best, dudas: false, obvia: true };
   const mejor = cands[0].cp;
@@ -170,11 +177,11 @@ export async function jugadaMotor(fen, elo, { ply = 0 } = {}) {
     return { uci: r.best || cands[0].uci, dudas, obvia };
   }
   // Por debajo de 1320: un poco de azar entre las candidatas…
-  const T = 20 + (ELO_SF - elo) * 0.45;            // 800 → 254 · 1000 → 164 · 1200 → 74
+  const T = 30 + (ELO_SF - elo) * 0.55;            // 800 → 316 · 1000 → 206 · 1200 → 96
   const tope = 150 + (ELO_SF - elo) * 1.2;         // lo más que puede perder una elección «normal»
   const validas = cands.filter(x => perdida(x) <= tope && (perdida(x) < 60 || creible(fen, x.uci, elo)));
   // …y, de vez en cuando, un despiste: una jugada que parece buena y no lo es
-  const despiste = 0.02 + Math.max(0, (1300 - elo) / 500) * 0.10;
+  const despiste = 0.03 + Math.max(0, (1300 - elo) / 500) * 0.19;   // 800 → 22 % · 1000 → 14 % · 1200 → 7 %
   if (Math.random() < despiste) {
     const malas = validas.filter(x => perdida(x) >= 80);
     if (malas.length) return { uci: malas[Math.floor(Math.random() * malas.length)].uci, dudas: true, obvia: false };

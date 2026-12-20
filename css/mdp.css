@@ -2444,3 +2444,76 @@ details[open] > summary > .cu-fl { transform: rotate(225deg); margin-bottom: -4p
 .estrella.on .ico { fill: currentColor; }
 .estrella:active { background: var(--fondo); }
 .cab-vista .estrella { width: 38px; height: 38px; }
+
+/* =====================================================================
+   6.21.0 · LO QUE MÁS FALLAS · TABLERO DE ANÁLISIS · TEMPORADAS
+   ===================================================================== */
+/* Lo que más fallas: la tarjeta destacada (en Mi progreso, la primera) */
+.lqf { padding: 16px; border-top: 5px solid var(--peligro); display: flex; flex-direction: column; gap: 8px; }
+.lqf .pd-etq { color: var(--peligro); }
+.lqf-tit { margin: 0; font-family: var(--serif); font-size: 26px; line-height: 1.15; }
+.lqf-tit small { display: block; font-family: var(--sans); font-size: 13px; color: var(--suave); font-weight: 500; margin-top: 2px; }
+.lqf-consejo { margin: 0; font-size: 15.5px; }
+.lqf-grupos { display: flex; flex-wrap: wrap; gap: 6px; }
+.lqf-grupos span { font-size: 12.5px; padding: 4px 9px; border-radius: 999px; background: var(--fondo); color: var(--suave); }
+.lqf-grupos b { color: var(--texto); }
+.lqf-lista { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.lqf-mot { border-bottom: 1px solid var(--linea); }
+.lqf-mot:last-child { border-bottom: 0; }
+.lqf-mot > summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(60px, 1fr) auto; align-items: center; gap: 10px; padding: 9px 2px; cursor: pointer; }
+.lqf-mot > summary::-webkit-details-marker { display: none; }
+.lqf-mot .te-nombre { display: flex; flex-direction: column; min-width: 0; }
+.lqf-mot .te-nombre small { color: var(--suave); font-size: 12px; }
+.lqf-mot .te-pista { height: 8px; border-radius: 4px; background: var(--fondo); overflow: hidden; }
+.lqf-mot .te-pista span { display: block; height: 100%; background: var(--peligro); border-radius: 4px; }
+.lqf-det { padding: 0 2px 10px; }
+.lqf-det .lista { margin-top: 6px; }
+.lqf-c { align-items: flex-start; flex-wrap: wrap; }
+.lqf-c .fila-txt small { white-space: normal; }
+.lqf-acc { display: flex; gap: 6px; flex-wrap: wrap; }
+.lqf-ficha { font-weight: 600; color: var(--acento); white-space: nowrap; }
+.err-concepto { display: block; margin-top: 4px; line-height: 1.4; }
+.err-concepto b { color: var(--peligro); }
+.lqf-partida { display: flex; flex-direction: column; gap: 8px; text-align: left; margin: 6px 0 12px; }
+.lqf-caso { padding: 10px 12px; border-radius: 10px; background: var(--papel); border: 1px solid var(--linea); border-left: 4px solid var(--peligro); display: flex; flex-direction: column; gap: 3px; font-size: 14.5px; }
+.lqf-caso.ev-m { border-left-color: #e08a1e; }
+.lqf-prec { margin-bottom: 8px; }
+.ult-res { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; padding: 4px 2px 10px; }
+.ult-res small { margin-left: 6px; color: var(--suave); font-size: 13px; }
+.cmp-tabla td:not(:first-child), .cmp-tabla th:not(:first-child) { text-align: center; }
+/* Temporadas */
+.temp-fila { flex-wrap: wrap; }
+.temp-fila.activa { background: color-mix(in srgb, var(--s-mo) 8%, transparent); }
+.temp-acc { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* Analizar: ¿Lichess o Stockfish de la app? */
+.an-elegir { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.35); display: grid; place-items: center; padding: 20px; }
+.an-elegir-in { background: var(--papel); color: var(--texto); border-radius: var(--radio); padding: 18px; width: min(360px, 100%); display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+.an-elegir-in b { font-family: var(--serif); font-size: 20px; }
+.an-elegir-in p { margin: 0; color: var(--suave); }
+.an-elegir-in .btn { min-height: 46px; }
+/* El tablero de análisis */
+.an-eval { position: relative; height: 24px; border-radius: 12px; overflow: hidden; background: #2a2a2a; display: flex; align-items: center; }
+.an-eval i { position: absolute; inset: 0 auto 0 0; width: 50%; background: #f4f1ea; transition: width .4s; }
+.an-eval span { position: relative; margin: 0 auto; font-weight: 700; font-size: 13px; color: #fff; mix-blend-mode: difference; }
+.an-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.an-nav button { min-height: 44px; border: 1px solid var(--linea); background: var(--papel); border-radius: 10px; font-size: 18px; color: var(--texto); cursor: pointer; }
+.an-lineas { display: flex; flex-direction: column; gap: 4px; }
+.an-linea { display: flex; gap: 10px; align-items: baseline; text-align: left; border: 1px solid var(--linea); background: var(--papel); color: var(--texto); border-radius: 10px; padding: 7px 10px; cursor: pointer; font-size: 14px; line-height: 1.4; }
+.an-linea b { min-width: 52px; font-variant-numeric: tabular-nums; }
+.an-linea span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: var(--suave); }
+.an-linea.mejor { border-color: #2f6fb5; }
+.an-linea.mejor span { color: var(--texto); }
+.an-jugadas { max-height: 9em; }
+.an-j { border: 0; background: none; padding: 1px 3px; border-radius: 4px; font: inherit; color: var(--texto); cursor: pointer; }
+.an-j.act { background: color-mix(in srgb, #2f6fb5 25%, transparent); font-weight: 700; }
+.an-var { color: var(--suave); font-size: .92em; }
+.an-var .an-j { color: var(--suave); }
+.an-botones { flex-wrap: wrap; gap: 6px; margin: 0; }
+.an-tarjeta.con-columna .an-jugadas { max-height: 34vh; }
+.lqf .pd-etq { font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+#an-tablero { width: 100%; display: flex; justify-content: center; }
+.an-tarjeta.con-columna #an-tablero { width: auto; }
+.lqf-c { flex-direction: column; align-items: stretch; gap: 8px; }
+.lqf-c .fila-txt { width: 100%; }
+@media (min-width: 700px) { .lqf-c { flex-direction: row; align-items: flex-start; } .lqf-c .lqf-acc { flex: none; } }

@@ -40,25 +40,62 @@ const colorTxt = c => (c === 'white' ? 'blancas' : c === 'black' ? 'negras' : 'a
 //  después, si contó y su temporada). Así se puede rehacer siempre, sin perder nada.
 //  En tus ajustes solo se apunta cuándo empieza cada temporada.
 // ---------------------------------------------------------------------
-export const temporadas = () => { const t = datosMotor().temporadas; return t?.length ? t : [{ n: 1, desde: '2000-01-01T00:00:00.000Z' }]; };
-export const temporadaActual = () => temporadas().at(-1).n;
+// Temporadas: [{ n, desde, nombre }] y cuál juegas ahora («activa»). Puedes volver a una cerrada,
+// ponerles nombre o borrarlas (con sus partidas). El número n es interno: lo que ves es su nombre.
+const T0 = [{ n: 1, desde: '2000-01-01T00:00:00.000Z', nombre: null }];
+export const temporadas = () => { const t = datosMotor().temporadas; return t?.length ? t : T0; };
+export const temporadaActual = () => { const t = temporadas(), a = datosMotor().activa; return t.some(x => x.n === a) ? a : t.at(-1).n; };
+export const nombreTemporada = n => temporadas().find(x => x.n === n)?.nombre || `Temporada ${n}`;
 export const delMotor = () => D.lista('partidas').filter(p => p.origen === 'motor');
 export const partidasMotor = () => delMotor().filter(p => p.juego?.tipo === 'partida');
+// Para las estadísticas: sin las amistosas (las de prueba, o cuando juegas cansado)
+export const paraEstadisticas = () => partidasMotor().filter(p => !p.juego?.amistosa);
 const puntos = p => ({ victoria: 1, tablas: 0.5, derrota: 0 })[PA.miResultado(p)] ?? 0;
-const fin = p => p.juego?.fin || p.editado_en || '';
-export const contadas = (t = temporadaActual()) => partidasMotor().filter(p => p.juego?.cuenta && (p.juego.temporada || 1) === t).sort((a, b) => fin(a).localeCompare(fin(b)));
-// Rehace tu Elo partida a partida (fórmula de motor.js): { elo, n, serie: [[fecha, elo]] }
-export function eloActual(t = temporadaActual()) {
-  let elo = 0, n = 0; const serie = [];
-  for (const p of contadas(t)) { elo = M.eloNuevo(elo, p.juego.eloMotor, puntos(p), n); n++; serie.push([fin(p), elo]); }
-  return { elo, n, serie };
+export const fin = p => p.juego?.fin || p.editado_en || '';
+export const contadas = (t = temporadaActual()) => partidasMotor().filter(p => p.juego?.cuenta && !p.juego?.amistosa && (p.juego.temporada || 1) === t).sort((a, b) => fin(a).localeCompare(fin(b)));
+// TU ELO, rehecho partida a partida. Cada temporada empieza en 800 (lo más flojo de Stockfish)
+// y desde la primera partida va la regla normal (motor.js): K = 40 hasta la 30.ª y luego K = 20.
+// Así, ganar a Stockfish 800 suma unos 20 y perder resta otros tantos: cuesta subir, como debe ser.
+// (Sin Elo provisional, a petición de Manuel: ganar una a 800 no debe ponerte en 1200.)
+export const ELO_INICIAL = 800;
+export const PROVISIONALES = 0;   // ya no hay provisionales (se deja por los textos que lo miran)
+export function eloActual(t = temporadaActual(), extra = []) {
+  let elo = ELO_INICIAL, n = 0, mejor = 0; const serie = [], porId = new Map();
+  for (const p of [...contadas(t), ...extra]) {
+    const antes = elo;
+    elo = M.eloNuevo(elo, p.juego.eloMotor, puntos(p), n); n++;
+    mejor = Math.max(mejor, elo);
+    serie.push([fin(p), elo]); porId.set(p.id, { antes, despues: elo, prov: false });
+  }
+  return { elo, n, serie, porId, mejor, provisional: false };
 }
+// Tu Elo de la temporada (800 si aún no has jugado ninguna que cuente)
+export const eloTxt = (t = temporadaActual()) => `${eloActual(t).elo}`;
+export const eloDe = p => eloActual(p.juego?.temporada || 1).porId.get(p.id) || null;
+async function guardarTemps(lista, activa) { await guardarMotor({ temporadas: lista, activa }); }
 export async function nuevaTemporada() {
-  const t = temporadas();
-  await guardarMotor({ temporadas: [...(datosMotor().temporadas?.length ? t : [{ n: 1, desde: '2000-01-01T00:00:00.000Z' }]), { n: t.at(-1).n + 1, desde: new Date().toISOString() }] });
+  const t = temporadas(), n = Math.max(...t.map(x => x.n)) + 1;
+  await guardarTemps([...t, { n, desde: new Date().toISOString(), nombre: null }], n);
+}
+export async function seguirTemporada(n) { await guardarTemps(temporadas(), n); }
+export async function renombrarTemporada(n, nombre) { await guardarTemps(temporadas().map(x => (x.n === n ? { ...x, nombre: (nombre || '').trim() || null } : x)), temporadaActual()); }
+// Lo que se borraría: sus partidas y prácticas, y los ejercicios que salieron de ellas
+export function deTemporada(n) {
+  const ps = delMotor().filter(p => (p.juego?.temporada || 1) === n);
+  const ids = new Set(ps.map(p => p.id));
+  return { ps, ms: D.lista('momentos').filter(m => ids.has(m.partida_id)) };
+}
+export async function borrarTemporada(n) {
+  const { ps, ms } = deTemporada(n);
+  for (const m of ms) await D.borrar('momentos', m.id);
+  for (const p of ps) await D.borrar('partidas', p.id);
+  let t = temporadas().filter(x => x.n !== n);
+  if (!t.length) t = [{ n: n + 1, desde: new Date().toISOString(), nombre: null }];   // siempre hay una
+  const activa = temporadaActual() === n ? t.at(-1).n : temporadaActual();
+  await guardarTemps(t, activa);
 }
 // El rival con «Mi Elo»: tu Elo redondeado a 50 (al empezar, 800)
-export const eloMiRival = () => M.redondearElo(Math.max(M.ELO_MIN, eloActual().elo));
+export const eloMiRival = () => { const e = eloActual(); return e.n ? M.redondearElo(Math.max(M.ELO_MIN, e.elo)) : M.ELO_MIN; };
 
 // ---------------------------------------------------------------------
 //  TU REPERTORIO, POR POSICIÓN (como el «repertorio por transposición» al traer partidas:
@@ -146,7 +183,7 @@ export async function empezar(c, fuente = null) {
     color, eleccion: c.color, modo: c.modo, elo, ritmo, tc: tcTxt(ritmo), lineas: !!c.lineas, linea0,
     fen0: fuente?.fen0 || FEN_INICIAL, jug: [], reloj: ritmo ? { y: ritmo.base * 1000, m: ritmo.base * 1000 } : null, desde: null,
     ayudas: { pistas: 0, deshechas: [], barra: 0 }, rep: { salida: null, ap: null }, pausa: null, fin: null, par: null,
-    temporada: temporadaActual(), eloAntes, inicio: new Date().toISOString(), act: null };
+    amistosa: !!c.amistosa, temporada: temporadaActual(), eloAntes, inicio: new Date().toISOString(), act: null };
   ch = new Chess(G.fen0);
   for (const u of fuente?.ucis || []) { const m = ch.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined }); G.jug.push({ u, s: m.san, q: 'p', r: G.reloj ? { ...G.reloj } : null }); }
   if (!fuente) await guardarMotor({ ult: { ...c } });
@@ -173,6 +210,7 @@ export function fuenteDe(q) {
     const color = modelo || !p.color ? (fen.split(' ')[1] === 'b' ? 'black' : 'white') : p.color;
     return { de, titulo: modelo ? `Partida modelo · ${C.tituloModelo(p)}` : `Revancha · tu partida contra ${p.rival || 'tu rival'}`, href: `#/partida/${p.id}`, color, ...desde(ej, n) };
   }
+  if (de === 'analisis') return C.fuenteAnalisis?.() || null;
   if (de === 'ejemplo') {
     const e = D.obtener('ejemplos', q.get('id')), ej = e && leer(e.pgn); if (!ej) return null;
     const n = Math.max(0, Math.min(ej.jugadas.length, q.has('ply') ? +q.get('ply') : e.es_ejercicio ? e.ply_pregunta || 0 : 0));
@@ -198,13 +236,16 @@ function probBandera() {
   return 0;
 }
 function tiempoObjetivo({ libro = false, obvia = false, dudas = false } = {}) {
-  if (!G.ritmo) return libro ? azar(400, 900) : obvia ? azar(500, 1200) : azar(900, dudas ? 3200 : 2200);
+  // (6.21.0) Más pausado, y más cuanto más flojo: 800 → ×1,6 · 1000 → ×1,5 · 1200 o más → ×1,3
+  const lento = G.elo >= 1200 ? 1.3 : 1.6 - (G.elo - 800) / 400 * 0.3;
+  if (!G.ritmo) return (libro ? azar(500, 1100) : obvia ? azar(800, 1800) : azar(1400, dudas ? 4500 : 3200)) * (libro ? 1 : lento / 1.3);
   const resto = quedan('m'), inc = G.ritmo.inc * 1000, n = Math.floor(G.jug.length / 2) + 1;
   let media = resto / Math.max(15, 42 - n * 0.6) + 0.9 * inc;
   if (libro) return Math.max(300, Math.min(1500, media * 0.15 + azar(0, 300)));
   // A veces se le cae la bandera (solo donde lo haría un humano)
   if (resto < 12000 && Math.random() < probBandera()) return resto + 800;
   if (n <= 10) media *= 0.25 + 0.075 * n;   // en la apertura, un humano juega más deprisa
+  media *= lento;
   if (obvia) media *= azar(0.35, 0.55);
   else {
     if (dudas && n > 6) media *= 1.6;
@@ -253,7 +294,7 @@ async function turnoMotor() {
     if (ply === 0 && G.fen0 === FEN_INICIAL && !G.linea0) { uci = primeraHumana(); info = { libro: true }; }
     else if ((uci = jugadaRepertorio(fen))) info = { libro: true };
     else { const r = await M.jugadaMotor(fen, G.elo, { ply }); uci = r.uci; info = r; }
-  } catch (e) { console.error(e); if (tk === token) { pensando = false; errorMotor = 'El motor no ha podido arrancar en este dispositivo. Cierra la app y ábrela otra vez.'; pintar(); } return; }
+  } catch (e) { console.error(e); if (tk === token) { pensando = false; errorMotor = 'Stockfish no ha podido arrancar en este dispositivo. Cierra la app y ábrela otra vez.'; pintar(); } return; }
   if (tk !== token || !G || G.fin) { if (tk === token) pensando = false; return; }
   const espera = tiempoObjetivo(info) - (ahora() - t0);
   if (espera > 0) await dormir(espera, tk);
@@ -282,7 +323,7 @@ function aplicar(uci, q) {
       if (!G.rep.salida) G.rep.salida = { ply: G.jug.length - 1, quien: q === 'y' ? 'yo' : 'rival' };
       G.pausa = q === 'y'
         ? { tipo: 'yo', texto: `Te has salido de tu repertorio: tu línea era ${txt}.`, ap: ops[0].a.id, l: ops[0].l?.id || null }
-        : { tipo: 'rival', texto: `El motor se sale de tu repertorio: terreno nuevo. Tus líneas esperaban ${txt}.`, ap: ops[0].a.id, l: ops[0].l?.id || null };
+        : { tipo: 'rival', texto: `Stockfish se sale de tu repertorio: terreno nuevo. Tus líneas esperaban ${txt}.`, ap: ops[0].a.id, l: ops[0].l?.id || null };
       efecto('mal');
     }
   }
@@ -373,10 +414,10 @@ function seguir() {
 }
 async function tablas() {
   if (!G || G.fin || deQuien() !== 'y') return;
-  if (G.jug.length < 40) return C.aviso('El motor no acepta tablas tan pronto: sigue jugando');
+  if (G.jug.length < 40) return C.aviso('Stockfish no acepta tablas tan pronto: sigue jugando');
   let cp = null; try { cp = await M.evaluar(ch.fen()); } catch { /* sin evaluación */ }
   if (cp != null && Math.abs(cp) <= 40) return terminar('1/2-1/2', 'acuerdo');
-  C.aviso('El motor rechaza las tablas y sigue jugando');
+  C.aviso('Stockfish rechaza las tablas y sigue jugando');
 }
 // Si aún no habéis jugado los dos, se anula (como en Lichess): ni cuenta ni se guarda
 async function anular() { token++; M.parar(); pensando = false; G = null; ch = null; await olvidarCurso(); }
@@ -408,23 +449,22 @@ function pgnDe(g) {
   return cab + t + (g.fin?.res || '*');
 }
 const MOTIVOS = { mate: 'por jaque mate', ahogado: 'por rey ahogado', repeticion: 'por repetición', material: 'por falta de material', cincuenta: 'por la regla de las 50 jugadas',
-  acuerdo: 'de mutuo acuerdo', abandono: 'por abandono', practica: 'práctica terminada', 'tiempo-yo': 'por tiempo', 'tiempo-motor': 'por tiempo del motor' };
+  acuerdo: 'de mutuo acuerdo', abandono: 'por abandono', practica: 'práctica terminada', 'tiempo-yo': 'por tiempo', 'tiempo-motor': 'por tiempo de Stockfish' };
 async function terminar(res, motivo, irA = true) {
   if (!G || G.fin) return;
   pararReloj(); token++; M.parar(); pensando = false;
   G.fin = { res, motivo };
   efecto('fin');
-  const g = G, cuenta = g.tipo === 'partida' && !g.ayudas.pistas && !g.ayudas.deshechas.length;
-  const { elo: antes, n } = eloActual(g.temporada);
-  const p0 = { color: g.color, resultado: res };
-  const despues = cuenta ? M.eloNuevo(antes, g.elo, puntos(p0), n) : antes;
+  const g = G, cuenta = g.tipo === 'partida' && !g.amistosa && !g.ayudas.pistas && !g.ayudas.deshechas.length;
+  const { elo: antes } = eloActual(g.temporada);
+  const despues = cuenta ? eloActual(g.temporada, [{ id: g.id, color: g.color, resultado: res, juego: { eloMotor: g.elo } }]).elo : antes;
   const ap = g.rep.ap && D.obtener('repertorio', g.rep.ap);
   const fila = {
     id: g.id, clase: 'mia', origen: 'motor', pgn: pgnDe(g), fecha: new Date().toISOString().slice(0, 10),
     color: g.color, rival: 'Stockfish', resultado: res === '*' ? null : res, apertura: ap?.nombre || null, ritmo: g.ritmo ? PA.ritmoDe(`${g.ritmo.base}+${g.ritmo.inc}`) : null,
     elo_propio: g.tipo === 'partida' ? antes : null, elo_rival: g.elo, favorita: false, analizada: false,
     juego: { tipo: g.tipo, modo: g.modo, eloMotor: g.elo, ritmo: g.tc, lineas: g.lineas, linea0: g.linea0, eleccion: g.eleccion,
-      ayudas: g.ayudas, cuenta, eloAntes: antes, eloDespues: despues, temporada: g.temporada, salida: g.rep.salida, motivo,
+      ayudas: g.ayudas, cuenta, amistosa: !!g.amistosa, eloAntes: antes, eloDespues: despues, temporada: g.temporada, salida: g.rep.salida, motivo,
       inicio: g.inicio, fin: new Date().toISOString(), bn: g.fen0.split(' ')[1] === 'b', fuente: g.fuente, previas: g.jug.filter(j => j.q === 'p').length },
   };
   await D.guardar('partidas', fila);
@@ -470,7 +510,7 @@ export function vJugar(v, id, q) {
   const opsAp = aps.map(a => `<optgroup label="${a.color === 'black' ? '♚' : '♔'} ${esc(a.nombre)}">${(a.lineas || []).filter(l => l.tipo !== 'trampa').map(l =>
     `<option value="${a.id}|${l.id}"${c.apertura?.l === l.id ? ' selected' : ''}>${esc(l.nombre || C.tipoLinea(a, l))}</option>`).join('')}</optgroup>`).join('');
   v.innerHTML = `
-    <div class="cab-vista"><a href="#/entrenar" class="btn-ico" aria-label="Volver">${C.ico('atras')}</a><h1>${fuente ? 'Practicar contra el motor' : 'Jugar contra el motor'}</h1></div>
+    <div class="cab-vista"><a href="#/entrenar" class="btn-ico" aria-label="Volver">${C.ico('atras')}</a><h1>${fuente ? 'Practicar contra Stockfish' : 'Jugar contra Stockfish'}</h1></div>
     ${curso ? `<div class="tarjeta jg-curso"><b>Tienes una ${curso.tipo === 'partida' ? 'partida' : 'práctica'} a medias</b>
       <small>Contra Stockfish ${curso.elo} · ${curso.tc} · ${Math.ceil(curso.jug.length / 2)} jugadas</small>
       <div class="fila-btn"><a class="btn primario" href="#/jugar/partida">Seguir</a><button type="button" class="btn" id="jg-dejar">Abandonarla</button></div></div>` : ''}
@@ -482,17 +522,18 @@ export function vJugar(v, id, q) {
       <p class="aj-sub">Tu rival</p>
       ${segm('jg-modo', [['elegido', 'Elo elegido'], ['mielo', `Mi Elo · ${eloMiRival()}`]], c.modo)}
       <div class="jg-elo" id="jg-elo-caja"${c.modo === 'mielo' ? ' hidden' : ''}>
-        <input type="range" id="jg-elo" min="${M.ELO_MIN}" max="${M.ELO_MAX}" step="50" value="${M.redondearElo(c.elo)}" aria-label="Elo del motor">
+        <input type="range" id="jg-elo" min="${M.ELO_MIN}" max="${M.ELO_MAX}" step="50" value="${M.redondearElo(c.elo)}" aria-label="Elo de Stockfish">
         <b id="jg-elo-txt">${M.redondearElo(c.elo)}</b></div>
-      <p class="nota" id="jg-mielo-txt"${c.modo === 'mielo' ? '' : ' hidden'}>${mi.n ? `Un rival de tu nivel: tu Elo contra el motor es <b>${mi.elo}</b>.` : 'Aún no tienes Elo contra el motor: empiezas en 0 y el rival, en 800.'}</p>
+      <p class="nota" id="jg-mielo-txt"${c.modo === 'mielo' ? '' : ' hidden'}>${mi.n ? `Un rival de tu nivel: tu Elo contra Stockfish es <b>${eloTxt()}</b>.` : 'Empiezas en 800: tu rival también, y tu Elo sube o baja con cada partida.'}</p>
       <p class="aj-sub">Ritmo</p>
       ${segm('jg-ritmo', RITMOS, c.ritmo)}
       <div class="jg-pers" id="jg-pers"${c.ritmo === 'pers' ? '' : ' hidden'}>
         <label>Minutos <input type="number" id="jg-pm" min="1" max="180" value="${c.pers?.m || 15}" inputmode="numeric"></label>
         <label>Incremento (s) <input type="number" id="jg-pi" min="0" max="60" value="${c.pers?.i ?? 10}" inputmode="numeric"></label></div>
       ${fuente ? '' : `<p class="aj-sub">Empezar desde una apertura tuya <small>(opcional)</small></p>
-      <select id="jg-ap"><option value="">Ninguna: el motor empieza como un humano</option>${opsAp}</select>
-      <p class="nota">Si eliges una línea, juegas con su color y el motor sigue esa línea mientras dure.</p>`}
+      <select id="jg-ap"><option value="">Ninguna: Stockfish empieza como un humano</option>${opsAp}</select>
+      <p class="nota">Si eliges una línea, juegas con su color y Stockfish sigue esa línea mientras dure.</p>`}
+      <label class="check"><input type="checkbox" id="jg-amistosa"${c.amistosa ? ' checked' : ''}><span><b>Amistosa</b><small>De prueba, o cuando juegas cansado: ${fuente ? 'no cuenta en tus estadísticas' : 'no cuenta para tu Elo ni en tus estadísticas (sale en la lista, marcada)'}. Si quieres, la analizas igual.</small></span></label>
       <label class="check"><input type="checkbox" id="jg-lineas"${c.lineas ? ' checked' : ''}><span><b>El motor juega mis líneas</b><small>Mientras dure tu repertorio, contesta con las jugadas del rival de tus líneas (una al azar si hay varias). Cuando se acaba la teoría, juega por su cuenta.</small></span></label>
       <button class="btn primario jg-empezar" type="submit">${C.ico('motor', 'peq')} ${fuente ? 'Empezar la práctica' : 'Empezar la partida'}</button>
       <p class="nota">${fuente ? '' : 'Cuenta para tu Elo si juegas sin pistas y sin deshacer. La barra de evaluación no cuenta como ayuda. '}El Elo del motor es aproximado: no equivale exactamente al Elo de Lichess.</p>
@@ -522,7 +563,7 @@ export function vJugar(v, id, q) {
       if (cuenta) await terminar(ganaMotor(), 'abandono', false); else await anular();
     }
     const apv = v.querySelector('#jg-ap')?.value;
-    const nueva = { color: est.color, modo: est.modo, elo: +rango.value, ritmo: est.ritmo, lineas: v.querySelector('#jg-lineas').checked,
+    const nueva = { color: est.color, modo: est.modo, elo: +rango.value, ritmo: est.ritmo, lineas: v.querySelector('#jg-lineas').checked, amistosa: v.querySelector('#jg-amistosa').checked,
       pers: { m: +v.querySelector('#jg-pm').value || 15, i: +v.querySelector('#jg-pi').value || 0 },
       apertura: apv ? { ap: apv.split('|')[0], l: apv.split('|')[1] } : null };
     if (fuente) { await empezar({ ...cfg(), ...nueva, apertura: null }, fuente); return; }
@@ -537,13 +578,13 @@ function vPartida(v) {
   const nombreYo = (C.ajustes().lichess || '').trim() || 'Tú';
   v.innerHTML = `
     <div class="cab-vista"><a href="#/entrenar" class="btn-ico" aria-label="Volver">${C.ico('atras')}</a>
-      <div class="ej-tit"><h1>${g.tipo === 'partida' ? 'Contra el motor' : 'Práctica'}</h1><small>${esc(g.fuente?.titulo || `Stockfish ${g.elo} · ${g.tc}${g.modo === 'mielo' ? ' · Mi Elo' : ''}`)}</small></div></div>
+      <div class="ej-tit"><h1>${g.tipo === 'partida' ? 'Contra Stockfish' : 'Práctica'}</h1><small>${esc(g.fuente?.titulo || `Stockfish ${g.elo} · ${g.tc}${g.modo === 'mielo' ? ' · Mi Elo' : ''}`)}</small></div></div>
     <div class="jg-tarjeta" id="jg-tarjeta">
       <div class="jg-izq">
         <div class="jg-fila rival"><span class="jg-nombre">${C.ico('motor', 'peq')} Stockfish <small>${g.elo}</small></span><span class="jg-pensando" id="jg-pensando" hidden>pensando…</span><b class="jg-reloj" id="jg-reloj-m"></b></div>
         <p class="jg-rep vacio" id="jg-rep">&nbsp;</p>
         <div class="jg-tab-caja"><div class="jg-eval" id="jg-eval" hidden><i></i><span></span></div><div id="jg-tablero"></div></div>
-        <div class="jg-fila yo"><span class="jg-nombre">${g.color === 'white' ? '♔' : '♚'} ${esc(nombreYo)} <small>${g.tipo === 'partida' ? eloActual(g.temporada).elo : 'práctica'}</small></span><b class="jg-reloj" id="jg-reloj-y"></b></div>
+        <div class="jg-fila yo"><span class="jg-nombre">${g.color === 'white' ? '♔' : '♚'} ${esc(nombreYo)} <small>${g.tipo === 'partida' ? (g.amistosa ? 'amistosa' : eloTxt(g.temporada)) : 'práctica'}</small></span><b class="jg-reloj" id="jg-reloj-y"></b></div>
       </div>
       <div class="jg-der">
         <div class="jg-botones" id="jg-botones">
@@ -621,7 +662,7 @@ function pintar() {
   const mio = !G.fin && !G.pausa && deQuien() === 'y';
   const formas = [];
   if (pistaEst && pistaEst.fen === ch.fen() && pistaEst.nivel >= 2 && pistaEst.mejor?.uci) formas.push({ orig: pistaEst.mejor.uci.slice(0, 2), dest: pistaEst.mejor.uci.slice(2, 4), brush: 'blue' });
-  tab.poner({ fen: ch.fen(), ultima: ultima?.u || null, mio, formas });
+  tab.poner({ fen: ch.fen(), ultima: ultima?.u || null, mio, anticipar: !G.fin && !G.pausa && deQuien() === 'm', formas });
   v.querySelector('#jg-pensando').hidden = !pensando;
   // «📖 En tu línea…»
   const rep = v.querySelector('#jg-rep');
@@ -664,7 +705,8 @@ function pintar() {
   v.querySelector('#jg-deshacer').disabled = !G.jug.some(j => j.q === 'y');
   // Sello de ayudas
   const a = G.ayudas, partes = [a.pistas && `${a.pistas} ${a.pistas === 1 ? 'pista' : 'pistas'}`, a.deshechas.length && `${a.deshechas.length} ${a.deshechas.length === 1 ? 'deshecha' : 'deshechas'}`].filter(Boolean);
-  v.querySelector('#jg-sello').innerHTML = G.tipo !== 'partida' ? '<span>Práctica: no cuenta para tu Elo</span>'
+  v.querySelector('#jg-sello').innerHTML = G.tipo !== 'partida' ? `<span>Práctica${G.amistosa ? ' amistosa' : ''}: no cuenta para tu Elo</span>`
+    : G.amistosa ? '<span>Amistosa: no cuenta para tu Elo ni en tus estadísticas</span>'
     : partes.length ? `<span class="con-ayuda">${partes.join(' · ')}: ya no cuenta para tu Elo</span>${a.barra ? ` · barra vista ${a.barra} ${a.barra === 1 ? 'vez' : 'veces'}` : ''}`
     : `<span class="sin-ayuda">Sin ayudas: cuenta para tu Elo</span>${a.barra ? ` · barra vista ${a.barra} ${a.barra === 1 ? 'vez' : 'veces'}` : ''}`;
   // Jugadas
@@ -701,25 +743,30 @@ function pintarFin() {
   const n = t => mias.filter(x => x.t === t).length;
   const momentos = D.lista('momentos').filter(m => m.partida_id === id);
   const porConvertir = mias.filter(x => x.t !== 'i' && !momentos.some(m => m.ply === x.ply));
-  const dif = j.eloDespues - j.eloAntes;
+  const el = eloDe(p), dif = el ? el.despues - (el.antes ?? 0) : 0;
+  const nT = j.temporada || 1, eloSigue = el ? '' : eloTxt(nT);
   v.innerHTML = `
     <div class="cab-vista"><a href="#/entrenar" class="btn-ico" aria-label="Volver">${C.ico('atras')}</a><h1 class="oculto">Resultado</h1></div>
     <div class="rep-final desafio-fin jg-final ${res || ''}">
-      <span class="etq">${C.ico('motor', 'peq')} ${j.tipo === 'partida' ? 'Contra el motor' : 'Práctica'} · Stockfish ${j.eloMotor} · ${esc(j.ritmo || '')}</span>
+      <span class="etq">${C.ico('motor', 'peq')} ${j.tipo === 'partida' ? 'Partida' : 'Práctica'} · Stockfish ${j.eloMotor} · ${esc(j.ritmo || '')}</span>
       <h2>${titulo}</h2>
       <p class="rep-msg">${esc(MOTIVOS[j.motivo] || '')}${p.apertura ? ` · ${esc(p.apertura)}` : ''}</p>
-      ${j.tipo === 'partida' ? (j.cuenta
-        ? `<div class="rep-nota jg-elo-fin"><span>Tu Elo contra el motor</span><b>${j.eloAntes} → ${j.eloDespues}</b><small class="${dif > 0 ? 'ok' : dif < 0 ? 'ko' : ''}">${dif > 0 ? '+' : dif < 0 ? '−' : '±'}${Math.abs(dif)}</small></div>`
-        : `<p class="jg-sello-fin">${esc(sello)} · no cuenta para tu Elo (sigue en ${j.eloAntes})</p>`)
+      ${j.tipo === 'partida' ? (el
+        ? `<div class="rep-nota jg-elo-fin"><span>Tu Elo contra Stockfish${el.prov ? ' (provisional)' : ''}</span>
+            <b>${el.antes == null ? `${el.despues}${el.prov ? '?' : ''}` : `${el.antes} → ${el.despues}${el.prov ? '?' : ''}`}</b>
+            <small class="${el.antes == null ? '' : dif > 0 ? 'ok' : dif < 0 ? 'ko' : ''}">${el.antes == null ? '' : `${dif > 0 ? '+' : dif < 0 ? '−' : '±'}${Math.abs(dif)}`}</small>
+            </div>`
+        : `<p class="jg-sello-fin">${j.amistosa ? 'Amistosa' : esc(sello)} · no cuenta para tu Elo (sigue en ${eloSigue})</p>`)
         : `<p class="nota">Práctica${j.fuente?.titulo ? ` · ${esc(j.fuente.titulo)}` : ''}: no cuenta para tu Elo${sello ? ` · ${esc(sello)}` : ''}.</p>`}
       ${a.barra ? `<p class="nota">Barra vista ${a.barra} ${a.barra === 1 ? 'vez' : 'veces'}.</p>` : j.tipo === 'partida' ? '<p class="nota">Sin mirar la barra.</p>' : ''}
       <h3 class="sec">El análisis de Stockfish</h3>
+      ${an ? C.htmlFallosPartida(p) : ''}
       ${an ? `<div class="err-cifras">
           <div class="ev-b"><b>${n('b')}</b><span>${n('b') === 1 ? 'error grave' : 'errores graves'}</span></div>
           <div class="ev-m"><b>${n('m')}</b><span>${n('m') === 1 ? 'error' : 'errores'}</span></div>
           <div class="ev-i"><b>${n('i')}</b><span>${n('i') === 1 ? 'imprecisión' : 'imprecisiones'}</span></div>
           ${an.prec?.yo != null ? `<div><b>${Math.round(an.prec.yo)}%</b><span>precisión</span></div>` : ''}</div>
-          ${an.prec?.rival != null ? `<p class="nota">Precisión del motor: ${Math.round(an.prec.rival)}%.</p>` : ''}`
+          ${an.prec?.rival != null ? `<p class="nota">Precisión de Stockfish: ${Math.round(an.prec.rival)}%.</p>` : ''}`
         : est?.error ? `<p class="nada peq">${esc(est.error)}</p>`
         : `<div class="progreso-barra grande"><span style="width:${est ? Math.round(est.hechas / Math.max(1, est.total) * 100) : 0}%"></span></div><p class="nota">Analizando aquí mismo, sin red… ${est ? `${est.hechas} de ${est.total} posiciones` : ''}</p>`}
       <div class="botones col rep-accion">
@@ -748,7 +795,7 @@ export function bloqueEntrenar() {
   const curso = cargar(), c = cfg(), mi = eloActual(), ps = partidasMotor();
   const rival = c.modo === 'mielo' ? `Mi Elo (${eloMiRival()})` : M.redondearElo(c.elo);
   const ritmo = c.ritmo === 'pers' ? `${c.pers?.m || 15}+${c.pers?.i ?? 0}` : c.ritmo === 'sin' ? 'sin reloj' : c.ritmo;
-  const dato = ps.length ? `Tu Elo: ${mi.elo} · ${ps.length} ${ps.length === 1 ? 'partida' : 'partidas'}` : 'Tu Elo empieza en 0';
+  const dato = mi.n ? `Tu Elo: ${eloTxt()} · ${nombreTemporada(temporadaActual())}` : ps.length ? `${ps.length} ${ps.length === 1 ? 'partida' : 'partidas'} · tu Elo sale con la primera que cuente` : 'Tu Elo sale de tus primeras partidas';
   const acciones = curso ? `<a class="btn primario peq" href="#/jugar/partida">Seguir la partida</a>`
     : datosMotor().ult ? `<a class="btn primario peq" href="#/jugar?repetir=1">Repetir: ${rival} · ${ritmo} · ${colorTxt(c.color)}</a><a class="btn peq" href="#/jugar">Elegir</a>`
     : '<a class="btn primario peq" href="#/jugar">Elegir y jugar</a>';
@@ -758,54 +805,12 @@ export function bloqueEntrenar() {
 // ---------------------------------------------------------------------
 //  ESTADÍSTICAS (Mi progreso → Contra el motor)
 // ---------------------------------------------------------------------
-export function htmlEstadisticas() {
-  const t = temporadaActual(), mi = eloActual(t), ps = partidasMotor().sort((a, b) => fin(a).localeCompare(fin(b)));
-  if (!ps.length) return `<div class="tarjeta dia vacia"><span class="etq">Contra el motor</span><h2>Aún no has jugado</h2><p>Juega contra Stockfish desde Entrenar. Tu Elo contra el motor empieza en 0: subirá rápido al principio y luego se estabiliza.</p>
-    <div class="fila-btn"><a class="btn primario" href="#/jugar">Jugar contra el motor</a></div></div>`;
-  const sinAyuda = ps.filter(p => !p.juego?.ayudas?.pistas && !p.juego?.ayudas?.deshechas?.length);
-  const barra = ps.map(p => p.juego?.ayudas?.barra || 0);
-  let racha = 0; for (let i = barra.length - 1; i >= 0 && !barra[i]; i--) racha++;
-  const tramos = [['Hasta 1000', 0, 1000], ['1000–1399', 1000, 1400], ['1400–1799', 1400, 1800], ['1800 o más', 1800, 9999]];
-  const filaRes = ([nom, de, a]) => { const l = ps.filter(p => p.elo_rival >= de && p.elo_rival < a); if (!l.length) return '';
-    const v = l.filter(p => PA.miResultado(p) === 'victoria').length, tb = l.filter(p => PA.miResultado(p) === 'tablas').length, d = l.length - v - tb;
-    return `<tr><td>${nom}</td><td>${l.length}</td><td class="ok">${v}</td><td>${tb}</td><td class="ko">${d}</td><td>${Math.round((v + tb / 2) / l.length * 100)} %</td></tr>`; };
-  const temps = temporadas();
-  return `
-    <h3 class="sec">Tu Elo contra el motor <small>temporada ${t}</small></h3>
-    <div class="tarjeta jg-est">
-      <div class="elo-casillas"><div class="elo-cas"><span class="elo-cas-t">Ahora</span><b>${mi.elo}</b><small>${mi.n} ${mi.n === 1 ? 'partida que cuenta' : 'partidas que cuentan'}</small></div>
-        <div class="elo-cas"><span class="elo-cas-t">Sin ayudas</span><b>${sinAyuda.length}</b><small>de ${ps.length} ${ps.length === 1 ? 'partida' : 'partidas'}</small></div></div>
-      ${mi.serie.length >= 2 ? graficaMotor(mi.serie) : '<p class="nota">La gráfica sale cuando tengas dos partidas que cuenten.</p>'}
-      <p class="nota">K = 40 las primeras 30 partidas de la temporada; después, 20. El Elo del motor es aproximado: no equivale exactamente al Elo de Lichess.</p>
-    </div>
-    <h3 class="sec">Resultados por Elo del rival</h3>
-    <div class="tarjeta"><table class="jg-tabla"><thead><tr><th>Rival</th><th>Partidas</th><th>Ganadas</th><th>Tablas</th><th>Perdidas</th><th>Puntos</th></tr></thead><tbody>${tramos.map(filaRes).join('')}</tbody></table></div>
-    <h3 class="sec">La barra de evaluación</h3>
-    <div class="tarjeta jg-est"><div class="elo-casillas">
-      <div class="elo-cas"><span class="elo-cas-t">Media</span><b>${(barra.reduce((s, x) => s + x, 0) / barra.length).toFixed(1).replace('.', ',')}</b><small>veces por partida</small></div>
-      <div class="elo-cas"><span class="elo-cas-t">Sin mirarla</span><b>${barra.filter(x => !x).length}</b><small>de ${barra.length} partidas</small></div>
-      <div class="elo-cas"><span class="elo-cas-t">Racha</span><b>${racha}</b><small>${racha === 1 ? 'partida seguida' : 'partidas seguidas'} sin barra</small></div></div></div>
-    <h3 class="sec">Temporadas</h3>
-    <div class="tarjeta">${temps.length > 1 ? `<div class="lista">${temps.slice(0, -1).map(x => { const e = eloActual(x.n); return `<div class="fila-c"><span class="fila-txt"><b>Temporada ${x.n}</b><small>Terminó con ${e.elo} · ${e.n} ${e.n === 1 ? 'partida' : 'partidas'}</small></span></div>`; }).join('')}</div>` : ''}
-      <p class="nota">¿Quieres medirte otra vez desde cero? Se cierra esta temporada (se guarda su historial) y empiezas otra en 0.</p>
-      <button type="button" class="btn" id="jg-temporada">Empezar de 0 otra vez</button></div>`;
-}
-function graficaMotor(serie) {
-  const vals = serie.map(x => x[1]), lo = Math.floor(Math.min(0, ...vals) / 100) * 100, hi = Math.ceil((Math.max(...vals) + 50) / 100) * 100;
+export function graficaMotor(serie) {
+  const vals = serie.map(x => x[1]), lo = Math.max(0, Math.floor((Math.min(...vals) - 50) / 100) * 100), hi = Math.ceil((Math.max(...vals) + 50) / 100) * 100;
   const X = i => (serie.length === 1 ? 50 : i / (serie.length - 1) * 100), Y = e => 100 - (e - lo) / Math.max(1, hi - lo) * 100;
-  return `<div class="elo-graf jg-graf"><div class="eg-plano" role="img" aria-label="Tu Elo contra el motor, partida a partida">
+  return `<div class="elo-graf jg-graf"><div class="eg-plano" role="img" aria-label="Tu Elo contra Stockfish, partida a partida">
       <span class="gl-y" style="top:0">${hi}</span><span class="gl-y" style="top:100%">${lo}</span>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="eg-trazo jg-trazo" d="${serie.map(([, e], i) => `${i ? 'L' : 'M'}${X(i).toFixed(2)},${Y(e).toFixed(2)}`).join(' ')}"/></svg>
       <i class="eg-fin jg-fin-pt" style="left:${X(serie.length - 1)}%;top:${Y(vals.at(-1))}%"></i></div>
     <div class="gb-eje eg-eje"><span>1.ª partida</span><span>${serie.length}.ª</span></div></div>`;
-}
-export function montarEstadisticas(v) {
-  v.querySelector('#jg-temporada')?.addEventListener('click', async () => {
-    const mi = eloActual();
-    if (!confirm(`Se cierra la temporada ${temporadaActual()} con ${mi.elo} de Elo (se guarda su historial) y empiezas otra en 0. ¿Seguro?`)) return;
-    if (!confirm('¿De verdad? Tu Elo contra el motor vuelve a 0.')) return;
-    await nuevaTemporada();
-    C.aviso('Temporada nueva: tu Elo contra el motor empieza en 0');
-    C.pintar(true);
-  });
 }

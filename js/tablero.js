@@ -482,7 +482,7 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
       <div class="comentario-jug"></div>
       <div class="lista-jug"></div>
       <div class="v-extra"></div>
-      ${botonLichess ? '<button type="button" class="btn-lichess" data-lichess>Analizar en Lichess ↗</button>' : ''}
+      ${botonLichess ? '<button type="button" class="btn-lichess" data-lichess>Analizar ↗</button>' : ''}
     </div></div>`;
   let ply = Math.max(0, Math.min(plyInicial, ej.jugadas.length));
   let vari = null;   // viendo otra jugada buena ({ k, n }), al tocarla en la lista
@@ -595,7 +595,32 @@ export function plyLichess(fen0, ply) {   // Lichess numera las medias jugadas d
   const [, turno = 'w', , , , num = '1'] = fen0.split(' ');
   return (Math.max(1, parseInt(num, 10) || 1) - 1) * 2 + (turno === 'b' ? 1 : 0) + ply;
 }
-export async function abrirEnLichess(ej, ply = ej.jugadas.length, { pgn = null, id = null, color = 'white' } = {}) {
+// (6.21.0) «Analizar»: Lichess o el Stockfish de la app (sin conexión, solo Stockfish).
+// La app pone aquí quién abre el tablero de análisis propio.
+let analizador = null;
+export const ponerAnalizador = f => { analizador = f; };
+function elegirAnalisis(ej, ply, opciones) {
+  document.querySelector('.an-elegir')?.remove();
+  const sin = !navigator.onLine;
+  const caja = document.createElement('div');
+  caja.className = 'an-elegir';
+  caja.innerHTML = `<div class="an-elegir-in" role="dialog" aria-label="Analizar">
+    <b>Analizar esta posición</b>
+    ${sin ? '<p>Estás sin conexión. ¿La abres en el Stockfish de la app?</p>' : '<p>¿Dónde la analizas?</p>'}
+    <button type="button" class="btn primario" data-a="sf">Stockfish de la app${sin ? '' : ' · sin salir'}</button>
+    <button type="button" class="btn" data-a="li"${sin ? ' disabled' : ''}>Lichess ↗${sin ? ' (sin conexión)' : ''}</button>
+    <button type="button" class="btn-lichess" data-a="no">Cancelar</button></div>`;
+  document.body.appendChild(caja);
+  caja.addEventListener('click', e => {
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (!a && e.target !== caja) return;
+    caja.remove();
+    if (a === 'sf') analizador(ej, ply, opciones);
+    else if (a === 'li') abrirEnLichess(ej, ply, { ...opciones, directo: true });
+  });
+}
+export async function abrirEnLichess(ej, ply = ej.jugadas.length, { pgn = null, id = null, color = 'white', directo = false } = {}) {
+  if (analizador && !directo) return elegirAnalisis(ej, ply, { pgn, id, color });
   const negras = color === 'black' ? '/black' : '';
   const urlFen = urlAnalisisFen(fenDe(ej, ply)) + (negras ? '?color=black' : '');
   if (id) return window.open(`https://lichess.org/${encodeURIComponent(id)}${negras}#${plyLichess(ej.fen0, ply)}`, '_blank', 'noopener');   // ya está en Lichess
@@ -695,7 +720,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     <div class="lista-jug"></div>
     <div class="ed-alt"></div>
     <button data-acc="cortar" class="chip peligro" hidden>Borrar desde aquí</button>
-    ${lichess ? '<button type="button" data-acc="lichess" class="btn-lichess">Analizar en Lichess ↗</button>' : ''}
+    ${lichess ? '<button type="button" data-acc="lichess" class="btn-lichess">Analizar ↗</button>' : ''}
     </div>
    </div>`;
 
@@ -1391,7 +1416,8 @@ export function crearTableroJuego(contenedor, { fen = FEN_INICIAL, orientacion =
   const { api, cerrar } = montar(contenedor.querySelector('.tablero'), {
     fen, orientation: orientacion, turnColor: colorDe(fen),
     movable: { free: false, color: undefined, dests: new Map(), showDests: !efectos.casillas, events: { after: mover } },
-    premovable: { enabled: false }, draggable: { enabled: true }, selectable: { enabled: true }, drawable: { enabled: true, eraseOnClick: true },
+    // Jugada anticipada (como en Lichess): mientras piensa el rival, mueves y queda marcada; sale al instante
+    premovable: { enabled: true, showDests: true, castle: true }, draggable: { enabled: true }, selectable: { enabled: true }, drawable: { enabled: true, eraseOnClick: true },
     events: { select: tocar, move: () => marcar(null) },
   }, { caja, abajo, abajoLateral, alAjustar });
   function marcar(key) {
@@ -1416,7 +1442,7 @@ export function crearTableroJuego(contenedor, { fen = FEN_INICIAL, orientacion =
     const ch = new Chess(actual), pieza = ch.get(orig);
     let promo = '';
     if (pieza?.type === 'p' && (dest[1] === '8' || dest[1] === '1')) {
-      promo = pedirPromocion ? await pedirPromocion(color) : 'q';
+      promo = pedirPromocion ? await pedirPromocion(color === 'both' ? colorDe(actual) : color) : 'q';
       if (!promo) { poner({ fen: actual, mio: true }); return; }   // cancelada: la pieza vuelve
     }
     try { ch.move({ from: orig, to: dest, promotion: promo || undefined }); } catch { poner({ fen: actual, mio: true }); return; }
@@ -1424,19 +1450,24 @@ export function crearTableroJuego(contenedor, { fen = FEN_INICIAL, orientacion =
     alMover(orig + dest + promo);
   }
   let ultimoMio = false;
-  function poner({ fen: f = actual, ultima = null, mio = false, formas = [] } = {}) {
+  // anticipar: es el turno del rival y puedes dejar marcada tu jugada
+  function poner({ fen: f = actual, ultima = null, mio = false, anticipar = false, formas = [] } = {}) {
     actual = f; ultimoMio = mio;
     const ch = new Chess(f), turno = colorDe(f);
+    if (!mio && !anticipar) api.cancelPremove();
     api.set({ fen: f, turnColor: turno, lastMove: ultima ? [ultima.slice(0, 2), ultima.slice(2, 4)] : undefined, check: ch.inCheck() ? turno : false,
-      movable: { color: mio ? color : undefined, dests: mio ? destinos(ch) : new Map() } });
+      movable: { color: mio || anticipar ? color : undefined, dests: mio ? destinos(ch) : new Map() } });
     tocada = null; marcar(null);
     api.setAutoShapes(formas);
+    // Te toca y tenías una jugada anticipada: sale ya (si ya no es legal, se borra sola)
+    if (mio && api.state.premovable.current) setTimeout(() => { if (actual === f && ultimoMio) { if (!api.playPremove()) api.cancelPremove(); } }, 0);
   }
   return {
     poner,
     sonar: san => sonidoDe(san),
     formas: f => api.setAutoShapes(f || []),
     girar: () => api.toggleOrientation(),
+    quitarAnticipada: () => api.cancelPremove(),
     mio: () => ultimoMio,
     cerrar,
   };
