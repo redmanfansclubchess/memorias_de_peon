@@ -795,7 +795,7 @@ export function bloqueEntrenar() {
   const curso = cargar(), c = cfg(), mi = eloActual(), ps = partidasMotor();
   const rival = c.modo === 'mielo' ? `Mi Elo (${eloMiRival()})` : M.redondearElo(c.elo);
   const ritmo = c.ritmo === 'pers' ? `${c.pers?.m || 15}+${c.pers?.i ?? 0}` : c.ritmo === 'sin' ? 'sin reloj' : c.ritmo;
-  const dato = mi.n ? `Tu Elo: ${eloTxt()} · ${nombreTemporada(temporadaActual())}` : ps.length ? `${ps.length} ${ps.length === 1 ? 'partida' : 'partidas'} · tu Elo sale con la primera que cuente` : 'Tu Elo sale de tus primeras partidas';
+  const dato = `Tu Elo: ${eloTxt()} · ${nombreTemporada(temporadaActual())}`;
   const acciones = curso ? `<a class="btn primario peq" href="#/jugar/partida">Seguir la partida</a>`
     : datosMotor().ult ? `<a class="btn primario peq" href="#/jugar?repetir=1">Repetir: ${rival} · ${ritmo} · ${colorTxt(c.color)}</a><a class="btn peq" href="#/jugar">Elegir</a>`
     : '<a class="btn primario peq" href="#/jugar">Elegir y jugar</a>';
