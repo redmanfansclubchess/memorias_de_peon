@@ -231,7 +231,7 @@ function encajarAlto(el, ajuste) {
         primera = false;
       } else {
         if (fx) fx.style.height = '';
-        lado = Math.floor(Math.max(260, Math.min(ancho, alto - arriba - (lateral ? 0 : ajuste.abajo()) - barra - 12)));
+        lado = Math.floor(Math.max(260, Math.min(ancho, alto - arriba - (lateral ? (ajuste.abajoLateral?.() || 0) : ajuste.abajo()) - barra - 12)));
       }
       el.style.width = lado + 'px';
       ajuste.alAjustar?.(lado, lateral);
@@ -1377,6 +1377,68 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
       errores++;
       ensenar();
     },
+  };
+}
+
+// ---------------------------------------------------------------------
+//  JUGAR CONTRA EL MOTOR: un tablero libre (todas las jugadas legales) para tu bando.
+//  La partida la lleva jugar.js; aquí solo el tablero, tus jugadas y los dibujos.
+//  alMover(uci) cuando juegas (con la coronación ya elegida). poner({ fen, ultima, mio, formas })
+// ---------------------------------------------------------------------
+export function crearTableroJuego(contenedor, { fen = FEN_INICIAL, orientacion = 'white', color = 'white', alMover = () => {}, pedirPromocion = null, caja = null, abajo = () => 0, abajoLateral = null, alAjustar = null } = {}) {
+  contenedor.innerHTML = '<div class="tablero"></div>';
+  let actual = fen, tocada = null;
+  const { api, cerrar } = montar(contenedor.querySelector('.tablero'), {
+    fen, orientation: orientacion, turnColor: colorDe(fen),
+    movable: { free: false, color: undefined, dests: new Map(), showDests: !efectos.casillas, events: { after: mover } },
+    premovable: { enabled: false }, draggable: { enabled: true }, selectable: { enabled: true }, drawable: { enabled: true, eraseOnClick: true },
+    events: { select: tocar, move: () => marcar(null) },
+  }, { caja, abajo, abajoLateral, alAjustar });
+  function marcar(key) {
+    if (!efectos.casillas) return;
+    const st = api.state, m = new Map();
+    const dests = key && st.movable?.color && st.pieces.get(key)?.color === st.movable.color ? st.movable.dests?.get(key) : null;
+    if (dests?.length) { m.set(key, 'mdp-sel'); for (const d of dests) m.set(d, st.pieces.has(d) ? 'mdp-cap' : 'mdp-dest'); }
+    api.state.highlight.custom = m; api.state.dom.redraw();
+  }
+  function tocar(key) {
+    const antes = tocada;
+    setTimeout(() => {
+      const st = api.state; if (!st?.movable) return;
+      const dests = st.movable.dests;
+      const sigueAhi = antes && st.pieces.get(antes)?.color === st.movable.color;
+      if (sigueAhi && antes !== key && dests?.get(antes)?.includes(key)) { tocada = null; marcar(null); api.move(antes, key); mover(antes, key); return; }
+      tocada = antes === key ? null : st.selected || (dests?.has(key) ? key : null);
+      marcar(tocada);
+    }, 0);
+  }
+  async function mover(orig, dest) {
+    const ch = new Chess(actual), pieza = ch.get(orig);
+    let promo = '';
+    if (pieza?.type === 'p' && (dest[1] === '8' || dest[1] === '1')) {
+      promo = pedirPromocion ? await pedirPromocion(color) : 'q';
+      if (!promo) { poner({ fen: actual, mio: true }); return; }   // cancelada: la pieza vuelve
+    }
+    try { ch.move({ from: orig, to: dest, promotion: promo || undefined }); } catch { poner({ fen: actual, mio: true }); return; }
+    api.set({ movable: { color: undefined, dests: new Map() } });
+    alMover(orig + dest + promo);
+  }
+  let ultimoMio = false;
+  function poner({ fen: f = actual, ultima = null, mio = false, formas = [] } = {}) {
+    actual = f; ultimoMio = mio;
+    const ch = new Chess(f), turno = colorDe(f);
+    api.set({ fen: f, turnColor: turno, lastMove: ultima ? [ultima.slice(0, 2), ultima.slice(2, 4)] : undefined, check: ch.inCheck() ? turno : false,
+      movable: { color: mio ? color : undefined, dests: mio ? destinos(ch) : new Map() } });
+    tocada = null; marcar(null);
+    api.setAutoShapes(formas);
+  }
+  return {
+    poner,
+    sonar: san => sonidoDe(san),
+    formas: f => api.setAutoShapes(f || []),
+    girar: () => api.toggleOrientation(),
+    mio: () => ultimoMio,
+    cerrar,
   };
 }
 
