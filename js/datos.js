@@ -407,7 +407,11 @@ async function vaciarLocal(salvoDesde = null) {
 
 let reiniciando = false;
 export async function borrarTodo() {
-  if (REGALO) { await vaciarLocal(); avisar('datos'); return; }   // sin nube: solo este dispositivo
+  if (REGALO) {   // sin nube: solo este dispositivo (también el texto de los libros)
+    for (const l of mem.libros.values()) await metaPoner('texto:' + l.id, null);
+    textos.clear();
+    await vaciarLocal(); avisar('datos'); return;
+  }
   if (!navigator.onLine) throw new Error('Necesitas conexión para empezar de cero.');
   const { data: { session } } = await sb.auth.getSession();
   if (!session) throw new Error('Entra de nuevo en la app antes de empezar de cero.');

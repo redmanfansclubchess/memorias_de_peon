@@ -2602,3 +2602,4 @@ details[open] > summary > .cu-fl { transform: rotate(225deg); margin-bottom: -4p
 .guia-empezar details { border-top: 1px solid var(--linea); padding: 8px 0; }
 .guia-empezar summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
 .guia-empezar p, .guia-empezar ul { line-height: 1.55; }
+.rg-pronto { background: color-mix(in srgb, var(--acento) 10%, var(--papel)); border-left: 3px solid var(--acento); border-radius: 8px; padding: 8px 12px; font-size: 14px; line-height: 1.5; }

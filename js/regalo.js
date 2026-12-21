@@ -67,11 +67,11 @@ async function mensajeDe(para) {
     for (const l of t.split(/\r?\n/)) {
       if (/^\s*#/.test(l)) continue;
       const h = /^\s*===\s*(.+?)\s*$/.exec(l);
-      if (h) { clave = sinAcentos(h[1]); m[clave] = []; continue; }
+      if (h) { clave = sinAcentos(h[1]); m[clave] = []; m[clave].nombre = h[1]; continue; }
       if (clave) m[clave].push(l);
     }
     const x = m[sinAcentos(para)];
-    return x ? x.join('\n').trim() : null;
+    return x ? { texto: x.join('\n').trim(), nombre: x.nombre } : null;
   } catch { return null; }
 }
 const parrafos = t => t.split(/\n\s*\n/).map(p => `<p>${C.esc(p).replace(/\n/g, '<br>')}</p>`).join('');
@@ -79,8 +79,8 @@ const parrafos = t => t.split(/\n\s*\n/).map(p => `<p>${C.esc(p).replace(/\n/g, 
 // LA BIENVENIDA: pantalla a pantalla; se resuelve cuando termina
 export async function bienvenida(caja) {
   const para = new URLSearchParams(location.search).get('para');
-  const mensaje = await mensajeDe(para);
-  const nombre0 = C.ajustes().nombre || (para ? para.charAt(0).toUpperCase() + para.slice(1) : '');
+  const de = await mensajeDe(para), mensaje = de?.texto;   // el nombre, tal como está escrito en bienvenidas.txt (con su tilde)
+  const nombre0 = C.ajustes().nombre || de?.nombre || '';
   const pasos = ['hola', 'nombre', 'dispositivo', 'instalar', 'lichess', 'copias'];
   let i = 0;
   return new Promise(fin => {
@@ -96,9 +96,10 @@ export async function bienvenida(caja) {
           <button class="btn primario rg-sig" data-sig>Siguiente</button>`,
         dispositivo: () => `<h2>¿Dónde la vas a usar?</h2><p>Así te explico justo lo tuyo: cómo instalarla y dónde guardar tus copias.</p>
           <div class="rg-disp">${DISPOSITIVOS.map(([k, ic, t]) => `<button type="button" class="rg-d${d === k ? ' on' : ''}" data-disp="${k}"><span>${ic}</span>${t}</button>`).join('')}</div>`,
-        instalar: () => `<h2>Instálala</h2>${instalada() ? '<p class="rg-ok">✓ Ya la tienes instalada. ¡Perfecto!</p>' : `<p>Como una app más, con su icono, y funciona sin conexión.</p>${textoInstalar(d)}`}
+        instalar: () => `<h2>Instálala</h2>${instalada() ? '<p class="rg-ok">✓ Ya la tienes instalada. ¡Perfecto!</p><p>Funciona sin conexión: en el tren, en la montaña o donde no haya cobertura.</p>' : `<p>Como una app más, con su icono. Y funciona <b>sin conexión</b>: en el tren, en la montaña o donde no haya cobertura.</p>${textoInstalar(d)}`}
           <button class="btn primario rg-sig" data-sig>${instalada() ? 'Siguiente' : 'Hecho'}</button>`,
-        lichess: () => `<h2>¿Juegas en Lichess?</h2><p>Escribe tu usuario y la app traerá tus partidas para analizarlas con Stockfish y convertir tus errores en ejercicios. No hace falta contraseña ni conectar nada.</p>
+        lichess: () => `<h2>¿Juegas en Lichess?</h2><p>Escribe tu usuario y podrás traer las partidas que elijas para analizarlas con Stockfish y convertir tus errores en ejercicios. No hace falta contraseña ni conectar nada.</p>
+          <p class="rg-pronto">✨ <b>En una próxima actualización:</b> conectar con tu cuenta de Lichess para enviar a un estudio de Lichess lo que prepares aquí: tus clases, fichas y líneas. La app sigue creciendo.</p>
           <input id="rg-lichess" value="${C.esc(a.lichess || '')}" placeholder="Tu usuario de Lichess" autocapitalize="off" autocorrect="off" spellcheck="false">
           <button class="btn primario rg-sig" data-sig>Siguiente</button><button type="button" class="enlace-acc rg-sin" data-sig="sin">No uso Lichess</button>`,
         copias: () => `<h2>Tus copias</h2><p>Todo lo tuyo se guarda <b>en este dispositivo</b>, sin cuentas ni nube. Por eso, de vez en cuando, haz una <b>copia</b>: la app te lo recordará cada semana.</p>
@@ -145,7 +146,7 @@ export function htmlParaEmpezar() {
       <p class="nota">Para pasar tus cosas a otro dispositivo, haz una copia en uno y restáurala en el otro.</p></details>
     <details><summary>♞ Lichess: tus partidas y el calentamiento</summary>
       <p>En Ajustes → Lichess, escribe tu usuario (sin contraseña ni permisos). Luego, en <a href="#/importar-partidas">Partidas → Traer de Lichess</a>, eliges cuáles. Stockfish las analiza aquí y tus errores se convierten en ejercicios.</p>
-      <p>En <a href="#/entrenar">Entrenar</a> tienes el calentamiento con los puzzles de Lichess, por temas.</p></details>
+      <p>En <a href="#/entrenar">Entrenar</a> tienes el calentamiento con los puzzles de Lichess, por temas.</p><p class="rg-pronto">✨ <b>En una próxima actualización:</b> conectar con tu cuenta de Lichess para enviar a un estudio de Lichess lo que prepares aquí: tus clases, fichas y líneas. La app sigue creciendo.</p></details>
     <details><summary>📖 Tus aperturas y tus líneas</summary>
       <p>En <a href="#/repertorio">Repertorio</a>, crea tu apertura y mete sus líneas de una de estas tres formas:</p>
       <ul><li><b>Desde un estudio de Lichess</b>: prepara allí la línea (con variantes entre paréntesis), copia el enlace del estudio o su PGN y pégalo en «Importar líneas», dentro de la apertura. Cada variante entra como una línea.</li>
