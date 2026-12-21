@@ -2603,3 +2603,8 @@ details[open] > summary > .cu-fl { transform: rotate(225deg); margin-bottom: -4p
 .guia-empezar summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
 .guia-empezar p, .guia-empezar ul { line-height: 1.55; }
 .rg-pronto { background: color-mix(in srgb, var(--acento) 10%, var(--papel)); border-left: 3px solid var(--acento); border-radius: 8px; padding: 8px 12px; font-size: 14px; line-height: 1.5; }
+/* 6.23.2 · Ejemplos de serie, «Saltar este paso» y «Con quién» */
+.estado.serie { color: var(--suave); border: 1px solid var(--linea); background: color-mix(in srgb, var(--suave) 8%, transparent); }
+.pp-saltar { display: block; margin-top: 6px; padding: 4px 0; font-size: 13px; color: var(--suave); }
+.curso-con { margin: 2px 0 0; color: var(--acento); font-family: var(--serif); font-style: italic; }
+.rg-idea { font-size: 15px; line-height: 1.55; }

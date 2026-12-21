@@ -89,6 +89,7 @@ export async function bienvenida(caja) {
       const cuerpo = {
         hola: () => `<div class="rg-msg">${mensaje ? parrafos(mensaje) : `<p>Bienvenido a <b>Memorias de Peón</b>: tu cuaderno y tu entrenador de ajedrez.</p>
             <p>Fichas de conceptos con ejemplos en el tablero, tus aperturas, repaso como en Anki, tus partidas de Lichess convertidas en ejercicios, partidas de los grandes, tus clases y Stockfish 19 dentro, sin conexión.</p>`}</div>
+          <p class="rg-idea"><b>MdP es tu cuaderno:</b> la idea es que crees tus fichas y tus ejemplos con lo que aprendes en clase, en Lichess, en libros, en vídeos de YouTube o en otras apps. Para empezar, trae ya fichas con <b>ejemplos de serie</b>.</p>
           <p class="nota">Antes de empezar, cinco pasos rápidos para dejarla a tu gusto.</p>
           <button class="btn primario rg-sig" data-sig>${mensaje ? 'Abrir mi regalo 🎁' : 'Empezar'}</button>`,
         nombre: () => `<h2>¿Cómo te llamas?</h2><p>Para saludarte al abrirla.</p>
@@ -141,7 +142,11 @@ export async function bienvenida(caja) {
 export function htmlParaEmpezar() {
   const d = C.ajustes().dispositivo;
   return `<section class="tarjeta guia-empezar"><h2>Para empezar</h2>
-    <details open><summary>🛟 Tus copias, lo primero</summary>
+    <details open><summary>💡 La idea de MdP</summary>
+      <p>MdP es <b>tu cuaderno</b> de ajedrez: la idea es que crees tú las fichas y los ejemplos con lo que aprendes en clase, en Lichess, en libros, en vídeos de YouTube o en otras apps. Escribirlo con tus palabras y montarlo en el tablero es lo que hace que se quede.</p>
+      <p>Para no empezar en blanco, la app trae <b>fichas con ejemplos de serie</b>: salen con la etiqueta «Ejemplos de serie». Úsalos como quieras: bórralos, cámbialos o añade los tuyos. Si uno te vale tal cual, ponle el <b>tick</b>.</p>
+      <p>Una ficha pasa a <b>Trabajada</b> (en verde) cuando tiene un ejemplo tuyo o un ejemplo de serie con tu tick. Solo lo que lleva tick entra en tu repaso diario.</p></details>
+    <details><summary>🛟 Tus copias, lo primero</summary>
       <p>Todo se guarda en este dispositivo, sin cuentas ni nube. Haz una copia cada semana (la app te lo recuerda; también con el botón «Copia» de arriba).</p>${textoCopias(d)}
       <p class="nota">Para pasar tus cosas a otro dispositivo, haz una copia en uno y restáurala en el otro.</p></details>
     <details><summary>♞ Lichess: tus partidas y el calentamiento</summary>
