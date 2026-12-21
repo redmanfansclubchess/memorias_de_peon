@@ -2,11 +2,11 @@
 //  MdP · sw.js — guarda la app en el dispositivo para usarla sin conexión.
 //  Al publicar una versión nueva, cambia VERSION para que se actualice.
 // =====================================================================
-const VERSION = 'mdp-6.22.0';
+const VERSION = 'mdp-6.23.0';
 const APP = [
-  './', './index.html', './css/mdp.css', './js/app.js', './js/datos.js', './js/fusion.js', './js/tablero.js', './js/biblioteca.js', './js/repaso.js', './js/repertorio.js', './js/partidas.js', './js/comentar.js', './js/fuentes.js', './js/apuntes.js', './js/jugar.js', './js/motor.js', './js/fallos.js', './js/analisis.js', './js/freestyle.js', './js/adivina.js',
+  './', './index.html', './css/mdp.css', './js/app.js', './js/datos.js', './js/fusion.js', './js/tablero.js', './js/biblioteca.js', './js/repaso.js', './js/repertorio.js', './js/partidas.js', './js/comentar.js', './js/fuentes.js', './js/apuntes.js', './js/jugar.js', './js/motor.js', './js/fallos.js', './js/analisis.js', './js/freestyle.js', './js/adivina.js', './js/aperturas.js', './js/aperturas-lichess.json', './js/modo.js', './js/regalo.js',
   './js/motor/stockfish-19-lite-single.js', './js/motor/stockfish-19-lite-single.wasm',
-  './manifest.json', './favicon-32.png', './favicon-192.png', './apple-touch-icon.png',
+  './manifest.json', './favicon-32.png', './favicon-192.png', './icon-512.png', './apple-touch-icon.png',
 ];
 // Versiones FIJAS (las probadas). Actualizar una librería es un cambio aparte, con sus pruebas.
 const LIBRERIAS = [
@@ -21,6 +21,11 @@ const LIBRERIAS = [
 // actualizar la app: así, tras una versión nueva, no hace falta internet para abrirla.
 // Se guardan también los trocitos que cada librería importa (sus «/npm/…»).
 const LIBS = 'mdp-librerias';
+const FAMILIA = VERSION.replace(/[\d.]+$/, '');
+// Solo se atienden los archivos de esta app y su página: si en la misma web hay otra app
+// (la versión de regalo en su carpeta), sus archivos van a la red o a su propio sw.js
+const BASE = new URL('./', self.location).pathname;
+const PROPIOS = new Set(APP.map(p => new URL(p, self.location).pathname));
 async function guardarLibreria(c, url, vistas = new Set()) {
   if (vistas.has(url)) return; vistas.add(url);
   let res = await c.match(url);
@@ -48,7 +53,9 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     // (los textos de tus libros, «mdp-libros-texto», se quedan: son para leerlos sin conexión)
-    for (const k of await caches.keys()) if (k !== VERSION && k !== LIBS && k !== 'mdp-libros-texto') await caches.delete(k);
+    // Solo las versiones viejas de ESTA app («mdp-6.…» o, en la de regalo, «mdp-regalo-6.…»):
+    // si la otra app vive en la misma web, sus copias no se tocan
+    for (const k of await caches.keys()) if (k !== VERSION && k.startsWith(FAMILIA) && /^\d/.test(k.slice(FAMILIA.length))) await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -66,6 +73,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin !== location.origin) return;
+  const pagina = req.mode === 'navigate' && (url.pathname === BASE || url.pathname === BASE + 'index.html');
+  if (!pagina && !PROPIOS.has(url.pathname)) return;
   // App: se sirve la copia guardada al instante y se actualiza por detrás.
   e.respondWith((async () => {
     const c = await caches.open(VERSION);

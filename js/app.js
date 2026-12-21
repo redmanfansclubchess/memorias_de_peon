@@ -2,6 +2,7 @@
 //  MdP · Memorias de Peón · app.js  — pantallas y navegación
 //  by Manuel Esteve
 // =====================================================================
+import { REGALO, ID_LOCAL } from './modo.js';   // primero: la versión de regalo separa lo guardado en el navegador
 import * as D from './datos.js';
 import { BIBLIOTECA } from './biblioteca.js';
 import * as R from './repaso.js';
@@ -13,10 +14,12 @@ import * as J from './jugar.js';
 import * as FA from './fallos.js';
 import * as AN from './analisis.js';
 import * as AD from './adivina.js';
+import * as APL from './aperturas.js';
+import * as RG from './regalo.js';
 import { sugerirConIdeas } from './comentar.js';
 import { ponerAnalizador, FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, motivoError, dePgn, aPgn, flechasAuto, completarFlechas, fusionarRevision, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, diagrama, textoJugadas, leyendaFlechas, escapar as esc } from './tablero.js';
 
-export const VERSION = '6.22.0 (No necesita SQL. Freestyle contra Stockfish: al jugar eliges Clásico o Freestyle, el ajedrez de Fischer con las piezas barajadas, al azar o por número (de 0 a 959; la 518 es la clásica). El enroque, como en Lichess: lleva el rey encima de su torre. Tiene su propio Elo, que empieza en 800, y sus temporadas, aparte del clásico. No da ejercicios ni entra en tu repaso: al terminar ves el análisis y «La táctica de esta partida», hasta 3 conceptos con «Practicar» al momento y sus ejercicios de siempre; y «Revancha en esta posición». En Mi progreso → Stockfish y en la lista de partidas, el botón Clásico · Freestyle cambia todo lo que ves. En Entrenar → Mis partidas: Lichess y Stockfish con «Mis ejercicios» (los que tienen tick) y «Todos mis errores» (todos los de tus partidas analizadas, de 10 en 10, sin convertir ni tick); Modelo con «Adivina la jugada»: juegas una partida modelo en la piel del maestro y Stockfish te dice si tu jugada era igual de buena. En Inicio, junto a la Guía, un acceso a Stockfish. Antes, 6.21.1: No necesita SQL. En Entrenar, «Mis partidas» ahora va como las pestañas de Partidas: Lichess, Stockfish y Modelo, cada uno con cuántos ejercicios tiene con tick, que son los que entran al entrenar; y un enlace para revisar los que aún no lo tienen. En «Modelo» ves las partidas con momentos marcados y, si aún no tienen tick, te lleva a la partida para revisarlos. En el Mac y el iPad ya no queda un hueco en blanco al lado. La Guía empieza con una presentación de la app y, justo después, Stockfish 19. Antes, 6.21.0: No necesita SQL. Stockfish más humano y una pantalla para lo que más fallas. Stockfish 800–1000 falla más, a veces deja piezas, y piensa más despacio; de 1000 a 1200, un pelín más fácil; en todos los niveles, algo más pausado. Puedes anticipar tu jugada mientras piensa, como en Lichess. Tu Elo contra Stockfish empieza en 800 en cada temporada y sube o baja poco a poco con cada partida. Nueva casilla «Amistosa»: para partidas de prueba o cuando juegas cansado; no cuenta para tu Elo ni para tus estadísticas y sale marcada en la lista. Ya puedes borrar una partida contra Stockfish (el Elo se recalcula). Temporadas: en Mi progreso → Stockfish, la lista con «Seguir en esta», «Nombre» (por ejemplo, «Verano del 96»), «Borrar» (te dice antes cuántas partidas y ejercicios se van) y «Empezar otra». En Mi progreso, arriba, «Lo que más fallas»: de cada error tuyo, en Lichess y contra Stockfish, la app dice qué concepto falló (clavada, ataque doble, pieza colgada, rupturas…), la jugada buena y qué repasar, con botones a sus ejercicios y a la ficha; también sale en cada error de tus partidas y al terminar contra Stockfish. Estadísticas de Stockfish más completas: resultados, errores por partida, por Elo y por ritmo, tus aperturas y Lichess y Stockfish cara a cara. Los botones «Analizar» te dejan elegir entre Lichess y el Stockfish de la app (sin conexión, solo este): un tablero de análisis con barra, las 3 mejores líneas, tus variantes, «Copiar la línea» y «Jugar desde aquí»; en el Mac y el iPad se abre en otra pestaña. En la Guía, «Stockfish 19 dentro de MdP». Donde ponía «el motor», ahora pone Stockfish. Antes, 6.20.0: Necesita ejecutar el SQL. Juega contra Stockfish dentro de la app, también sin conexión: en Entrenar, «Jugar contra el motor». Eliges su Elo, de 800 a 2400, o «Mi Elo»; tu color; el ritmo, con un reloj en el que el motor piensa como una persona; y, si quieres, una línea tuya para empezar. Con «El motor juega mis líneas», contesta con las jugadas del rival de tu repertorio. Mientras sigues tu línea lo ves encima del tablero, y si te sales tú o se sale él, la partida se para y te lo dice. Ayudas: la pista y deshacer (la partida ya no cuenta para tu Elo) y la barra de evaluación (no cuenta, solo se apunta). Tu Elo contra el motor empieza en 0, con temporadas. Al terminar, Stockfish la analiza aquí mismo, con los colores y la precisión de Lichess, y tus errores pasan a ejercicios sin tick. Prácticas: «Seguir contra el motor» en cada línea y tramo, «Revancha» en cada error de tus partidas y «Jugar desde aquí» en ejercicios y partidas modelo. Partidas en tres listas, Lichess, Contra el motor y Modelo, con ⭐ favoritas arriba del todo. En Mi progreso, la pestaña Contra el motor. Y la app pide al navegador que no borre nunca tus datos. Antes, 6.19.1: No necesita SQL. En el Repertorio, cada rama se distingue por su nombre: en tus defensas ya no sale «Pirc, Pirc, Pirc», sino «Ataque Austriaco (4.f4)», «Desvíos tempranos…», «Ataques directos». Antes, 6.19.0: No necesita SQL. Cada ronda del Desafío tiene su pantalla: entras en un ejercicio, lo revisas y vuelves a la ronda; en cada uno decides tú, ✓ Revisado o Por revisar (la app nunca pone el tick por acertar). El Desafío también en Inicio: la primera vez te invita a elegir; después, «Repetir» el último o «Elegir otro». En Entrenar, «Revisar ejercicios» es un bloque más, con «Elegir» qué revisar. El resultado del repaso diario también tiene su pantalla: vuelves a él desde una tarjeta. Antes, 6.18.0: No necesita SQL. Desafío: ejercicios al azar de todo o de lo que elijas (un bloque, un tema, una ficha, una apertura con sus tramos y sus mates, tus partidas), tengan tick o no: 3, 5, 10 o muerte súbita; un fallo y pierdes la ronda, con pista cuenta a medias; «Cronometrar» para tus récords; el tick de revisado al terminar cada ejercicio; no toca tu repaso y va a tus estadísticas (los que más fallas, primero). Entrenar: el Desafío en Memorias de Peón y, abajo, «Revisar ejercicios»: uno tras otro, sin tick o los que más fallas. En el Cuaderno, al volver lo encuentras como lo dejaste. Sincronización: ninguna fila se salta al bajar (y una bajada completa, una vez). Al restaurar una copia, lo que trae y lo que no cuadra antes de aplicar nada, y si hace días que no haces copia, te lo propone; recordatorio discreto cada 14 días. «Enviar a revisar en Lichess» y «Traer revisión de Lichess»; si Lichess no está conectado en este dispositivo, aviso con «Conectar». Antes, 6.17.1: Volver siempre a la pantalla anterior también después de editar un ejemplo; en el Cuaderno, cada ficha plegada (un toque la despliega; desplegada, su nombre lleva a la ficha) con sus ejercicios en grupos plegables; un solo orden de fichas en toda la app, el de Conceptos, y Táctica de lo más básico a lo más elaborado; tu Elo en Partidas, compacto; un número de orden con decimales ya no atasca la sincronización. Antes, 6.17.0: En los ejercicios, ‹ › debajo del tablero para mirar las jugadas de antes (también 3 jugadas antes en los de tus partidas); en Inicio, las cuatro cifras iguales y centradas; tu Elo en Partidas, una casilla por ritmo y una gráfica ancha del último año; partidas modelo en dos listas, Clásicas (antes de 1980) y Modernas, y al editar puedes pasar una a la otra. Antes, 6.16.0: Los tres tamaños del tick (tramo, línea, apertura; ejemplo, grupo, ficha; apartado, apuntes, clase); fuera del Cuaderno, solo el tick; dentro, los contadores. En la apertura, la tarjeta de sus mates y sus conceptos arriba; en el Repertorio, el tick de cada apertura revisada y «♛ Mates»; en Inicio, «para entrenar»; el Cuaderno cuenta lo revisado por piezas; todos los bloques activos de serie. Antes, 6.15.1: Woodpecker: en un ciclo entra todo lo que elijas, tenga tick o no, como al practicar a mano. Antes, 6.15.0: El tick de revisado en toda la app, con el mismo aspecto: el pequeño lo pones tú en cada pieza (tramo, ejemplo, ejercicio de partida, teoría de ficha, apartado de clase, capítulo) y el intermedio y el grande salen solos con su contador; el repaso diario solo usa lo que tiene tick y, al ponerlo, entra como nuevo; los ejemplos de cada ficha, en grupos plegables por el comienzo de su título; revisión en Lichess: conectar en Ajustes, «Enviar a revisar» a tu estudio y «Traer revisión», con flechas automáticas con tu código (y botón «Automáticas» en el editor). Antes, 6.14.1: Tu Elo de Lichess, también cuando Lichess no le da tu historial a la app: el Elo de cada ritmo sale de tu perfil y la gráfica se hace con tus partidas puntuadas del último año. Antes, 6.14.0: Tu nombre de Lichess y tu Elo de cada partida junto a los de tu rival («♔ ManuelEsteve (1117) vs fherrero (1219)»), arriba de la partida y en las listas; tu Elo de Lichess vuelve a verse en Mi progreso y en Partidas, por ritmo y con el «?» de Lichess cuando es provisional (Lichess cambió cómo escribe los ritmos); al elegir partidas de Lichess, la app dice cuántas amistosas quedan ocultas por «Solo puntuadas»; la guía de revisión de cada partida, tocable paso a paso, y «Tu repertorio» dice qué hacer: «Repasar mi línea» la practica entera y al terminar marca el paso y vuelve a la partida. Antes, 6.13.0: Todos los ejercicios de tus partidas empiezan enseñando la última jugada del rival («Las blancas acaban de jugar…»), como en Lichess; en la partida analizada, «▶ Ver la línea de Stockfish» de cada error, a tu ritmo, y «Volver a la partida»; «Convertir todos» los errores en ejercicios, y al convertir la app te propone la ficha y el tipo de error y anota las oportunidades perdidas. Antes, 6.12.1: Entrenar abre al instante (no repasa cada línea una y otra vez); al entrenar una línea, si juegas la de otra línea tuya no es fallo: te avisa y repites; toques finos en el tablero para pasar jugadas y caja de comentarios de 2 líneas en el móvil; partida analizada: marco fijo en la jugada en la que estás, etiqueta de error (tuyo o del rival) y la mejor jugada de Stockfish en gris, la lista sigue a la jugada y «✓ Ya es ejercicio»; Biblioteca: «Cita» explicada, índice tocable con ✓ de leídos (te pregunta al salir), notas del libro y de cada capítulo, lectura cómoda en párrafos, «Buscar en el libro» (palabras o jugadas, también en español) y el texto guardado para leerlo sin conexión; subir un libro ya no se rechaza por unos pocos caracteres raros; «¿Has olvidado la contraseña?» y «Cambiar contraseña» en Ajustes. Antes, 6.12.0: Las jugadas de antes de tu tramo las pasas tú, a tu ritmo: ◀ ▶, tocando el tablero (mitad izquierda atrás, derecha adelante) o con las flechas; el comentario entero de cada jugada en una caja fija encima del tablero, que ya no se mueve y cabe entero en pantalla; al llegar a tu turno la caja te avisa «🎯 Tu turno» y puedes volver a mirar. Antes, 6.11.0: Tramos en el Cuaderno, para revisarlos uno a uno: una línea está revisada cuando lo están todos sus tramos; cada tramo con su tarjeta, como un ejercicio; los tramos ya no se cortan en medio de un cambio o un jaque; si editas una línea, el historial de sus tramos pasa al tramo que cubre esas jugadas; Entrenar: «1 tramo» y «1 línea» (entera, tramo a tramo); en el editor, «✂ Empieza tramo aquí». Antes, 6.10.0: Líneas por tramos: el repaso de tus aperturas, como un puzzle de 3 jugadas tuyas; la app hace pasar solas las de antes con su porqué y puedes parar o saltar a tu turno; los tramos que comparten varias líneas son una sola tarjeta y uno nuevo espera al anterior; tu historial de las líneas pasa a sus tramos; en cada línea, sus tramos y practicar la línea entera (práctica); Libros: en verde los que tienes completos en tu Supabase y en rojo los que faltan. Antes, 6.9.0: Apuntes de clase: la guía de estudio de cada clase, con sus ejercicios y partidas en el tablero, índice en pantallas anchas y notas de revisión; pestañas Resumen, Apuntes y Ejercicios en cada clase; Biblioteca › Apuntes de clase; imprimir los apuntes de una clase o todos, con la solución debajo de cada ejercicio; los apuntes salen en el buscador. Antes, 6.8.0: Cuaderno en la barra de abajo (Conceptos, en el menú de Inicio); cambiar la ficha principal de un ejercicio, o «Hacer principal» una de «También en». Antes, 6.7.0: En Ejercicios, todos tus puzzles: también los de tus partidas (P) y de partidas modelo (M), con su tarjeta, su editor y «Ver la partida»; un ejercicio puede estar «También en» otras fichas sin repetirse; «Celada» en vez de «trampa»; convertir una celada en ejercicio. Antes, 6.6.0: Ejercicios como los puzzles de Lichess: al empezar solo la pregunta; pista escrita y círculo en la pieza, y luego tus flechas o la de la jugada con su color; al mover, tu explicación (o la de la app, con palabras de ajedrez) y el porqué del rival; el editor dice en qué momento estás, qué escribes y qué dibujas; «Sugerir»; colores con significado (también los círculos). Antes, 6.5.1: Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
+export const VERSION = '6.23.0 (Necesita ejecutar el SQL. Los nombres de las aperturas, como en Lichess: al crear o importar una línea, la app reconoce la apertura (también por transposición) y le pone su nombre, en inglés; en el editor ves cuál es y «Usar este nombre». En Clases, una pestaña por curso: el de ahora y los que vengan («Curso nuevo», «Cambiar el nombre» y «Borrar este curso»), y cada clase en el suyo. «Importar clase»: mete una clase preparada en un archivo, con sus apuntes y ejercicios, sin tocar nada más; y «Prepárala con una IA» copia las instrucciones exactas, con la lista de tus fichas. Por dentro, la app y su versión de regalo pueden convivir en la misma web sin pisarse. Antes, 6.22.0: No necesita SQL. Freestyle contra Stockfish: al jugar eliges Clásico o Freestyle, el ajedrez de Fischer con las piezas barajadas, al azar o por número (de 0 a 959; la 518 es la clásica). El enroque, como en Lichess: lleva el rey encima de su torre. Tiene su propio Elo, que empieza en 800, y sus temporadas, aparte del clásico. No da ejercicios ni entra en tu repaso: al terminar ves el análisis y «La táctica de esta partida», hasta 3 conceptos con «Practicar» al momento y sus ejercicios de siempre; y «Revancha en esta posición». En Mi progreso → Stockfish y en la lista de partidas, el botón Clásico · Freestyle cambia todo lo que ves. En Entrenar → Mis partidas: Lichess y Stockfish con «Mis ejercicios» (los que tienen tick) y «Todos mis errores» (todos los de tus partidas analizadas, de 10 en 10, sin convertir ni tick); Modelo con «Adivina la jugada»: juegas una partida modelo en la piel del maestro y Stockfish te dice si tu jugada era igual de buena. En Inicio, junto a la Guía, un acceso a Stockfish. Antes, 6.21.1: No necesita SQL. En Entrenar, «Mis partidas» ahora va como las pestañas de Partidas: Lichess, Stockfish y Modelo, cada uno con cuántos ejercicios tiene con tick, que son los que entran al entrenar; y un enlace para revisar los que aún no lo tienen. En «Modelo» ves las partidas con momentos marcados y, si aún no tienen tick, te lleva a la partida para revisarlos. En el Mac y el iPad ya no queda un hueco en blanco al lado. La Guía empieza con una presentación de la app y, justo después, Stockfish 19. Antes, 6.21.0: No necesita SQL. Stockfish más humano y una pantalla para lo que más fallas. Stockfish 800–1000 falla más, a veces deja piezas, y piensa más despacio; de 1000 a 1200, un pelín más fácil; en todos los niveles, algo más pausado. Puedes anticipar tu jugada mientras piensa, como en Lichess. Tu Elo contra Stockfish empieza en 800 en cada temporada y sube o baja poco a poco con cada partida. Nueva casilla «Amistosa»: para partidas de prueba o cuando juegas cansado; no cuenta para tu Elo ni para tus estadísticas y sale marcada en la lista. Ya puedes borrar una partida contra Stockfish (el Elo se recalcula). Temporadas: en Mi progreso → Stockfish, la lista con «Seguir en esta», «Nombre» (por ejemplo, «Verano del 96»), «Borrar» (te dice antes cuántas partidas y ejercicios se van) y «Empezar otra». En Mi progreso, arriba, «Lo que más fallas»: de cada error tuyo, en Lichess y contra Stockfish, la app dice qué concepto falló (clavada, ataque doble, pieza colgada, rupturas…), la jugada buena y qué repasar, con botones a sus ejercicios y a la ficha; también sale en cada error de tus partidas y al terminar contra Stockfish. Estadísticas de Stockfish más completas: resultados, errores por partida, por Elo y por ritmo, tus aperturas y Lichess y Stockfish cara a cara. Los botones «Analizar» te dejan elegir entre Lichess y el Stockfish de la app (sin conexión, solo este): un tablero de análisis con barra, las 3 mejores líneas, tus variantes, «Copiar la línea» y «Jugar desde aquí»; en el Mac y el iPad se abre en otra pestaña. En la Guía, «Stockfish 19 dentro de MdP». Donde ponía «el motor», ahora pone Stockfish. Antes, 6.20.0: Necesita ejecutar el SQL. Juega contra Stockfish dentro de la app, también sin conexión: en Entrenar, «Jugar contra el motor». Eliges su Elo, de 800 a 2400, o «Mi Elo»; tu color; el ritmo, con un reloj en el que el motor piensa como una persona; y, si quieres, una línea tuya para empezar. Con «El motor juega mis líneas», contesta con las jugadas del rival de tu repertorio. Mientras sigues tu línea lo ves encima del tablero, y si te sales tú o se sale él, la partida se para y te lo dice. Ayudas: la pista y deshacer (la partida ya no cuenta para tu Elo) y la barra de evaluación (no cuenta, solo se apunta). Tu Elo contra el motor empieza en 0, con temporadas. Al terminar, Stockfish la analiza aquí mismo, con los colores y la precisión de Lichess, y tus errores pasan a ejercicios sin tick. Prácticas: «Seguir contra el motor» en cada línea y tramo, «Revancha» en cada error de tus partidas y «Jugar desde aquí» en ejercicios y partidas modelo. Partidas en tres listas, Lichess, Contra el motor y Modelo, con ⭐ favoritas arriba del todo. En Mi progreso, la pestaña Contra el motor. Y la app pide al navegador que no borre nunca tus datos. Antes, 6.19.1: No necesita SQL. En el Repertorio, cada rama se distingue por su nombre: en tus defensas ya no sale «Pirc, Pirc, Pirc», sino «Ataque Austriaco (4.f4)», «Desvíos tempranos…», «Ataques directos». Antes, 6.19.0: No necesita SQL. Cada ronda del Desafío tiene su pantalla: entras en un ejercicio, lo revisas y vuelves a la ronda; en cada uno decides tú, ✓ Revisado o Por revisar (la app nunca pone el tick por acertar). El Desafío también en Inicio: la primera vez te invita a elegir; después, «Repetir» el último o «Elegir otro». En Entrenar, «Revisar ejercicios» es un bloque más, con «Elegir» qué revisar. El resultado del repaso diario también tiene su pantalla: vuelves a él desde una tarjeta. Antes, 6.18.0: No necesita SQL. Desafío: ejercicios al azar de todo o de lo que elijas (un bloque, un tema, una ficha, una apertura con sus tramos y sus mates, tus partidas), tengan tick o no: 3, 5, 10 o muerte súbita; un fallo y pierdes la ronda, con pista cuenta a medias; «Cronometrar» para tus récords; el tick de revisado al terminar cada ejercicio; no toca tu repaso y va a tus estadísticas (los que más fallas, primero). Entrenar: el Desafío en Memorias de Peón y, abajo, «Revisar ejercicios»: uno tras otro, sin tick o los que más fallas. En el Cuaderno, al volver lo encuentras como lo dejaste. Sincronización: ninguna fila se salta al bajar (y una bajada completa, una vez). Al restaurar una copia, lo que trae y lo que no cuadra antes de aplicar nada, y si hace días que no haces copia, te lo propone; recordatorio discreto cada 14 días. «Enviar a revisar en Lichess» y «Traer revisión de Lichess»; si Lichess no está conectado en este dispositivo, aviso con «Conectar». Antes, 6.17.1: Volver siempre a la pantalla anterior también después de editar un ejemplo; en el Cuaderno, cada ficha plegada (un toque la despliega; desplegada, su nombre lleva a la ficha) con sus ejercicios en grupos plegables; un solo orden de fichas en toda la app, el de Conceptos, y Táctica de lo más básico a lo más elaborado; tu Elo en Partidas, compacto; un número de orden con decimales ya no atasca la sincronización. Antes, 6.17.0: En los ejercicios, ‹ › debajo del tablero para mirar las jugadas de antes (también 3 jugadas antes en los de tus partidas); en Inicio, las cuatro cifras iguales y centradas; tu Elo en Partidas, una casilla por ritmo y una gráfica ancha del último año; partidas modelo en dos listas, Clásicas (antes de 1980) y Modernas, y al editar puedes pasar una a la otra. Antes, 6.16.0: Los tres tamaños del tick (tramo, línea, apertura; ejemplo, grupo, ficha; apartado, apuntes, clase); fuera del Cuaderno, solo el tick; dentro, los contadores. En la apertura, la tarjeta de sus mates y sus conceptos arriba; en el Repertorio, el tick de cada apertura revisada y «♛ Mates»; en Inicio, «para entrenar»; el Cuaderno cuenta lo revisado por piezas; todos los bloques activos de serie. Antes, 6.15.1: Woodpecker: en un ciclo entra todo lo que elijas, tenga tick o no, como al practicar a mano. Antes, 6.15.0: El tick de revisado en toda la app, con el mismo aspecto: el pequeño lo pones tú en cada pieza (tramo, ejemplo, ejercicio de partida, teoría de ficha, apartado de clase, capítulo) y el intermedio y el grande salen solos con su contador; el repaso diario solo usa lo que tiene tick y, al ponerlo, entra como nuevo; los ejemplos de cada ficha, en grupos plegables por el comienzo de su título; revisión en Lichess: conectar en Ajustes, «Enviar a revisar» a tu estudio y «Traer revisión», con flechas automáticas con tu código (y botón «Automáticas» en el editor). Antes, 6.14.1: Tu Elo de Lichess, también cuando Lichess no le da tu historial a la app: el Elo de cada ritmo sale de tu perfil y la gráfica se hace con tus partidas puntuadas del último año. Antes, 6.14.0: Tu nombre de Lichess y tu Elo de cada partida junto a los de tu rival («♔ ManuelEsteve (1117) vs fherrero (1219)»), arriba de la partida y en las listas; tu Elo de Lichess vuelve a verse en Mi progreso y en Partidas, por ritmo y con el «?» de Lichess cuando es provisional (Lichess cambió cómo escribe los ritmos); al elegir partidas de Lichess, la app dice cuántas amistosas quedan ocultas por «Solo puntuadas»; la guía de revisión de cada partida, tocable paso a paso, y «Tu repertorio» dice qué hacer: «Repasar mi línea» la practica entera y al terminar marca el paso y vuelve a la partida. Antes, 6.13.0: Todos los ejercicios de tus partidas empiezan enseñando la última jugada del rival («Las blancas acaban de jugar…»), como en Lichess; en la partida analizada, «▶ Ver la línea de Stockfish» de cada error, a tu ritmo, y «Volver a la partida»; «Convertir todos» los errores en ejercicios, y al convertir la app te propone la ficha y el tipo de error y anota las oportunidades perdidas. Antes, 6.12.1: Entrenar abre al instante (no repasa cada línea una y otra vez); al entrenar una línea, si juegas la de otra línea tuya no es fallo: te avisa y repites; toques finos en el tablero para pasar jugadas y caja de comentarios de 2 líneas en el móvil; partida analizada: marco fijo en la jugada en la que estás, etiqueta de error (tuyo o del rival) y la mejor jugada de Stockfish en gris, la lista sigue a la jugada y «✓ Ya es ejercicio»; Biblioteca: «Cita» explicada, índice tocable con ✓ de leídos (te pregunta al salir), notas del libro y de cada capítulo, lectura cómoda en párrafos, «Buscar en el libro» (palabras o jugadas, también en español) y el texto guardado para leerlo sin conexión; subir un libro ya no se rechaza por unos pocos caracteres raros; «¿Has olvidado la contraseña?» y «Cambiar contraseña» en Ajustes. Antes, 6.12.0: Las jugadas de antes de tu tramo las pasas tú, a tu ritmo: ◀ ▶, tocando el tablero (mitad izquierda atrás, derecha adelante) o con las flechas; el comentario entero de cada jugada en una caja fija encima del tablero, que ya no se mueve y cabe entero en pantalla; al llegar a tu turno la caja te avisa «🎯 Tu turno» y puedes volver a mirar. Antes, 6.11.0: Tramos en el Cuaderno, para revisarlos uno a uno: una línea está revisada cuando lo están todos sus tramos; cada tramo con su tarjeta, como un ejercicio; los tramos ya no se cortan en medio de un cambio o un jaque; si editas una línea, el historial de sus tramos pasa al tramo que cubre esas jugadas; Entrenar: «1 tramo» y «1 línea» (entera, tramo a tramo); en el editor, «✂ Empieza tramo aquí». Antes, 6.10.0: Líneas por tramos: el repaso de tus aperturas, como un puzzle de 3 jugadas tuyas; la app hace pasar solas las de antes con su porqué y puedes parar o saltar a tu turno; los tramos que comparten varias líneas son una sola tarjeta y uno nuevo espera al anterior; tu historial de las líneas pasa a sus tramos; en cada línea, sus tramos y practicar la línea entera (práctica); Libros: en verde los que tienes completos en tu Supabase y en rojo los que faltan. Antes, 6.9.0: Apuntes de clase: la guía de estudio de cada clase, con sus ejercicios y partidas en el tablero, índice en pantallas anchas y notas de revisión; pestañas Resumen, Apuntes y Ejercicios en cada clase; Biblioteca › Apuntes de clase; imprimir los apuntes de una clase o todos, con la solución debajo de cada ejercicio; los apuntes salen en el buscador. Antes, 6.8.0: Cuaderno en la barra de abajo (Conceptos, en el menú de Inicio); cambiar la ficha principal de un ejercicio, o «Hacer principal» una de «También en». Antes, 6.7.0: En Ejercicios, todos tus puzzles: también los de tus partidas (P) y de partidas modelo (M), con su tarjeta, su editor y «Ver la partida»; un ejercicio puede estar «También en» otras fichas sin repetirse; «Celada» en vez de «trampa»; convertir una celada en ejercicio. Antes, 6.6.0: Ejercicios como los puzzles de Lichess: al empezar solo la pregunta; pista escrita y círculo en la pieza, y luego tus flechas o la de la jugada con su color; al mover, tu explicación (o la de la app, con palabras de ajedrez) y el porqué del rival; el editor dice en qué momento estás, qué escribes y qué dibujas; «Sugerir»; colores con significado (también los círculos). Antes, 6.5.1: Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -295,6 +298,7 @@ function marco() {
   window.addEventListener('hashchange', () => setTimeout(compactar, 50));
   document.getElementById('fina-atras').addEventListener('click', () => volverA?.click());
   document.getElementById('sync').addEventListener('click', e => {
+    if (REGALO) return ir('#/ajustes?ir=copia');
     if (D.estadoSync.error && /Entra/.test(D.estadoSync.error)) return ir('#/entrar');
     menuSync(e.currentTarget);
   });
@@ -336,6 +340,13 @@ function menuSync(boton) {
 function pintarSync() {
   const b = document.getElementById('sync');
   if (!b) return;
+  if (REGALO) {   // sin nube: el botón es el de la copia (en ámbar a partir de 7 días)
+    const dd = RG.diasSinCopia(), tarde = dd === null || dd >= 7;
+    b.className = 'sync ' + (tarde ? 'pend' : 'ok');
+    b.innerHTML = `${ico(tarde ? 'descargar' : 'check')}<span>${dd === null ? 'Haz tu copia' : dd === 0 ? 'Copia hoy' : `Copia · ${dd} d`}</span>`;
+    b.title = dd === null ? 'Aún no has hecho ninguna copia' : `Última copia: hace ${dd} ${dd === 1 ? 'día' : 'días'}`;
+    return;
+  }
   const n = D.pendientes();
   let txt, cls;
   if (D.estadoSync.probando) { txt = 'Probando señal…'; cls = 'curso'; }
@@ -358,7 +369,7 @@ const RUTAS = {
   inicio: vInicio, conceptos: vConceptos, bloque: vBloque, concepto: vConcepto, editar: vEditarConcepto,
   ejemplo: vEjemplo, catalogo: vCatalogo, entrenar: vEntrenar, ajustes: vAjustes,
   repertorio: vRepertorio, apertura: vApertura, 'editar-apertura': vEditarApertura, linea: vLinea, 'editar-linea': vEditarLinea, 'imprimir-repertorio': vImprimirRepertorio, 'importar-lineas': vImportarLineas,
-  partidas: vPartidas, modelos: vModelos, 'editar-modelo': vEditarModelo, 'importar-partidas': vImportarPartidas, partida: vPartida, 'editar-partida': vEditarPartida, 'comentar-partida': vComentarPartida, momento: vMomento, 'resumen-partidas': vResumenPartidas, 'motor-partidas': vPartidasMotor, jugar: J.vJugar, analisis: AN.vAnalisis, adivina: AD.vAdivina,
+  partidas: vPartidas, modelos: vModelos, 'editar-modelo': vEditarModelo, 'importar-partidas': vImportarPartidas, partida: vPartida, 'editar-partida': vEditarPartida, 'comentar-partida': vComentarPartida, momento: vMomento, 'resumen-partidas': vResumenPartidas, 'motor-partidas': vPartidasMotor, jugar: J.vJugar, analisis: AN.vAnalisis, adivina: AD.vAdivina, 'importar-clase': vImportarClase,
   clases: vClases, clase: vClase, apuntes: vApuntes, tramo: vTramo, 'imprimir-apuntes': vImprimirApuntes, notas: vNotas, glosario: vGlosario, rutina: vRutina, guia: vGuia, imprimir: vImprimir,
   biblioteca: vBiblioteca, cuaderno: vCuaderno, 'cuaderno-lista': vCuadernoLista, ej: vEjercicio, ejm: vEjercicioMomento, libros: vLibros, libro: vLibro, 'editar-libro': vEditarLibro, capitulo: vCapitulo, 'editar-indice': vEditarIndice,
   repaso: vRepaso, revisar: vRevisar, desafio: vDesafio, 'desafio-ronda': vDesafioRonda, resultado: vResultado, 'revisar-ej': vRevisarEj, woodpecker: vWoodpecker, progreso: vProgreso, tecnicas: vTecnicas, preguntas: vPreguntas, pregunta: vPregunta,
@@ -402,7 +413,7 @@ function nombrePantalla(hash, vista = null) {
   const [n, id] = ruta.split('/');
   const fijo = { inicio: 'Inicio', conceptos: 'Conceptos', repertorio: 'Repertorio', partidas: 'Partidas', entrenar: 'Entrenar', clases: 'Clases', cuaderno: 'Cuaderno',
     biblioteca: 'Biblioteca', modelos: 'Partidas modelo', catalogo: 'Bloques', glosario: 'Glosario', notas: 'Notas', rutina: 'Rutina', guia: 'Guía', libros: 'Libros', preguntas: 'Preguntas', apuntes: 'Apuntes de clase',
-    ej: 'Ejercicio', ejm: 'Ejercicio', tramo: 'Tramo', partida: 'Partida', momento: 'Momento', clase: 'Clase', apertura: 'Apertura', linea: 'Línea', repaso: 'Repaso', progreso: 'Mi progreso', woodpecker: 'Woodpecker', desafio: 'Desafío', 'desafio-ronda': 'Ronda', resultado: 'Resultado', 'revisar-ej': 'Revisar ejercicios', jugar: 'Stockfish', 'motor-partidas': 'Stockfish', analisis: 'Análisis', adivina: 'Adivina la jugada' }[n];
+    ej: 'Ejercicio', ejm: 'Ejercicio', tramo: 'Tramo', partida: 'Partida', momento: 'Momento', clase: 'Clase', apertura: 'Apertura', linea: 'Línea', repaso: 'Repaso', progreso: 'Mi progreso', woodpecker: 'Woodpecker', desafio: 'Desafío', 'desafio-ronda': 'Ronda', resultado: 'Resultado', 'revisar-ej': 'Revisar ejercicios', jugar: 'Stockfish', 'motor-partidas': 'Stockfish', analisis: 'Análisis', adivina: 'Adivina la jugada', 'importar-clase': 'Importar clase' }[n];
   if (n === 'cuaderno-lista') return LISTAS_CU[id] || 'Cuaderno';
   if (n === 'concepto') return D.obtener('conceptos', id)?.titulo || 'Ficha';
   if (n === 'bloque') return id === 'bandeja' ? 'Bandeja' : D.obtener('bloques', id)?.nombre || 'Conceptos';
@@ -411,7 +422,7 @@ function nombrePantalla(hash, vista = null) {
   return (h?.textContent || '').trim() || 'Volver';
 }
 // Pantallas «de paso» (practicar, editar, importar): no cuentan en el camino de volver
-const DE_PASO = ['repaso', 'ejemplo', 'editar', 'editar-apertura', 'editar-linea', 'editar-partida', 'editar-modelo', 'comentar-partida', 'editar-libro', 'editar-indice', 'importar-partidas', 'importar-lineas', 'momento', 'jugar', 'analisis', 'adivina'];
+const DE_PASO = ['repaso', 'ejemplo', 'editar', 'editar-apertura', 'editar-linea', 'editar-partida', 'editar-modelo', 'comentar-partida', 'editar-libro', 'editar-indice', 'importar-partidas', 'importar-lineas', 'momento', 'jugar', 'analisis', 'adivina', 'importar-clase'];
 const rutaDe = h => (h.slice(2) || 'inicio').split(/[/?]/)[0];
 // Adónde ir al terminar en una pantalla de paso: la anterior del camino o, si no hay, la de siempre
 const volverTras = defecto => camino[camino.length - 2]?.hash || defecto;
@@ -468,8 +479,9 @@ function destellar(vista, desde) {
   fila.classList.remove('destello'); void fila.offsetWidth; fila.classList.add('destello');
 }
 
+let enBienvenida = false;   // (regalo) mientras se ve la bienvenida, nada se pinta encima
 function pintar(conservarScroll) {
-  if (!usuario) return;
+  if (!usuario || enBienvenida) return;
   anotarCamino(location.hash || '#/inicio');
   const scroll = window.scrollY;
   limpiar();
@@ -478,7 +490,7 @@ function pintar(conservarScroll) {
   hashActual = location.hash;
   const [ruta, q] = (location.hash.slice(2) || 'inicio').split('?');
   const [nombre, id] = ruta.split('/');
-  if (nombre === 'entrar') return vEntrar(true);
+  if (nombre === 'entrar') return REGALO ? ir('#/inicio') : vEntrar(true);
   if (!document.getElementById('vista')) marco();
   preguntarLectura();
   // Contenedor nuevo en cada pantalla: así no se acumulan eventos.
@@ -722,7 +734,7 @@ function vInicio(v) {
   const b = dia && bloqueRaiz(dia.bloque_id);
   const sinResponder = preguntas().filter(p => !p.respondida).length;
   v.innerHTML = `<div class="inicio">
-    <h1 class="saludo">${saludo()}, Manuel</h1>
+    <h1 class="saludo">${saludo()}, ${esc(ajustes().nombre || (REGALO ? '' : 'Manuel'))}</h1>
     ${tarjetaCopia()}
     ${primeros}
     ${dia ? `
@@ -773,7 +785,7 @@ function vInicio(v) {
     sec?.querySelector('details')?.setAttribute('open', '');
     sec?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
-  v.querySelector('#copia-ya')?.addEventListener('click', () => { descargarCopia(); aviso('Copia descargada. Guárdala en un sitio seguro.'); pintar(true); });
+  v.querySelector('#copia-ya')?.addEventListener('click', async () => { await descargarCopia(); if (!REGALO) aviso('Copia descargada. Guárdala en un sitio seguro.'); pintar(true); });
   v.querySelector('#copia-luego')?.addEventListener('click', async () => { await guardarAjustes({ copiaPospuesta: R.sumarDias(R.hoyISO(), 7) }); pintar(true); });
   v.querySelector('#pp-ocultar')?.addEventListener('click', async () => {
     await guardarAjustes({ primerosPasos: false });
@@ -2373,7 +2385,7 @@ const AYUDA_REV = `<details class="rev-ayuda"><summary aria-label="Cómo funcion
   <li><b>Traer revisión de Lichess</b>: se actualizan las jugadas y el estudio se vacía. Luego, en MdP, pon el tick a lo que des por bueno.</li></ol></details>`;
 // El botón de cada bloque: «Enviar a revisar en Lichess (n)» y, ya enviado, «Traer revisión de Lichess»
 function botonRevision(tipo, x, a = null) {
-  if (!x?.id) return '';
+  if (!x?.id || REGALO) return '';   // regalo: se revisa con «Analizar» (Stockfish, aquí dentro)
   const cont = tipo + ':' + x.id, enviados = Object.values(revL().items).filter(i => i.cont === cont).length;
   const pend = enviados ? 0 : piezasRevision(tipo, x, a).length;
   if (!enviados && !pend) return '';
@@ -2465,6 +2477,7 @@ async function traerRevision() {
 }
 // Ajustes › Revisión en Lichess
 function ajustesRevision() {
+  if (REGALO) return '';
   const r = revL(), con = !!tokenL(), items = Object.values(r.items);
   const porCont = [...items.reduce((m, it) => m.set(it.nombre, (m.get(it.nombre) || 0) + 1), new Map())];
   return `<fieldset id="revision"><legend>Revisión en Lichess</legend>
@@ -2523,34 +2536,37 @@ function vAjustes(v) {
       <fieldset><legend>Ayuda</legend>
         <label class="check"><input type="checkbox" name="primerosPasos" ${a.primerosPasos !== false ? 'checked' : ''}><span>Mostrar «Primeros pasos» en Inicio <small>(desaparece sola cuando los completas)</small></span></label>
         <p class="nota">En cada pantalla, el botón <b>?</b> explica para qué sirve. El manual completo está en <a href="#/guia">Guía</a>.</p></fieldset>
-      <fieldset><legend>Nube</legend>
+      ${REGALO ? `<fieldset><legend>Tu dispositivo</legend>
+        <div class="opciones">${RG.DISPOSITIVOS.map(([k, , t]) => radio('dispositivo', k, t)).join('')}</div>
+        <p class="nota">Para explicarte cómo instalarla y dónde van tus copias.</p><p class="nota" id="aj-persist"></p></fieldset>` : `<fieldset><legend>Nube</legend>
         <label class="check"><input type="checkbox" name="subida" ${a.subida ? 'checked' : ''}><span>Subir los cambios automáticamente cuando haya conexión</span></label>
         <p class="nota">Última sincronización: ${ult}. Cambios sin subir: ${D.pendientes()}.</p>
         <p class="nota" id="aj-persist"></p>
         ${D.estadoSync.error ? `<p class="error">${esc(D.estadoSync.error)}${D.estadoSync.detalle ? `<br><small>Detalle técnico: ${esc(D.estadoSync.detalle)}</small>` : ''}</p>` : ''}
         <button type="button" class="btn" id="sincr">${ico('nube', 'peq')} Sincronizar ahora</button>
-      </fieldset>
-      <fieldset><legend>Copia de seguridad</legend>
-        <p class="nota">Tus datos ya están en Supabase. Esto es una copia extra en un archivo, por si acaso.</p>
+      </fieldset>`}
+      <fieldset id="copia"><legend>Copia de seguridad</legend>
+        ${REGALO ? `<p class="nota">Todo lo tuyo está en este dispositivo: la copia es lo que lo protege. ${RG.diasSinCopia() === null ? 'Aún no has hecho ninguna.' : `La última, hace ${RG.diasSinCopia()} ${RG.diasSinCopia() === 1 ? 'día' : 'días'}.`}</p>${RG.textoCopias(a.dispositivo)}`
+          : '<p class="nota">Tus datos ya están en Supabase. Esto es una copia extra en un archivo, por si acaso.</p>'}
         <div class="fila-btn">
-          <button type="button" class="btn" id="copia-json">${ico('descargar', 'peq')} Descargar copia completa</button>
+          <button type="button" class="btn${REGALO ? ' primario' : ''}" id="copia-json">${ico('descargar', 'peq')} ${REGALO ? 'Hacer copia' : 'Descargar copia completa'}</button>
           <button type="button" class="btn" id="copia-pgn">${ico('descargar', 'peq')} Ejemplos en PGN</button>
         </div>
-        <p class="aj-sub">Copia para compartir</p>
+        ${REGALO ? '' : `<p class="aj-sub">Copia para compartir</p>
         <p class="nota">Para darle la app a otra persona: van tus fichas con todos sus ejemplos y prácticas, el glosario, las técnicas y tu bibliografía. No van tus partidas, tus repasos ni tu progreso, tus notas, tus clases ni tus preguntas al maestro. En los títulos, «Mi apertura ·» pasa a «Apertura ·» y «Mi defensa ·» a «Defensa ·». Se carga con «Restaurar desde una copia» en una cuenta nueva.</p>
         <label class="check"><input type="checkbox" id="compartir-aperturas"><span>Incluir también mis aperturas (sin mi progreso)</span></label>
-        <div class="fila-btn"><button type="button" class="btn" id="copia-compartir">${ico('descargar', 'peq')} Descargar copia para compartir</button></div>
+        <div class="fila-btn"><button type="button" class="btn" id="copia-compartir">${ico('descargar', 'peq')} Descargar copia para compartir</button></div>`}
         <p class="nota">Para recuperar una copia descargada antes: elige el archivo <b>MdP-copia-….json</b>. Vuelve todo lo que había en ella; lo que hayas creado después se conserva.</p>
         <label class="btn subir-copia">${ico('subir', 'peq')} Restaurar desde una copia<input type="file" id="restaurar" accept=".json,application/json" hidden></label>
       </fieldset>
       <details class="peligro-zona">
         <summary>Zona peligrosa</summary>
-        <p><b>Empezar de cero</b> borra todas tus fichas, ejemplos, clases, notas, repasos y preguntas, en este dispositivo y en la nube. La app queda como recién instalada, con el catálogo en reserva. Tus ajustes se conservan.</p>
+        <p><b>Empezar de cero</b> borra todas tus fichas, ejemplos, clases, notas, repasos y preguntas, ${REGALO ? 'en este dispositivo' : 'en este dispositivo y en la nube'}. La app queda como recién instalada, con el catálogo en reserva. Tus ajustes se conservan.</p>
         <p class="nota">Consejo: descarga antes una copia completa, por si acaso.</p>
         <label>Para confirmar, escribe <b>BORRAR</b><input id="confirmar-borrar" autocomplete="off" autocapitalize="characters" placeholder="BORRAR"></label>
         <button type="button" class="btn peligro" id="empezar-cero" disabled>Borrar todo y empezar de cero</button>
       </details>
-      <fieldset><legend>Cuenta</legend>
+      ${REGALO ? '' : `<fieldset><legend>Cuenta</legend>
         <p class="nota">${esc(usuario.email)}</p>
         <details class="cambiar-clave"><summary>Cambiar contraseña</summary>
           <label>Contraseña nueva<input type="password" id="clave1" autocomplete="new-password" minlength="6"></label>
@@ -2560,9 +2576,9 @@ function vAjustes(v) {
           <p class="nota">Es la de esta app (su Supabase). Las otras apps tienen la suya.</p>
         </details>
         <button type="button" class="btn peligro" id="salir">Cerrar sesión</button>
-      </fieldset>
+      </fieldset>`}
     </form>
-    <p class="firma">Memorias de Peón · versión ${VERSION}<br>by Manuel Esteve</p>`;
+    <p class="firma">Memorias de Peón · versión ${REGALO ? VERSION.split(' ')[0] : VERSION + '<br>by Manuel Esteve'}</p>`;
   const f = v.querySelector('#f-aj');
   f.addEventListener('change', e => {
     const n = e.target.name;
@@ -2574,10 +2590,11 @@ function vAjustes(v) {
     guardarAjustes({ [n]: e.target.type === 'checkbox' ? e.target.checked : e.target.value.trim() });
   });
   if (location.hash.endsWith("ir=lichess")) setTimeout(() => v.querySelector('#lichess')?.scrollIntoView({ block: 'start' }), 50);
+  if (location.hash.endsWith("ir=copia")) setTimeout(() => v.querySelector('#copia')?.scrollIntoView({ block: 'start' }), 50);
   if (location.hash.endsWith("ir=revision")) setTimeout(() => v.querySelector('#revision')?.scrollIntoView({ block: 'start' }), 50);
   montarAjustesRevision(v);
-  v.querySelector('#copia-json').addEventListener('click', descargarCopia);
-  v.querySelector('#copia-compartir').addEventListener('click', () => { descargarCompartida(v.querySelector('#compartir-aperturas').checked); aviso('Copia para compartir descargada'); });
+  v.querySelector('#copia-json').addEventListener('click', async () => { await descargarCopia(); if (REGALO) pintar(true); });
+  v.querySelector('#copia-compartir')?.addEventListener('click', () => { descargarCompartida(v.querySelector('#compartir-aperturas').checked); aviso('Copia para compartir descargada'); });
   v.querySelector('#copia-pgn').addEventListener('click', () => {
     const partes = [];
     for (const e of D.lista('ejemplos')) {
@@ -2606,7 +2623,7 @@ function vAjustes(v) {
       if (dias !== 0 && confirm(`${dias === null ? 'Aún no has hecho ninguna copia de seguridad.' : `Hace ${dias} ${dias === 1 ? 'día' : 'días'} que no haces copia de seguridad.`}\n\n¿Descargas antes una copia de lo que tienes ahora?\n\nAceptar: descargarla primero · Cancelar: seguir sin ella`)) descargarCopia();
       // Lo que trae, antes de aplicar nada
       if (!confirm(`Copia del ${fecha}\n\n${previaCopia(copia)}\n\n¿Restaurar?`)) { e.target.value = ''; return; }
-      const n = await D.restaurarCopia(copia);
+      const n = await restaurarCompleta(copia);
       aviso(`Copia restaurada: ${n} elementos recuperados`);
       pintar();
     } catch (err) { alert('No se pudo restaurar: ' + err.message); }
@@ -2616,10 +2633,11 @@ function vAjustes(v) {
   conf.addEventListener('input', () => { btnCero.disabled = conf.value.trim().toUpperCase() !== 'BORRAR'; });
   btnCero.addEventListener('click', async () => {
     if (conf.value.trim().toUpperCase() !== 'BORRAR') return;
-    if (!confirm('Última comprobación: se borrará TODO tu cuaderno, aquí y en la nube. ¿Seguir?')) return;
+    if (!confirm(`Última comprobación: se borrará TODO tu cuaderno${REGALO ? ' de este dispositivo' : ', aquí y en la nube'}. ¿Seguir?`)) return;
     btnCero.disabled = true; btnCero.textContent = 'Borrando…';
     try {
       await D.borrarTodo();
+      if (REGALO) await RG.cargarPaquete();   // vuelve como el primer día
       await iniciarSesion(usuario);
       aviso('Listo: la app está como recién instalada');
       ir('#/inicio');
@@ -2633,14 +2651,15 @@ function vAjustes(v) {
     const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     el.innerHTML = si ? '✓ Lo guardado en este dispositivo está protegido: el navegador no lo borra.'
       : ios && !app ? 'En el iPhone y el iPad, usa MdP desde su icono de la pantalla de inicio (Safari → Compartir → <b>Añadir a pantalla de inicio</b>): así Safari no borra lo guardado en el dispositivo.'
+      : REGALO ? 'Instálala (con su icono en la pantalla de inicio) y haz copias: así no pierdes nada.'
       : 'El navegador aún no ha prometido guardar tus datos para siempre. Con la sincronización activa no pasa nada: todo está también en la nube.';
   })();
-  v.querySelector('#sincr').addEventListener('click', async () => {
+  v.querySelector('#sincr')?.addEventListener('click', async () => {
     const ok = await D.sincronizar({ forzar: true });
     aviso(ok ? 'Todo guardado en la nube' : (D.estadoSync.error || 'No se pudo sincronizar'));
     pintar();
   });
-  v.querySelector('#clave-ok').addEventListener('click', async e => {
+  v.querySelector('#clave-ok')?.addEventListener('click', async e => {
     const c1 = v.querySelector('#clave1').value, c2 = v.querySelector('#clave2').value, err = v.querySelector('#clave-err');
     const mal = c1.length < 6 ? 'Al menos 6 caracteres.' : c1 !== c2 ? 'Las dos no coinciden.' : !navigator.onLine ? 'Necesitas conexión para cambiarla.' : '';
     err.textContent = mal; err.hidden = !mal; if (mal) return;
@@ -2652,7 +2671,7 @@ function vAjustes(v) {
     v.querySelector('.cambiar-clave').open = false;
     aviso('Contraseña cambiada');
   });
-  v.querySelector('#salir').addEventListener('click', async () => {
+  v.querySelector('#salir')?.addEventListener('click', async () => {
     const n = D.pendientes();
     if (n && !confirm(`Tienes ${n} cambios sin subir a la nube. Si cierras sesión ahora, se perderán. ¿Cerrar sesión igualmente?`)) return;
     if (!n && !confirm('¿Cerrar sesión en este dispositivo?')) return;
@@ -2710,10 +2729,23 @@ function previaCopia(copia) {
   if (sinId) avisos.push(`${sinId} ${sinId === 1 ? 'fila no tiene' : 'filas no tienen'} identificador: no se ${sinId === 1 ? 'restaura' : 'restauran'}.`);
   return `Trae:\n${lineas.join('\n')}${avisos.length ? `\n\nOjo:\n${avisos.map(x => '· ' + x).join('\n')}` : ''}`;
 }
-function descargarCopia() {
+// La copia completa, en texto. En la versión de regalo lleva también el texto de los libros (no hay nube que lo guarde)
+async function textoCopia() {
   const datos = Object.fromEntries(D.TABLAS.map(t => [t, D.lista(t)]));
-  descargar(`MdP-copia-${hoyISO()}.json`, JSON.stringify({ app: 'Memorias de Peón', version: VERSION, fecha: new Date().toISOString(), datos }, null, 1), 'application/json');
+  const textos = {};
+  if (REGALO) for (const l of D.lista('libros')) { const t = await D.leerTextoLibro(l.id).catch(() => null); if (t) textos[l.id] = t; }
+  return JSON.stringify({ app: 'Memorias de Peón', version: VERSION, fecha: new Date().toISOString(), datos, ...(REGALO ? { textos } : {}) }, null, 1);
+}
+async function descargarCopia() {
+  if (REGALO) return RG.hacerCopia();
+  descargar(`MdP-copia-${hoyISO()}.json`, await textoCopia(), 'application/json');
   guardarAjustes({ ultimaCopia: R.hoyISO(), copiaPospuesta: null });
+}
+// Restaurar una copia completa (y, en la de regalo, el texto de sus libros)
+async function restaurarCompleta(copia) {
+  const n = await D.restaurarCopia(copia);
+  if (REGALO && copia.textos) for (const [id, t] of Object.entries(copia.textos)) await D.guardarTextoLibro(id, t);
+  return n;
 }
 // ---------------------------------------------------------------------
 //  COPIA PARA COMPARTIR: la app para otra persona, sin lo personal.
@@ -2763,7 +2795,7 @@ function tarjetaCopia() {
   if (!(fichasDeTrabajo().some(conceptoElegible) || aperturas().length || partidas().length)) return '';
   if (a.copiaPospuesta && a.copiaPospuesta > hoy) return '';
   const dias = a.ultimaCopia ? Math.round((new Date(hoy) - new Date(a.ultimaCopia)) / 864e5) : null;
-  if (dias !== null && dias < 14) return '';
+  if (dias !== null && dias < (REGALO ? 7 : 14)) return '';
   return `<section class="aviso-copia2">
       <span>${ico('descargar', 'peq')} ${dias === null ? 'Aún no has hecho ninguna copia de seguridad.' : `Hace ${dias} días que no haces copia de seguridad.`}</span>
       <span class="ac-btn"><button class="btn primario peq" id="copia-ya">Hacer copia</button><button class="enlace-acc" id="copia-luego">Más tarde</button></span>
@@ -2901,26 +2933,187 @@ function montarMaestro(v, repintar) {
     repintar();
   });
 }
+// (6.23.0) CURSOS: las clases de cada curso (Iniciación 2, el del año que viene…) van en su pestaña.
+// Las clases sin curso son del curso de siempre (CURSO.nombre); los cursos aún vacíos se guardan en ajustes.
+const cursoDe = k => k.curso || CURSO.nombre;
+function cursos() {
+  const conClases = new Set(D.lista('clases').map(cursoDe));
+  const l = [...new Set([CURSO.nombre, ...(ajustes().cursos || []), ...conClases])];
+  return l.filter(c => conClases.has(c) || (ajustes().cursos || []).includes(c) || (c === CURSO.nombre && l.length === 1));
+}
+function cursoActivo() {
+  const l = cursos(), g = localStorage.getItem('mdp-curso');
+  if (l.includes(g)) return g;
+  const ult = D.lista('clases').sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))[0];
+  return ult ? cursoDe(ult) : l[0];
+}
+// Pone el curso a una clase: el de siempre no se escribe (así no hace falta la columna nueva para nada más)
+const ponerCurso = (k, c) => { if (c && c !== CURSO.nombre) k.curso = c; else if (k.curso) k.curso = null; };
 function vClases(v) {
-  const clases = D.lista('clases').sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  const curso = cursoActivo(), lista = cursos();
+  const clases = D.lista('clases').filter(k => cursoDe(k) === curso).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
   v.innerHTML = `
     <div class="cab-vista"><h1>Diario de clases</h1>
       <a class="btn peq" href="#/preguntas">${ico('guia', 'peq')} Preguntas${preguntas().filter(p => !p.respondida).length ? ' · ' + preguntas().filter(p => !p.respondida).length : ''}</a></div>
-    ${tarjetaMaestro()}
+    ${lista.length > 1 ? `<div class="segmento var-sel cursos-sel">${lista.map(c => `<button type="button" data-curso="${esc(c)}" class="${c === curso ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>` : ''}
+    ${curso === CURSO.nombre ? tarjetaMaestro() : `<div class="tarjeta curso-cab"><span class="etq">Curso</span><h2>${esc(curso)}</h2></div>`}
+    <details class="curso-opc"><summary>Cursos, importar y borrar</summary>
+      <div class="fila-btn">
+        <a class="btn peq primario" href="#/importar-clase?curso=${encodeURIComponent(curso)}">${ico('mas', 'peq')} Importar clase</a>
+        <button type="button" class="btn peq" id="curso-nuevo">${ico('mas', 'peq')} Curso nuevo</button>
+        ${curso !== CURSO.nombre ? '<button type="button" class="btn peq" id="curso-nombre">Cambiar el nombre</button>' : ''}
+        ${clases.length || curso !== CURSO.nombre ? `<button type="button" class="btn peq peligro" id="curso-borrar">${ico('borrar', 'peq')} Borrar este curso</button>` : ''}</div>
+      <p class="nota">Cada curso tiene su pestaña, para que lo de un año no se mezcle con lo del siguiente. «Importar clase» mete una clase preparada (por ejemplo, con una IA) sin tocar nada más. «Borrar este curso» borra sus clases y sus apuntes; las fichas y los ejemplos se quedan en tu cuaderno.</p>
+    </details>
     ${clases.length ? `<div class="lista">${clases.map(k => {
       const n = conceptos().filter(c => c.clase_id === k.id).length, ne = ejemplosDeClase(k.id).length, np = partidasDeClase(k.id).length;
       return `<a class="fila-c" href="#/clase/${k.id}">
         <span class="fecha-cal"><b>${new Date(k.fecha + 'T12:00:00').getDate()}</b><small>${new Date(k.fecha + 'T12:00:00').toLocaleDateString('es-ES', { month: 'short' })}</small></span>
         <span class="fila-txt"><b>${esc(k.titulo || 'Clase del ' + fechaLarga(k.fecha))}</b><small>${[n ? `${n} ${n === 1 ? 'ficha' : 'fichas'}` : '', ne ? `${ne} ${ne === 1 ? 'ejemplo' : 'ejemplos'}` : '', np ? `${np} ${np === 1 ? 'partida' : 'partidas'}` : '', AP.hayApuntes(k) ? 'apuntes' : '', k.deberes ? 'con deberes' : ''].filter(Boolean).join(' · ') || 'Sin fichas aún'}</small></span>
         ${ico('flecha', 'peq')}</a>`;
-    }).join('')}</div>` : `<div class="tarjeta vacia"><h2>Tu primera clase</h2><p>Apunta la fecha, lo que visteis y los deberes. Las fichas que crees ese día quedarán unidas a la clase.</p></div>`}
+    }).join('')}</div>` : `<div class="tarjeta vacia"><h2>Tu primera clase${curso !== CURSO.nombre ? ' de este curso' : ''}</h2><p>Apunta la fecha, lo que visteis y los deberes, con el botón +. Las fichas que crees ese día quedarán unidas a la clase. O mete una ya preparada con «Importar clase».</p></div>`}
     <button class="btn flotante" id="nueva-clase" aria-label="Nueva clase">${ico('mas')}</button>`;
   montarMaestro(v, () => vClases(v));
+  v.querySelectorAll('[data-curso]').forEach(b => b.addEventListener('click', () => { localStorage.setItem('mdp-curso', b.dataset.curso); vClases(v); }));
   v.querySelector('#nueva-clase').addEventListener('click', async () => {
-    const hoy = claseDeHoy();
+    const hoy = clases.find(k => k.fecha === hoyISO());
     // La clase nueva no se guarda hasta pulsar «Guardar»: así no quedan clases vacías
-    ir(hoy ? '#/clase/' + hoy.id : '#/clase/nueva?editar=1');
+    ir(hoy ? '#/clase/' + hoy.id : `#/clase/nueva?editar=1&curso=${encodeURIComponent(curso)}`);
   });
+  v.querySelector('#curso-nuevo').addEventListener('click', async () => {
+    const n = (prompt('Nombre del curso nuevo (por ejemplo, «Avanzado 2027-2028»)') || '').trim().slice(0, 60);
+    if (!n) return;
+    if (cursos().includes(n)) return alert('Ya tienes un curso con ese nombre.');
+    await guardarAjustes({ cursos: [...(ajustes().cursos || []), n] });
+    localStorage.setItem('mdp-curso', n); vClases(v);
+  });
+  v.querySelector('#curso-nombre')?.addEventListener('click', async () => {
+    const n = (prompt('Nuevo nombre del curso', curso) || '').trim().slice(0, 60);
+    if (!n || n === curso) return;
+    if (cursos().includes(n)) return alert('Ya tienes un curso con ese nombre.');
+    for (const k of D.lista('clases').filter(k => cursoDe(k) === curso)) { ponerCurso(k, n); await D.guardar('clases', k); }
+    await guardarAjustes({ cursos: (ajustes().cursos || []).map(c => (c === curso ? n : c)) });
+    localStorage.setItem('mdp-curso', n); vClases(v);
+  });
+  v.querySelector('#curso-borrar')?.addEventListener('click', async () => {
+    if (!confirm(`¿Borrar «${curso}»? Se borran sus ${clases.length} ${clases.length === 1 ? 'clase' : 'clases'} con sus apuntes. Las fichas, los ejemplos y las partidas no se borran: se quedan en tu cuaderno, solo dejan de estar unidas a la clase.`)) return;
+    if (clases.length > 2 && prompt(`Para confirmar, escribe BORRAR`) !== 'BORRAR') return;
+    for (const k of clases) await borrarClase(k.id);
+    await guardarAjustes({ cursos: (ajustes().cursos || []).filter(c => c !== curso) });
+    localStorage.removeItem('mdp-curso');
+    aviso('Curso borrado'); vClases(v);
+  });
+}
+// (6.23.0) IMPORTAR CLASE: una clase preparada en un archivo (por ejemplo, con una IA), con sus apuntes,
+// sus ejemplos y, si hace falta, fichas nuevas. Solo entra eso: nunca el repertorio, tus partidas ni tus ajustes.
+const TABLAS_CLASE = ['clases', 'conceptos', 'ejemplos', 'enlaces_conceptos', 'preguntas_maestro', 'partidas', 'momentos'];
+function instruccionesIA() {
+  const temas = D.lista('bloques').filter(b => b.padre_id && b.activo !== false).map(b => `- ${D.obtener('bloques', b.padre_id)?.nombre || ''} › ${b.nombre}: ${b.id}`).join('\n');
+  const fichas = conceptos().map(c => `- ${c.titulo}: ${c.id}`).join('\n');
+  return `Eres mi ayudante de ajedrez. Uso la app «Memorias de Peón» (MdP) y quiero meter en ella los apuntes de una clase.
+Te paso mis notas de la clase (texto, fotos o PDF). Devuélveme UN SOLO archivo JSON, listo para «Importar clase», con este formato:
+
+{ "app": "MdP", "version": "importar-clase", "fecha": "AAAA-MM-DD",
+  "datos": {
+    "clases":   [ { "id": "<uuid>", "fecha": "AAAA-MM-DD", "titulo": "…", "resumen": "lo que vimos (texto, admite **negrita**)", "deberes": "…", "apuntes": { … } } ],
+    "ejemplos": [ { "id": "<uuid>", "concepto_id": "<id de una ficha>", "titulo": "…", "fen_inicial": "<FEN>", "pgn": "…", "orientacion": "white|black", "es_ejercicio": true, "enunciado": "Juegan blancas: ¿qué harías?", "orden": 1, "revisada_en": null } ],
+    "conceptos": [ solo si de verdad hace falta una ficha nueva: { "id": "<uuid>", "bloque_id": "<id de un tema>", "titulo": "…", "principio": "la frase clave", "explicacion": "…", "orden": 1 } ]
+  } }
+
+LOS APUNTES (clases.apuntes) son la guía de estudio de la clase:
+{ "cab": "Curso · clase N", "titulo": "…", "sub": "…", "datos": [["Fecha","…"],["Maestro","…"]], "pie": "…", "b": [ bloques ] }
+Bloques (los textos admiten **negrita** y *cursiva*):
+- {"t":"h","x":"Apartado"} (va al índice) · {"t":"h3","x":"Subapartado"} · {"t":"p","x":"Párrafo"}
+- {"t":"ul","items":["…"]} · {"t":"ol","items":["…"]}
+- {"t":"caja","tipo":"clave|regla|aviso|consejo","tit":"…","x":"…"} (o "items":[…])
+- {"t":"tabla","cab":["…"],"filas":[["…"]]} · {"t":"check","cab":["…"],"filas":[["…"]]}
+- {"t":"pasos","items":[["Título","línea","línea"]],"pie":"…"}
+- {"t":"fig","tab":[{"fen":"<FEN>","dib":"[%cal Ge2e4][%csl Rd5]","tit":"…","x":"…"}],"pie":"…"} (diagramas fijos)
+- {"t":"ej","id":"<id de un ejemplo de este archivo>","tipo":"ejemplo","filas":[["Idea","…"]],"nota":"…"} (un ejercicio en el tablero, dentro de los apuntes)
+- {"t":"nota","x":"…"} (algo que conviene revisar)
+
+LOS EJEMPLOS Y EJERCICIOS:
+- Cada ejemplo va en una ficha mía (concepto_id). Usa una de esta lista; crea una ficha nueva solo si ninguna encaja.
+- Para unirlo a la clase, el PGN empieza por el comentario { [%clase <id de la clase>] }.
+- PGN desde la posición de la pregunta: [SetUp "1"] [FEN "<FEN>"]. Jugadas en notación inglesa (SAN de Lichess: Nf3, Bxe5, O-O); comentarios en español, con letras españolas (C, A, T, D, R).
+- Si es ejercicio ("es_ejercicio": true), la primera jugada del PGN es la solución. De 1 a 3-4 jugadas mías, hasta que se vea claro por qué se gana. Comenta cada jugada mía y cada respuesta del rival.
+- Flechas, con mi código: verde [%cal Gxxyy] mi jugada buena; amarilla Y amenaza a algo defendido; roja R captura, sacrificio, ataque sin defensa o jaque; azul B plan.
+- Comprueba que todas las jugadas son legales en su posición.
+
+REGLAS: ids nuevos en formato UUID v4 (no repitas ninguno); "revisada_en": null (el tick lo pongo yo); "orden" siempre entero; nada de repertorio ni de partidas mías.
+
+MIS TEMAS (bloque_id, para una ficha nueva):
+${temas || '(ninguno)'}
+
+MIS FICHAS (concepto_id):
+${fichas || '(ninguna)'}
+
+Si algo de mis notas no se entiende, pregúntame antes de hacer el archivo.`;
+}
+function vImportarClase(v, _id, q = new URLSearchParams()) {
+  const lista = cursos(), curso0 = lista.includes(q.get('curso')) ? q.get('curso') : cursoActivo();
+  let copia = null;
+  v.innerHTML = `
+    <div class="cab-vista"><a href="#/clases" class="btn-ico" aria-label="Volver">${ico('atras')}</a><h1>Importar clase</h1></div>
+    <section class="tarjeta imp-ia">
+      <h2>Prepárala con una IA</h2>
+      <ol class="pasos-ia">
+        <li>Pulsa <b>«Copiar las instrucciones»</b>: llevan el formato exacto y la lista de tus fichas.</li>
+        <li>Abre una IA (por ejemplo, <a href="https://claude.ai" target="_blank" rel="noopener">Claude</a>), pega las instrucciones y añade tus notas de la clase: texto, fotos de la libreta o el PDF del maestro.</li>
+        <li>Te devolverá un archivo <b>.json</b>. Guárdalo y elígelo abajo (o pega su texto).</li>
+      </ol>
+      <button type="button" class="btn primario" id="ia-copiar">Copiar las instrucciones</button>
+      <p class="nota">Revisa siempre lo que te prepare: los ejercicios llegan sin tick, para que los mires y les pongas el tick tú.</p>
+    </section>
+    <section class="tarjeta">
+      <h2>Meter la clase</h2>
+      <label class="form solo"><span>Curso</span><select id="ic-curso">${lista.map(c => `<option${c === curso0 ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+      <label class="form solo"><span>El archivo (.json)</span><input type="file" id="ic-archivo" accept=".json,application/json"></label>
+      <details><summary>O pega su texto</summary><textarea id="ic-texto" rows="5" placeholder='{ "app": "MdP", "datos": { "clases": [ … ] } }'></textarea>
+        <button type="button" class="btn peq" id="ic-leer">Leer</button></details>
+      <div id="ic-res"></div>
+    </section>`;
+  const res = v.querySelector('#ic-res');
+  v.querySelector('#ia-copiar').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(instruccionesIA()); aviso('Instrucciones copiadas: pégalas en la IA'); }
+    catch { res.innerHTML = `<p class="nota">No he podido copiarlas solas: selecciónalas y cópialas.</p><textarea rows="8" readonly>${esc(instruccionesIA())}</textarea>`; }
+  });
+  const leer = texto => {
+    try { copia = JSON.parse(texto); } catch { copia = null; }
+    const d = copia?.datos;
+    if (!d || !Array.isArray(d.clases) || !d.clases.length) { copia = null; res.innerHTML = '<p class="aviso-err">Este archivo no trae ninguna clase. Pide a la IA el formato de las instrucciones.</p>'; return; }
+    const cuenta = t => (Array.isArray(d[t]) ? d[t].filter(f => t !== 'partidas' || f.clase === 'modelo').length : 0);
+    const fuera = Object.keys(d).filter(t => !TABLAS_CLASE.includes(t) && Array.isArray(d[t]) && d[t].length);
+    const ya = d.clases.filter(k => D.obtener('clases', k.id)).length;
+    res.innerHTML = `<div class="ic-resumen"><p><b>${d.clases.map(k => esc(k.titulo || 'Clase del ' + k.fecha)).join(' · ')}</b></p>
+      <p class="nota">${[['clases', 'clase', 'clases'], ['ejemplos', 'ejemplo', 'ejemplos'], ['conceptos', 'ficha nueva', 'fichas nuevas'], ['partidas', 'partida modelo', 'partidas modelo'], ['preguntas_maestro', 'pregunta', 'preguntas']]
+        .filter(([t]) => cuenta(t)).map(([t, a, b]) => `${cuenta(t)} ${cuenta(t) === 1 ? a : b}`).join(' · ')}</p>
+      ${ya ? `<p class="nota">⚠️ ${ya === 1 ? 'Esta clase ya está' : 'Algunas clases ya están'} en tu app: se sustituirá por la del archivo.</p>` : ''}
+      ${fuera.length ? `<p class="nota">Trae también otras cosas (${fuera.map(esc).join(', ')}) que no se tocan: solo entra lo de la clase.</p>` : ''}
+      <button type="button" class="btn primario" id="ic-ok">Importar</button></div>`;
+    res.querySelector('#ic-ok').addEventListener('click', async e => {
+      e.currentTarget.disabled = true;
+      const curso = v.querySelector('#ic-curso').value;
+      try {
+        const n = await D.restaurarCopia(copia, { solo: TABLAS_CLASE,
+          filtro: (t, f) => t !== 'partidas' || f.clase === 'modelo',
+          cambiar: (t, f) => { if (t === 'clases') { delete f.curso; ponerCurso(f, curso); } if ('revisada_en' in f && !D.obtener(t, f.id)) f.revisada_en = null; } });
+        localStorage.setItem('mdp-curso', curso);
+        aviso(`Clase importada (${n} ${n === 1 ? 'cosa' : 'cosas'})`);
+        ir(d.clases.length === 1 ? '#/clase/' + d.clases[0].id : '#/clases');
+      } catch (err) { alert(err.message); e.currentTarget.disabled = false; }
+    });
+  };
+  v.querySelector('#ic-archivo').addEventListener('change', async e => { const f = e.target.files[0]; if (f) leer(await f.text()); });
+  v.querySelector('#ic-leer').addEventListener('click', () => leer(v.querySelector('#ic-texto').value));
+}
+// Borra una clase: sus fichas, ejemplos, partidas y notas no se borran, solo dejan de estar unidas a ella
+async function borrarClase(id) {
+  for (const c of conceptos().filter(c => c.clase_id === id)) { c.clase_id = null; await D.guardar('conceptos', c); }
+  for (const n of D.lista('notas_rapidas').filter(n => n.clase_id === id)) { n.clase_id = null; await D.guardar('notas_rapidas', n); }
+  for (const e of ejemplosDeClase(id)) { e.pgn = conMarcasClase(e.pgn, idsClase(e.pgn).filter(x => x !== id)); await D.guardar('ejemplos', e); }
+  for (const p of partidasDeClase(id)) { p.pgn = conMarcasClase(p.pgn, idsClase(p.pgn).filter(x => x !== id)); await D.guardar('partidas', p); }
+  await D.borrar('clases', id);
 }
 
 // Las piezas de una clase (apartados de sus apuntes y sus ejercicios): [con tick, total]
@@ -2931,6 +3124,7 @@ function piezasClase(k) {
 function vClase(v, id, q) {
   const nueva = id === 'nueva';
   const k = nueva ? { fecha: hoyISO(), titulo: null, resumen: null, deberes: null } : D.obtener('clases', id);
+  if (nueva && cursos().includes(q.get('curso'))) ponerCurso(k, q.get('curso'));
   if (!k) return ir('#/clases');
   if (nueva && q.get('editar') !== '1') return ir('#/clases');
   const partidasK = nueva ? [] : partidasDeClase(id);
@@ -2978,12 +3172,13 @@ function vClase(v, id, q) {
           <span class="fila-rev">${botonRevisada(e)}</span>
           ${e.es_ejercicio ? `<a class="btn peq" href="#/repaso?ejemplo=${e.id}&volver=${encodeURIComponent(`#/clase/${id}?pest=ejercicios`)}">${ico('entrenar', 'peq')} Practicar</a>` : ''}</div>`; }).join('')}</div>` : ''}`;
   v.innerHTML = `
-    <div class="cab-vista"><a href="#/clases" class="btn-ico">${ico('atras')}</a><h1>${nueva ? 'Nueva clase' : esc(k.titulo || 'Clase')}</h1>
+    <div class="cab-vista"><a href="#/clases" class="btn-ico" aria-label="Volver">${ico('atras')}</a><div class="ej-tit"><h1>${nueva ? 'Nueva clase' : esc(k.titulo || 'Clase')}</h1>${cursos().length > 1 ? `<small>${esc(cursoDe(k))}</small>` : ''}</div>
       ${editar ? '' : pest === 'apuntes' ? `<a href="#/imprimir-apuntes?clase=${id}" class="btn peq">${ico('imprimir', 'peq')} PDF</a>` : `<a href="#/clase/${id}?editar=1" class="btn peq">${ico('editar', 'peq')} Editar</a>`}</div>
     ${editar ? `
       <form id="f-clase" class="form">
         <div class="dos dos-estrecho"><label>Fecha<input type="date" name="fecha" required value="${esc(k.fecha)}"></label>
           <label>Título (opcional)<input name="titulo" value="${esc(k.titulo || '')}" placeholder="Estructuras de peones"></label></div>
+        ${cursos().length > 1 ? `<label>Curso<select name="curso">${cursos().map(c => `<option${c === cursoDe(k) ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>` : ''}
         <label>Lo que vimos<textarea name="resumen" rows="6" placeholder="Ideas principales de la clase">${esc(k.resumen || '')}</textarea></label>
         <label>Deberes<textarea name="deberes" rows="3" placeholder="Ejercicios o partidas para la próxima clase">${esc(k.deberes || '')}</textarea></label>
         <div class="botones"><button class="btn primario">Guardar</button>${nueva ? `<a class="btn" href="#/clases">Cancelar</a>` : `<button type="button" class="btn peligro" id="borrar-clase">${ico('borrar', 'peq')}</button>`}</div>
@@ -3011,6 +3206,7 @@ function vClase(v, id, q) {
     e.preventDefault();
     const f = e.target;
     Object.assign(k, { fecha: f.fecha.value, titulo: f.titulo.value.trim() || null, resumen: f.resumen.value.trim() || null, deberes: f.deberes.value.trim() || null });
+    if (f.curso) ponerCurso(k, f.curso.value);
     const fila = await D.guardar('clases', k);
     editando = false;
     aviso('Clase guardada');
@@ -3018,11 +3214,7 @@ function vClase(v, id, q) {
   });
   v.querySelector('#borrar-clase')?.addEventListener('click', async () => {
     if (!confirm('¿Borrar esta clase? Sus fichas, ejemplos, partidas y notas no se borran, solo dejan de estar unidas a ella.')) return;
-    for (const c of fichas.filter(c => c.clase_id === id)) { c.clase_id = null; await D.guardar('conceptos', c); }
-    for (const n of notas) { n.clase_id = null; await D.guardar('notas_rapidas', n); }
-    for (const e of ejsClase) { e.pgn = conMarcasClase(e.pgn, idsClase(e.pgn).filter(x => x !== id)); await D.guardar('ejemplos', e); }
-    for (const p of partidasK) { p.pgn = conMarcasClase(p.pgn, idsClase(p.pgn).filter(x => x !== id)); await D.guardar('partidas', p); }
-    await D.borrar('clases', id);
+    await borrarClase(id);
     editando = false;
     ir('#/clases');
   });
@@ -3217,6 +3409,7 @@ function vGuia(v) {
   v.innerHTML = `
     <div class="cab-vista"><a href="#/inicio" class="btn-ico">${ico('atras')}</a><h1>Guía</h1></div>
     <div class="guia-app">
+      ${REGALO ? RG.htmlParaEmpezar() : ''}
       <section class="tarjeta guia-intro"><h2>Memorias de Peón, tu cuaderno y tu entrenador de ajedrez</h2>
         <p>Todo lo que aprendes, en un solo sitio y convertido en entrenamiento:</p>
         <ul><li><b>Fichas de conceptos</b> con tus ejemplos en el tablero, flechas y comentarios, y su teoría en la Biblioteca.</li>
@@ -3258,7 +3451,7 @@ function vGuia(v) {
       <section class="tarjeta"><h2>Libros</h2>
         <p>En <a href="#/libros">Libros</a> está tu bibliografía, común a todo el cuaderno. Cada libro tiene un código para citarlo en los comentarios de tus líneas: <b>[Basado en C21, cap. 1]</b> si la idea sale de un libro, <b>[Síntesis]</b> (o <b>[Síntesis: C21, S21]</b>) si reúne varios, y <b>[Recreado]</b> si es una explicación propia. Al entrenar se ven como pastillas: tócalas y se abre la ficha del libro.</p>
         <p>Al subir el texto, la app busca sus capítulos y crea el <b>índice</b> (puedes corregirlo con «Editar el índice»). Cada capítulo se lee, se copia o se descarga por separado, y una pastilla «[Basado en C21, cap. 7]» te lleva a ese capítulo.</p>
-        <p>Puedes subir el <b>texto</b> de cada libro (un archivo .txt). Se guarda en tu Supabase, en privado, y no ocupa sitio en el móvil hasta que lo pides. Desde la ficha lo descargas o lo copias para dárselo a una IA junto con tu copia de seguridad.</p></section>
+        <p>Puedes subir el <b>texto</b> de cada libro (un archivo .txt). ${REGALO ? 'Se guarda en este dispositivo y va en tus copias.' : 'Se guarda en tu Supabase, en privado, y no ocupa sitio en el móvil hasta que lo pides.'} Desde la ficha lo descargas o lo copias para dárselo a una IA junto con tu copia de seguridad.</p></section>
       <section class="tarjeta"><h2>Partidas modelo</h2>
         <p>En Partidas → <a href="#/modelos">Partidas modelo</a> guardas partidas de grandes jugadores: pega su PGN, indica la fuente (libro con su código, publicación o enlace) y desde qué lado la estudias. Marca sus momentos críticos: la jugada del maestro queda como solución. Con <b>Estudiar esta partida</b> la recorres parándote en cada momento para decidir qué jugarías; esas preguntas entran también en tus tandas de repaso, con su partida, torneo, año y jugada, y un enlace a la partida en ese punto. Si un momento crítico es el mismo ejercicio que ya tienes en una ficha (misma posición y misma solución), comparten tarjeta y progreso, y la tarjeta indica dónde más aparece. No se mezclan con tus partidas ni con tus estadísticas de juego.</p></section>
       <section class="tarjeta"><h2>Mis partidas</h2>
@@ -3267,7 +3460,7 @@ function vGuia(v) {
       <section class="tarjeta"><h2>En clase</h2>
         <p><b>Nota rápida</b> (en Inicio) para apuntar al vuelo; luego, en <a href="#/notas">Notas</a>, la conviertes en ficha. En <a href="#/clases">Clases</a> tienes el diario: lo que visteis, deberes y las fichas de cada día. Si la clase tiene su guía de estudio, la pestaña <b>Apuntes</b> la muestra con sus ejercicios en el tablero; todas están también en <a href="#/apuntes">Biblioteca › Apuntes de clase</a>, y se pueden imprimir.</p></section>
       <section class="tarjeta"><h2>Sin conexión</h2>
-        <p>Todo se guarda al momento en el móvil. Arriba verás <b>Subir N</b> si hay cambios pendientes, y <b>Al día</b> cuando ya están en la nube. Para que funcione sin cobertura, instala la app: Safari → Compartir → <b>Añadir a pantalla de inicio</b>.</p></section>
+        <p>${REGALO ? `Todo se guarda al momento en este dispositivo, sin cuentas ni nube, y funciona sin cobertura. Arriba, el botón <b>Copia</b> te dice cuántos días hace de tu última copia: tócalo para hacer otra.` : `Todo se guarda al momento en el móvil. Arriba verás <b>Subir N</b> si hay cambios pendientes, y <b>Al día</b> cuando ya están en la nube. Para que funcione sin cobertura, instala la app: Safari → Compartir → <b>Añadir a pantalla de inicio</b>`}.</p></section>
       <section class="tarjeta"><h2>Papel y copias</h2>
         <p><b>Imprimir</b>: desde una ficha (icono de impresora) o desde Conceptos. En la ventana de impresión elige «Guardar como PDF». En Ajustes tienes la <b>copia de seguridad</b> y la exportación de tus ejemplos en PGN.</p></section>
     </div>`;
@@ -3338,8 +3531,9 @@ async function subirTextoLibro(l, file) {
 }
 
 // ¿Tienes el libro entero (su texto) en tu Supabase? Verde, sí; rojo, falta conseguirlo
+const EN_TU = REGALO ? 'en este dispositivo' : 'en tu Supabase';   // dónde se guarda el texto de los libros
 const estadoTextoLibro = (l, largo = false) => l.texto_kb
-  ? `<span class="lib-est si" title="Texto completo guardado en tu Supabase">● ${largo ? `Libro completo en tu Supabase · ${tamTexto(l.texto_kb)}` : 'Completo'}</span>`
+  ? `<span class="lib-est si" title="Texto completo guardado ${EN_TU}">● ${largo ? `Libro completo ${EN_TU} · ${tamTexto(l.texto_kb)}` : 'Completo'}</span>`
   : `<span class="lib-est no" title="Aún no tienes su texto">○ ${largo ? 'Falta el libro: aún no tienes su texto' : 'Falta'}</span>`;
 function vLibros(v) {
   const ls = F.libros();
@@ -3350,7 +3544,7 @@ function vLibros(v) {
       <a class="btn peq primario" href="#/editar-libro/nuevo">${ico('mas', 'peq')} Nuevo</a></div>
     <p class="intro">Tu bibliografía, común a todo el cuaderno. Cada libro tiene un código (<b>«cita»</b>) para citarlo en los comentarios, por ejemplo <b>[Basado en B14, cap. 3]</b>. La cita es la <b>inicial del apellido del autor y las dos últimas cifras del año</b>: B14 = Bojkov, 2014. Si dos coinciden, se añade una letra: SA20 (Sawyer) y SO95 (Soltis). Cada libro puede guardar también su <b>texto</b> para trabajarlo con una IA.</p>
     ${falta ? `<p class="aviso-sql">${ico('nube', 'peq')} Falta actualizar Supabase para los libros: ejecuta el SQL de la versión 12 y el de la 14 (índice). Mientras, las fichas se quedan en este dispositivo.</p>` : ''}
-    ${ls.length ? `<p class="lib-resumen"><span class="lib-est si">● ${conTexto.length}</span> con el libro completo en tu Supabase · <span class="lib-est no">○ ${ls.length - conTexto.length}</span> sin él${ls.length - conTexto.length ? ': búscalos para tenerlos enteros' : ''}</p>
+    ${ls.length ? `<p class="lib-resumen"><span class="lib-est si">● ${conTexto.length}</span> con el libro completo ${EN_TU} · <span class="lib-est no">○ ${ls.length - conTexto.length}</span> sin él${ls.length - conTexto.length ? ': búscalos para tenerlos enteros' : ''}</p>
     <p class="lib-cols" aria-hidden="true"><span>Cita</span><span>Libro</span></p>
     <div class="lista">${ls.map(l => {
       const n = citasDeLibro(l.codigo).length, le = leidosDe(l);
@@ -3428,7 +3622,7 @@ function vLibro(v, id, q) {
     </section>` : ''}
     <h3 class="sec">Texto del libro</h3>
     <section class="tarjeta" id="texto-libro">
-      ${l.texto_kb ? `<p>Guardado en tu Supabase · ${tamTexto(l.texto_kb)}${l.texto_fecha ? ' · ' + new Date(l.texto_fecha).toLocaleDateString('es-ES') : ''}</p>
+      ${l.texto_kb ? `<p>Guardado ${EN_TU} · ${tamTexto(l.texto_kb)}${l.texto_fecha ? ' · ' + new Date(l.texto_fecha).toLocaleDateString('es-ES') : ''}</p>
       <div class="fila-btn">
         <button class="btn primario peq" id="t-bajar">${ico('descargar', 'peq')} Descargar .txt</button>
         <button class="btn peq" id="t-copiar">Copiar texto</button>
@@ -3438,7 +3632,7 @@ function vLibro(v, id, q) {
         <label class="btn peq">${ico('subir', 'peq')} Sustituir<input type="file" id="t-subir" accept=".txt,.md,text/plain" hidden></label>
         <button class="btn peq peligro" id="t-quitar">Quitar el texto</button>
       </div>`
-      : `<p>Sin texto. Sube un archivo .txt con el contenido del libro (no un PDF). Se guarda solo en tu Supabase, en privado.</p>
+      : `<p>Sin texto. Sube un archivo .txt con el contenido del libro (no un PDF). ${REGALO ? 'Se guarda en este dispositivo y va en tus copias.' : 'Se guarda solo en tu Supabase, en privado.'}</p>
       <div class="fila-btn"><label class="btn primario peq">${ico('subir', 'peq')} Subir texto (.txt)<input type="file" id="t-subir" accept=".txt,.md,text/plain" hidden></label></div>`}
     </section>
     <h3 class="sec">Dónde lo citas</h3>
@@ -3463,7 +3657,7 @@ function vLibro(v, id, q) {
   }).catch(() => {});
   const conTexto = async () => {
     const t = texto ?? await D.leerTextoLibro(l.id);
-    if (!t) throw new Error('No se encuentra el texto en Supabase. Súbelo otra vez.');
+    if (!t) throw new Error(`No se encuentra el texto ${EN_TU}. Súbelo otra vez.`);
     texto = t;
     return cabeceraLibro(l) + t;
   };
@@ -3860,7 +4054,7 @@ function vImprimir(v, _id, q) {
     <div class="hoja">
       <header class="p-portada"><span class="mono">M<i>d</i>P</span><div><b>Memorias de Peón</b><small>${esc(titulo)} · ${new Date().toLocaleDateString('es-ES')}</small></div></header>
       ${lista.map(fichaHtml).join('') || '<p class="nada">No hay fichas que imprimir.</p>'}
-      <footer class="p-pie">Memorias de Peón · Casilla a casilla · by Manuel Esteve</footer>
+      <footer class="p-pie">Memorias de Peón · Casilla a casilla${REGALO ? '' : ' · by Manuel Esteve'}</footer>
     </div>`;
   const recargar = () => {
     const p = new URLSearchParams();
@@ -7207,6 +7401,7 @@ function vImportarLineas(v, apId) {
   const yaEsta = s => existentes.some(e => e === s || e.startsWith(s + ' '));
   v.querySelector('#f-imp').addEventListener('submit', async e => {
     e.preventDefault();
+    await APL.cargar();   // (6.23.0) para nombrar cada línea con el nombre de Lichess
     let texto = e.target.t.value.trim();
     if (!texto) return;
     try {
@@ -7267,7 +7462,7 @@ function vImportarLineas(v, apId) {
         return `<div class="fila-c imp-fila${ya ? ' ya' : ''}${i === elegida ? ' princ' : ''}" data-cap="${r.cap ?? ''}">
           <input type="checkbox" value="${i}" ${ya ? 'disabled' : i === elegida ? 'checked disabled' : marcada ? 'checked' : ''} aria-label="Importar esta línea">
           <span class="fila-txt"><b>${i === elegida ? '★ Línea principal' : sep >= 0 ? `Desde ${esc(RP.etiquetaPly(r, sep, verSan))}` : 'Línea'}</b>
-          <small>${esc(RP.jugadasTexto(r, verSan)).slice(0, 140)}${ya ? ' · <b>ya la tienes</b>' : ''}${larga ? ` · pasa de la jugada ${RP.LIMITE_JUGADAS[a.rol] || 10} recomendada: al entrenar te preguntará si sigues` : ''}${r.jugadas[0]?.san !== mayoria ? ' · <b>empieza distinto</b>' : ''}</small></span>
+          ${APL.nombreDe(r) ? `<small class="ap-lichess">📖 ${esc(APL.nombreDe(r).nombre)}</small>` : ''}<small>${esc(RP.jugadasTexto(r, verSan)).slice(0, 140)}${ya ? ' · <b>ya la tienes</b>' : ''}${larga ? ` · pasa de la jugada ${RP.LIMITE_JUGADAS[a.rol] || 10} recomendada: al entrenar te preguntará si sigues` : ''}${r.jugadas[0]?.san !== mayoria ? ' · <b>empieza distinto</b>' : ''}</small></span>
           ${principal || ya ? '' : `<button type="button" class="btn-ico imp-princ" data-i="${i}" aria-label="Hacer principal" title="Hacer principal">${i === elegida ? '★' : '☆'}</button>`}</div>`;
       }).join('')).join('')}</div>
       ${trampas.length ? `
@@ -7314,7 +7509,8 @@ function vImportarLineas(v, apId) {
       elegidas.forEach(r => {
         const tipo = !principal && r === ramas[elegida] ? 'principal' : 'secundaria';
         const sep = tipo === 'principal' ? -1 : RP.separacion(r, base);
-        a.lineas.push({ id: D.nuevoId(), tipo, nombre: tipo === 'principal' ? 'Línea principal' : sep >= 0 ? `Desde ${RP.etiquetaPly(r, sep, verSan)}` : 'Importada', nota: null, pgn: aPgn(r) });
+        const lich = APL.nombreDe(r)?.nombre, desde = sep >= 0 ? `desde ${RP.etiquetaPly(r, sep, verSan)}` : '';
+        a.lineas.push({ id: D.nuevoId(), tipo, nombre: lich ? (tipo === 'principal' || !desde ? lich : `${lich} (${desde})`) : tipo === 'principal' ? 'Línea principal' : desde ? 'D' + desde.slice(1) : 'Importada', nota: null, pgn: aPgn(r) });
       });
       tr.forEach(t => a.lineas.push({ id: D.nuevoId(), tipo: 'trampa', nombre: t.nombre, nota: t.nota, pgn: aPgn(t.ej), ...(t.juega !== a.color ? { juega: t.juega } : {}) }));
       // Si la apertura aún no tenía sus jugadas, se toman las comunes a todas las líneas
@@ -7379,7 +7575,7 @@ function vImprimirRepertorio(v, _id, q) {
     <div class="hoja">
       <header class="p-portada"><span class="mono">M<i>d</i>P</span><div><b>Memorias de Peón · Repertorio</b><small>${sel === 'todas' ? 'Todo el repertorio' : esc(lista[0]?.nombre || '')} · ${new Date().toLocaleDateString('es-ES')}</small></div></header>
       ${lista.map(apHtml).join('') || '<p class="nada">Aún no tienes aperturas.</p>'}
-      <footer class="p-pie">Memorias de Peón · Casilla a casilla · by Manuel Esteve</footer>
+      <footer class="p-pie">Memorias de Peón · Casilla a casilla${REGALO ? '' : ' · by Manuel Esteve'}</footer>
     </div>`;
   const recargar = () => {
     const p = new URLSearchParams({ ap: v.querySelector('#p-sel').value });
@@ -9351,7 +9547,8 @@ function vEditarLinea(v, apId, q) {
       <div class="fila-btn"><a class="chip" id="explorar" target="_blank" rel="noopener">${ico('externo', 'peq')} ¿Qué juega el rival aquí? Explorador</a></div>
       ${esTronco ? '' : `
         <label class="form solo"><span>Nombre de la línea <small>opcional</small></span>
-          <input id="l-nombre" maxlength="100" placeholder="${l.tipo === 'trampa' ? 'Celada de …' : l.tipo === 'principal' ? 'Variante principal' : 'Si juega 3...Cf6'}" value="${esc(l.nombre || '')}"></label>
+          <input id="l-nombre" maxlength="100" placeholder="${l.tipo === 'trampa' ? 'Celada de …' : l.tipo === 'principal' ? 'Variante principal' : 'Si juega 3...Cf6'}" value="${esc(l.nombre || '')}">
+          <small class="ap-lichess" id="l-lichess"></small></label>
         <label class="form solo"${base ? ' hidden' : ''}><span>Tipo</span><select id="l-tipo">${Object.entries(TIPO_ELEGIR).map(([k, t]) => `<option value="${k}" ${l.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="form solo"><span>La idea <small>por qué la juegas, qué buscas, qué evitar</small></span>
           <textarea id="l-nota" rows="3" placeholder="${l.tipo === 'trampa' ? 'Si el rival come el peón…' : 'Con …c5 ataco el centro antes de que…'}">${esc(l.nota || '')}</textarea></label>`}
@@ -9361,8 +9558,17 @@ function vEditarLinea(v, apId, q) {
         <button type="button" class="btn peq" id="pgn-cargar">Cargar en el tablero</button></details>
       ${!nueva && !esTronco ? `<button class="btn peligro" id="borrar">${ico('borrar', 'peq')} Eliminar esta línea</button>` : ''}
     </div>`;
+  // (6.23.0) El nombre de Lichess de lo que llevas jugado: se pone solo si la línea nueva no tiene nombre
+  const caLich = v.querySelector('#l-lichess');
+  const verLichess = () => {
+    if (!caLich) return;
+    const n = APL.nombreDe(ej);
+    caLich.innerHTML = n ? `📖 Lichess: <b>${esc(n.nombre)}</b> <small>${esc(n.eco)}</small> <button type="button" class="btn peq" id="l-usar">Usar este nombre</button>` : '';
+    caLich.querySelector('#l-usar')?.addEventListener('click', () => { v.querySelector('#l-nombre').value = n.nombre; cambios = true; });
+  };
+  APL.cargar().then(verLichess);
   const montarEditor = () => {
-    ed = crearEditor(v.querySelector('#editor'), ej, { orientacion: a.color, pedirPromocion, tramos: esTronco ? null : colorLinea(a, l), alCambiar: () => { cambios = true; } });
+    ed = crearEditor(v.querySelector('#editor'), ej, { orientacion: a.color, pedirPromocion, tramos: esTronco ? null : colorLinea(a, l), alCambiar: () => { cambios = true; verLichess(); } });
   };
   montarEditor();
   limpiezas.push(() => ed.cerrar());
@@ -9389,7 +9595,7 @@ function vEditarLinea(v, apId, q) {
     let nuevoEj;
     try { nuevoEj = await textoAEjemplo(v.querySelector('#pgn-txt').value); } catch (err) { return alert(err.message); }
     if (!nuevoEj.jugadas.length) return alert('Para una línea hacen falta jugadas desde la posición inicial: pega un PGN o el enlace de una partida.');
-    ed.cerrar(); ej = nuevoEj; montarEditor(); cambios = true;
+    ed.cerrar(); ej = nuevoEj; montarEditor(); cambios = true; verLichess();
     v.querySelector('.pegar-pgn').open = false;
     aviso(`${ej.jugadas.length} jugadas cargadas`);
   });
@@ -9402,7 +9608,7 @@ function vEditarLinea(v, apId, q) {
     if (esTronco) {
       a.tronco = aPgn(ej);
     } else {
-      l.nombre = v.querySelector('#l-nombre').value.trim() || null;
+      l.nombre = v.querySelector('#l-nombre').value.trim() || (nueva ? APL.nombreDe(ej)?.nombre : null) || null;
       l.nota = v.querySelector('#l-nota').value.trim() || null;
       l.tipo = v.querySelector('#l-tipo').value;
       l.pgn = aPgn(ej);
@@ -9449,6 +9655,7 @@ async function arrancar() {
     limpieza: f => limpiezas.push(f), editar: () => { editando = true; }, htmlFallosPartida, htmlTacticaFreestyle, fuenteAnalisis: AN.fuenteAnalisis });
   AN.iniciar({ ico, aviso, pintar, pedirPromocion, limpieza: f => limpiezas.push(f) });
   AD.iniciar({ ico, aviso, ir, pedirPromocion, leerPgn, cabecerasPgn, tituloModelo, limpieza: f => limpiezas.push(f) });
+  RG.iniciar({ D, ajustes, guardarAjustes, aviso, esc, descargar, textoCopia, restaurar: restaurarCompleta, hoy: () => R.hoyISO() });
   // «Analizar»: Lichess o el tablero de análisis de Stockfish de la app (sin conexión, también)
   ponerAnalizador((ej, ply, { color } = {}) => AN.abrir(ej, ply, { color, titulo: document.querySelector('main h1')?.textContent?.trim() || nombrePantalla(location.hash) || '' }));
   // ⭐ Un toque marca o desmarca una partida favorita (en las listas, sin abrir la partida)
@@ -9497,6 +9704,14 @@ async function arrancar() {
   // Al volver, se baja lo nuevo; al salir, se sube lo tuyo (respeta la cobertura débil y el modo sin conexión)
   document.addEventListener('visibilitychange', () => { if (!usuario) return; if (document.visibilityState === 'visible') D.sincronizar(); else D.subirAlSalir(); });
   window.addEventListener('pagehide', () => { if (usuario) D.subirAlSalir(); });
+  if (REGALO) {   // sin cuenta: un usuario de este dispositivo; la primera vez, los datos de regalo y la bienvenida
+    usuario = { id: ID_LOCAL, email: '' };
+    D.ponerUsuario(ID_LOCAL);
+    aplicarAjustes();
+    if (!D.lista('bloques').length) await RG.cargarPaquete().catch(e => console.error(e));
+    if (!ajustes().bienvenida) { enBienvenida = true; await RG.bienvenida(app); enBienvenida = false; }   // «?para=» se queda: en el iPhone, la app instalada guarda aparte y vuelve a dar la bienvenida
+    return iniciarSesion(usuario);
+  }
   const deLichess = await volverDeLichess();   // vuelves de dar permiso en Lichess
   if (deLichess) setTimeout(() => aviso(deLichess === 'ok' ? 'MdP ya puede usar tus estudios de Lichess' : deLichess), 1500);
   const rec = await recuperarDesdeEnlace().catch(e => ({ error: e.message }));

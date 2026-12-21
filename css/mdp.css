@@ -2560,3 +2560,45 @@ details[open] > summary > .cu-fl { transform: rotate(225deg); margin-bottom: -4p
 .atajos .atajo-sf .ico { color: var(--s-mo); }
 #ad-tablero { width: 100%; display: flex; justify-content: center; }
 .jg-tarjeta.con-columna #ad-tablero { width: auto; }
+/* 6.23.0 · El nombre de Lichess de una línea */
+.ap-lichess { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--suave); font-size: 13px; margin-top: 4px; }
+.ap-lichess:empty { display: none; }
+.ap-lichess b { color: var(--texto); font-weight: 600; }
+.imp-fila .ap-lichess { margin: 0; }
+/* 6.23.0 · Cursos e Importar clase */
+.cursos-sel { flex-wrap: wrap; }
+.curso-cab h2 { margin: 2px 0 0; }
+.curso-opc { margin: 0 0 14px; }
+.curso-opc summary { cursor: pointer; color: var(--suave); font-size: 14px; padding: 4px 0; }
+.curso-opc .fila-btn { margin: 8px 0; }
+.pasos-ia { margin: 6px 0 12px; padding-left: 20px; line-height: 1.5; }
+.pasos-ia li { margin-bottom: 6px; }
+.imp-ia h2 { margin-top: 0; }
+.ic-resumen { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--linea); }
+.ic-resumen p { margin: 0 0 8px; }
+.aviso-err { color: var(--peligro); font-weight: 600; }
+/* 6.23.0 · Versión de regalo: la bienvenida y «Para empezar» */
+.rg-bienvenida { max-width: 520px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) 16px 32px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.rg-bienvenida .logo-grande { margin-top: 8px; }
+.rg-tarjeta { width: 100%; text-align: left; margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.rg-tarjeta h2 { margin: 0; font-family: var(--serif); }
+.rg-tarjeta p { margin: 0; line-height: 1.55; }
+.rg-tarjeta input { width: 100%; font-size: 17px; }
+.rg-msg { font-family: var(--serif); font-size: 18px; line-height: 1.6; display: flex; flex-direction: column; gap: 10px; }
+.rg-msg p:last-child { font-style: italic; color: var(--acento); }
+.rg-sig { width: 100%; min-height: 48px; font-size: 16px; }
+.rg-sin, .rg-rest, .rg-atras { align-self: center; color: var(--suave); padding: 8px; cursor: pointer; }
+.rg-disp { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.rg-d { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 14px; border-radius: 14px; border: 1.5px solid var(--linea); background: var(--papel); color: var(--texto); font-size: 16px; font-weight: 600; cursor: pointer; text-align: left; }
+.rg-d span { font-size: 24px; }
+.rg-d.on, .rg-d:hover { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 10%, var(--papel)); }
+.rg-pasos { margin: 0; padding-left: 22px; line-height: 1.6; }
+.rg-pasos li { margin-bottom: 4px; }
+.rg-ok { color: var(--ok); font-weight: 700; }
+.rg-puntos { display: flex; gap: 8px; margin-top: 18px; }
+.rg-puntos span { width: 8px; height: 8px; border-radius: 50%; background: var(--linea); }
+.rg-puntos span.hecho { background: color-mix(in srgb, var(--acento) 50%, var(--linea)); }
+.rg-puntos span.on { background: var(--acento); width: 22px; border-radius: 4px; }
+.guia-empezar details { border-top: 1px solid var(--linea); padding: 8px 0; }
+.guia-empezar summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.guia-empezar p, .guia-empezar ul { line-height: 1.55; }

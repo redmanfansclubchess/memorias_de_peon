@@ -5,6 +5,7 @@
 //  Regla: si dos dispositivos cambian lo mismo, se JUNTAN los cambios
 //  (fusion.js): nada de lo hecho en uno se pierde por lo hecho en otro.
 // =====================================================================
+import { REGALO } from './modo.js';   // primero: en la versión de regalo separa lo guardado en el navegador
 import { fusionarFila } from './fusion.js';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
 
@@ -31,7 +32,8 @@ function conLimite(ms) {
     return fetch(url, { ...op, signal: c.signal }).finally(() => clearTimeout(t));
   };
 }
-export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
+// En la versión de regalo no hay nube: ni se crea la conexión
+export const sb = REGALO ? null : createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'mdp-sesion' },
   global: { fetch: conLimite(ESPERA_DATOS) },
 });
@@ -70,7 +72,7 @@ const clave = t => (t === 'ajustes' ? 'user_id' : 'id');
 let dbp;
 function abrir() {
   if (!dbp) dbp = new Promise((ok, mal) => {
-    const r = indexedDB.open('mdp', 3);
+    const r = indexedDB.open(REGALO ? 'mdp-regalo' : 'mdp', 3);
     r.onupgradeneeded = () => {
       const d = r.result;
       for (const t of TABLAS) if (!d.objectStoreNames.contains(t)) d.createObjectStore(t, { keyPath: clave(t) });
@@ -162,7 +164,7 @@ export async function borrar(t, id) {
   await guardar(t, f);
 }
 
-export const pendientes = () => TABLAS.reduce((n, t) => n + [...mem[t].values()].filter(f => f._pendiente).length, 0);
+export const pendientes = () => (REGALO ? 0 : TABLAS.reduce((n, t) => n + [...mem[t].values()].filter(f => f._pendiente).length, 0));
 
 // ---------------------------------------------------------------------
 //  Sincronización con Supabase
@@ -232,6 +234,7 @@ function tramosIguales(filas) {
 
 // forzar: lo pide el usuario (botón de sincronizar): se salta la pausa por cobertura débil
 export async function sincronizar({ forzar = false } = {}) {
+  if (REGALO) return false;   // sin nube: todo está en el dispositivo
   if (estadoSync.enCurso || reiniciando || !navigator.onLine || red.manual) return false;
   if (coberturaDebil() && !forzar) return false;
   estadoSync.enCurso = estadoSync.probando = true; avisar('sync');
@@ -373,6 +376,7 @@ function traducirError(m) {
 
 // Catálogo: añade lo que falte (por nombre), sin duplicar. de bloques y temas en Supabase.
 export async function sembrarCatalogo() {
+  if (REGALO) return 0;   // el catálogo llega con los datos de regalo
   const { data, error } = await sb.rpc('sembrar_catalogo');
   if (error) throw new Error(traducirError(error.message));
   return data || 0;
@@ -403,6 +407,7 @@ async function vaciarLocal(salvoDesde = null) {
 
 let reiniciando = false;
 export async function borrarTodo() {
+  if (REGALO) { await vaciarLocal(); avisar('datos'); return; }   // sin nube: solo este dispositivo
   if (!navigator.onLine) throw new Error('Necesitas conexión para empezar de cero.');
   const { data: { session } } = await sb.auth.getSession();
   if (!session) throw new Error('Entra de nuevo en la app antes de empezar de cero.');
@@ -443,18 +448,23 @@ async function comprobarReinicio() {
 //  Restaurar una copia (archivo .json descargado desde Ajustes).
 //  Recupera todo lo que había en la copia; lo creado después se conserva.
 // ---------------------------------------------------------------------
-export async function restaurarCopia(copia) {
+// «solo»: las tablas que se aceptan (Importar clase: nada de repertorio ni ajustes);
+// «filtro(t, fila)»: si devuelve false, esa fila no entra; «cambiar(t, fila)»: retoca la fila antes de guardarla
+export async function restaurarCopia(copia, { solo = null, filtro = null, cambiar = null } = {}) {
   const datos = copia && copia.datos;
   if (!datos || typeof datos !== 'object') throw new Error('El archivo no es una copia de Memorias de Peón.');
   const ahora = new Date().toISOString();
   let n = 0;
   for (const t of TABLAS) {
+    if (solo && !solo.includes(t)) continue;
     const filas = Array.isArray(datos[t]) ? datos[t] : [];
     for (const f of filas) {
+      if (filtro && !filtro(t, f)) continue;
       const fila = Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith('_') && k !== 'actualizado_en'));
       if (!fila[clave(t)] && t !== 'ajustes') continue;
       fila.user_id = usuarioId;
       if (t === 'ajustes') fila.user_id = usuarioId;
+      if (cambiar) cambiar(t, fila);
       sinNulos(t, fila);                 // sin null en columnas obligatorias
       fila.editado_en = ahora;           // la copia manda sobre lo que haya ahora
       fila._pendiente = 1; fila._sinFusion = 1;
@@ -495,8 +505,10 @@ async function textoACache(id, texto) {
     if (texto != null) await c.put(claveTexto(id), new Response(texto, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
   } catch (e) { /* sin caché (modo privado…): se baja cada vez */ }
 }
+// En la versión de regalo, el texto de los libros se guarda en el propio dispositivo
 export async function leerTextoLibro(id) {
   if (textos.has(id)) return textos.get(id);
+  if (REGALO) { const t = (await metaLeer('texto:' + id)) ?? null; textos.set(id, t); return t; }
   const guardado = await textoDeCache(id);
   if (guardado !== undefined) { textos.set(id, guardado); return guardado; }
   await conexion();
@@ -508,6 +520,7 @@ export async function leerTextoLibro(id) {
   return t;
 }
 export async function guardarTextoLibro(id, texto) {
+  if (REGALO) { await metaPoner('texto:' + id, texto); textos.set(id, texto); return; }
   await conexion();
   const libro = mem.libros.get(id);   // la ficha tiene que estar ya en Supabase
   if (libro && libro._pendiente) {
@@ -520,6 +533,7 @@ export async function guardarTextoLibro(id, texto) {
   textoACache(id, texto);
 }
 export async function quitarTextoLibro(id) {
+  if (REGALO) { await metaPoner('texto:' + id, null); textos.set(id, null); return; }
   await conexion();
   const { error } = await sb.from('libros_texto').delete().eq('libro_id', id);
   if (error) throw errorTexto(error);
