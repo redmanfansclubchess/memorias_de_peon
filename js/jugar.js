@@ -14,6 +14,7 @@ import * as M from './motor.js';
 import * as PA from './partidas.js';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
 import { reglas, fen960, al960Azar } from './freestyle.js';
+import * as NA from './aperturas.js';
 import { FEN_INICIAL, crearTableroJuego, verSan, diagrama, efecto, escapar as esc, material } from './tablero.js';
 
 // Lo que viene de app.js (iconos, avisos, ajustes, repertorio…)
@@ -137,6 +138,103 @@ function indiceRep(color) {
   idx = m; idxFirma = firma;
   return m;
 }
+// Las entradas de tu repertorio en una posición (en «Jugar mis líneas», solo las de esa apertura y sus ramas)
+function repEnt(fen) {
+  const ent = indiceRep(G.color).get(clavePos(fen));
+  if (!ent?.length || !G.ml) return ent;
+  const r = ent.filter(e => G.ml.aps.includes(e.a.id));
+  return r.length ? r : null;
+}
+
+// ---------------------------------------------------------------------
+//  (6.25.0) «JUGAR MIS LÍNEAS»: desde la jugada 1, como en una partida y sin chuleta.
+//  Stockfish contesta con tus líneas (primero las que menos has jugado) y, si quieres,
+//  te pone a prueba saliéndose con una jugada que no tienes. Cada salida se evalúa y,
+//  al terminar, «Tu repertorio en esta partida» te propone qué hacer con ella.
+// ---------------------------------------------------------------------
+// La apertura y todas sus ramas
+function familia(id) {
+  const todas = C.aperturas(), ids = [id];
+  for (let i = 0; i < ids.length; i++) for (const a of todas) if (a.padre_id === ids[i] && !ids.includes(a.id)) ids.push(a.id);
+  return ids;
+}
+// Cuántas veces has jugado cada línea de esta apertura en «Jugar mis líneas»
+function vecesLineas(ap) {
+  const n = {};
+  for (const p of D.lista('partidas')) if (p.juego?.misLineas?.ap === ap) for (const l of p.juego.misLineas.lineas || []) n[l] = (n[l] || 0) + 1;
+  return n;
+}
+// El Elo de Stockfish para jugar tus líneas: tu Elo de Lichess más bajo (rápidas o blitz) menos 100;
+// sin él, tu Elo contra Stockfish menos 100. Lo puedes cambiar al empezar.
+export function eloLineas() {
+  const l = C.eloLichessBajo?.();
+  return M.redondearElo((l || conVar('clasico', () => eloMiRival())) - 100);
+}
+const nombreLinea = e => { const n = e.l ? e.l.nombre || C.tipoLinea(e.a, e.l) : e.a.nombre; return e.a.id !== G.ml.ap && e.l ? `${e.a.nombre} · ${n}` : n; };
+const evTxt = x => (x == null ? '…' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(1).replace('.', ',')}`);
+// La evaluación desde tu lado, en peones (con negras, positivo es bueno para ti)
+async function evMia(fen) {
+  const cp = await M.evaluar(fen); if (cp == null) return null;
+  return Math.max(-10, Math.min(10, (G.color === 'white' ? cp : -cp) / 100));
+}
+// Cómo quedó una salida: tu línea frente a lo que se jugó
+const VEREDICTO = {
+  yo: d => (d > 0.3 ? 'mejor' : d >= -0.3 ? 'igual' : d > -1 ? 'imprecision' : 'error'),
+  rival: d => (d > 0.3 ? 'floja' : d >= -0.3 ? 'igual' : 'fuerte'),
+};
+export const TXT_VEREDICTO = {
+  mejor: 'mejor que tu línea', igual: 'igual de buena', imprecision: 'imprecisión de apertura (menos de un peón)', error: 'error de apertura (un peón o más)',
+  floja: 'una jugada floja: se puede castigar', fuerte: 'más fuerte de lo que esperabas',
+};
+const pendSal = [];   // evaluaciones de salidas en curso (al terminar, se esperan)
+function evaluarSalida(s) { const pr = evaluarSalida0(s); pendSal.push(pr); pr.finally(() => pendSal.splice(pendSal.indexOf(pr), 1)); }
+async function evaluarSalida0(s) {
+  try {
+    const c = reglas(s.fenAntes); c.move({ from: s.esperado.uci.slice(0, 2), to: s.esperado.uci.slice(2, 4), promotion: s.esperado.uci[4] || undefined });
+    const d = reglas(s.fenAntes); d.move({ from: s.uci.slice(0, 2), to: s.uci.slice(2, 4), promotion: s.uci[4] || undefined });
+    s.evLinea = await evMia(c.fen());
+    s.evJugada = await evMia(d.fen());
+    if (s.evLinea != null && s.evJugada != null) s.veredicto = VEREDICTO[s.quien](s.evJugada - s.evLinea);
+    if (s.quien === 'rival' && s.veredicto === 'floja') { const b = await M.mejorJugada(d.fen()); s.castigo = b?.uci ? M.sanes(d.fen(), [b.uci])[0] : null; }
+  } catch { /* sin evaluación: la tarjeta lo dice */ }
+  guardarLocal(); pintar();
+}
+// «Que me ponga a prueba»: una jugada que no tienes en tus líneas. Con Lichess conectado, de las que
+// juega de verdad la gente de tu nivel (su base de partidas); si no, una buena de Stockfish.
+const TRAMOS_ELO = [0, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500];
+function legal(fen, uci) {
+  const c = reglas(fen);
+  try { c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined }); return uci; } catch { /* quizá un enroque «rey a la torre» */ }
+  const ali = { e1h1: 'e1g1', e1a1: 'e1c1', e8h8: 'e8g8', e8a8: 'e8c8' }[uci];
+  if (ali) { try { reglas(fen).move({ from: ali.slice(0, 2), to: ali.slice(2, 4) }); return ali; } catch { /* nada */ } }
+  return null;
+}
+async function pruebaSalida(fen, ent) {
+  const mias = new Set(ent.map(e => e.uci));
+  const tok = C.tokenLichess?.();
+  if (tok && navigator.onLine) {
+    try {
+      const yo = G.elo + 100, tramos = TRAMOS_ELO.filter(t => t >= yo - 300 && t <= yo + 100);
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
+      const r = await fetch(`https://explorer.lichess.ovh/lichess?${new URLSearchParams({ variant: 'standard', fen, speeds: 'blitz,rapid,classical', ratings: (tramos.length ? tramos : [1400, 1600]).join(','), moves: '12', topGames: '0', recentGames: '0' })}`,
+        { headers: { Authorization: 'Bearer ' + tok }, signal: ctl.signal });
+      clearTimeout(t);
+      if (r.ok) {
+        const j = await r.json(), n = m => (m.white || 0) + (m.draws || 0) + (m.black || 0);
+        const total = (j.moves || []).reduce((a, m) => a + n(m), 0);
+        const cands = (j.moves || []).map(m => ({ uci: legal(fen, m.uci), n: n(m) })).filter(m => m.uci && !mias.has(m.uci) && m.n >= Math.max(3, total * 0.03));
+        if (cands.length) {
+          let x = Math.random() * cands.reduce((a, m) => a + m.n, 0);
+          for (const m of cands) { x -= m.n; if (x <= 0) return { uci: m.uci, de: 'lichess', partidas: m.n }; }
+        }
+      } else G.ml.lichess = r.status;   // para saber si Lichess no deja (401: falta el permiso)
+    } catch { /* sin respuesta: Stockfish */ }
+  }
+  const r = await M.buscar({ fen, multipv: 5, depth: 12 });
+  const cands = r.lineas.filter(x => x.pv?.length).map(x => ({ uci: x.pv[0], cp: M.cpDe(x) }));
+  const buenas = cands.filter(x => !mias.has(x.uci) && cands[0].cp - x.cp <= 60);
+  return buenas.length ? { uci: buenas[Math.floor(Math.random() * buenas.length)].uci, de: 'stockfish' } : null;
+}
 
 // ---------------------------------------------------------------------
 //  LA PARTIDA EN CURSO (G). Se guarda en el dispositivo a cada jugada.
@@ -194,14 +292,18 @@ export async function empezar(c, fuente = null, { recordar = true } = {}) {
     if (l) { linea0 = { ap: a.id, l: l.id }; color = C.colorLinea(a, l); }
   }
   if (fuente) color = fuente.color;
-  const elo = c.modo === 'mielo' ? eloMiRival() : M.redondearElo(c.elo);
+  const ml = fuente?.de === 'apertura';
+  const elo = c.modo === 'mielo' && !ml ? eloMiRival() : M.redondearElo(c.elo);
   const ritmo = ritmoDe(c);
   const { elo: eloAntes } = eloActual();
   G = { v: 1, id: D.nuevoId(), tipo, fuente: fuente ? { de: fuente.de, titulo: fuente.titulo, href: fuente.href } : null,
     color, eleccion: c.color, modo: c.modo, elo, ritmo, tc: tcTxt(ritmo), lineas: !!c.lineas, linea0,
     fen0: fuente?.fen0 || (fs ? fen960(n960) : FEN_INICIAL), freestyle: fs ? { n: n960 } : null, jug: [], reloj: ritmo ? { y: ritmo.base * 1000, m: ritmo.base * 1000 } : null, desde: null,
     ayudas: { pistas: 0, deshechas: [], barra: 0 }, rep: { salida: null, ap: null }, pausa: null, fin: null, par: null,
-    amistosa: !!c.amistosa, temporada: temporadaActual(), eloAntes, inicio: new Date().toISOString(), act: null };
+    amistosa: !ml && !!c.amistosa, temporada: temporadaActual(), eloAntes, inicio: new Date().toISOString(), act: null,
+    ml: ml ? { ap: fuente.ap, aps: familia(fuente.ap), prueba: !!c.prueba, barra: !!c.barraFija, veces: vecesLineas(fuente.ap),
+      lid: null, nombre: null, cambio: false, lineas: [], teoria: 0, fin: false, probado: false, pruebaDe: null, salidas: [] } : null };
+  if (ml) { G.lineas = false; G.modo = 'elegido'; NA.cargar(); }
   ch = reglas(G.fen0);
   for (const u of fuente?.ucis || []) { const m = ch.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined }); G.jug.push({ u, s: m.san, q: 'p', r: G.reloj ? { ...G.reloj } : null }); }
   if (!fuente && recordar) await guardarMotor({ ult: { ...c } });
@@ -213,6 +315,10 @@ export async function empezar(c, fuente = null, { recordar = true } = {}) {
 export function fuenteDe(q) {
   const de = q.get('de'), leer = C.leerPgn;
   const desde = (ej, n) => ({ fen0: ej.fen0, ucis: ej.jugadas.slice(0, n).map(j => j.uci), fen: n ? ej.jugadas[n - 1].fen : ej.fen0 });
+  if (de === 'apertura') {
+    const a = D.obtener('repertorio', q.get('ap')); if (!a) return null;
+    return { de, ap: a.id, titulo: `Mis líneas · ${a.nombre}`, href: `#/apertura/${a.id}`, color: a.color, fen0: FEN_INICIAL, ucis: [], fen: FEN_INICIAL };
+  }
   if (de === 'linea') {
     const a = D.obtener('repertorio', q.get('ap')), l = a && (a.lineas || []).find(x => x.id === q.get('l'));
     const ej = l && leer(l.pgn); if (!ej?.jugadas.length) return null;
@@ -289,7 +395,21 @@ function primeraHumana() {
   return 'e2e4';
 }
 // La jugada del rival de tus líneas (la de la línea elegida primero; si no, una al azar)
-function jugadaRepertorio(fen) {
+async function jugadaRepertorio(fen) {
+  if (G.ml) {
+    const ent = repEnt(fen); if (!ent?.length) return null;
+    // A veces, una sola vez por partida, Stockfish se sale para ponerte a prueba
+    if (G.ml.prueba && !G.ml.probado && G.jug.length >= 2 && Math.random() < 0.25) {
+      G.ml.probado = true;
+      const x = await pruebaSalida(fen, ent).catch(() => null);
+      if (x) { G.ml.pruebaDe = x; return x.uci; }
+    }
+    // Variado: la jugada que lleva a la línea que menos has jugado (a igualdad, al azar)
+    const v = G.ml.veces || {}, por = new Map();
+    for (const e of ent) { const k = e.l ? v[e.l.id] || 0 : Infinity; por.set(e.uci, Math.min(por.get(e.uci) ?? Infinity, k)); }
+    const min = Math.min(...por.values()), ops = [...por].filter(([, k]) => k === min).map(([u]) => u);
+    return ops[Math.floor(Math.random() * ops.length)];
+  }
   if (!G.lineas && !G.linea0) return null;
   const ent = indiceRep(G.color).get(clavePos(fen)); if (!ent?.length) return null;
   const elegida = G.linea0 && ent.filter(e => e.l?.id === G.linea0.l);
@@ -310,7 +430,7 @@ async function turnoMotor() {
   let uci = null, info = {};
   try {
     if (ply === 0 && G.fen0 === FEN_INICIAL && !G.linea0) { uci = primeraHumana(); info = { libro: true }; }
-    else if ((uci = jugadaRepertorio(fen))) info = { libro: true };
+    else if ((uci = await jugadaRepertorio(fen))) info = G.ml?.pruebaDe?.uci === uci ? {} : { libro: true };
     else { const r = await M.jugadaMotor(fen, G.elo, { ply }); uci = r.uci; info = r; }
   } catch (e) { console.error(e); if (tk === token) { pensando = false; errorMotor = 'Stockfish no ha podido arrancar en este dispositivo. Cierra la app y ábrela otra vez.'; pintar(); } return; }
   if (tk !== token || !G || G.fin) { if (tk === token) pensando = false; return; }
@@ -332,9 +452,30 @@ function aplicar(uci, q) {
   pistaEst = null;
   efecto(m.captured ? 'capturar' : 'mover');
   // ¿Seguía tu repertorio? (por posición: también tras una transposición)
-  const ent = indiceRep(G.color).get(clavePos(fenAntes));
+  const ent = repEnt(fenAntes);
   if (ent?.length) {
     G.rep.ap = ent[0].a.id;
+    const siguen = ent.filter(e => e.uci === uci);
+    if (G.ml && siguen.length) {
+      // En qué línea estás: la misma si sigue; si no, la principal o la primera (y te dice que has pasado a otra)
+      const e = siguen.find(x => x.l?.id === G.ml.lid) || siguen.find(x => x.l?.tipo === 'principal') || siguen[0];
+      const lid = e.l?.id || null;
+      if (lid) G.ml.lid = lid;
+      G.ml.nombre = nombreLinea(e);
+      // Arriba, sin chuleta: tu apertura (o rama) y el nombre de Lichess de la posición, nunca jugadas
+      const c0 = reglas(G.fen0), fens = G.jug.map(j => { c0.move({ from: j.u.slice(0, 2), to: j.u.slice(2, 4), promotion: j.u[4] || undefined }); return { fen: c0.fen() }; });
+      const lich = NA.nombreDe({ jugadas: fens })?.nombre;
+      const vista = lich ? `${e.a.nombre} · ${lich}` : e.a.nombre;
+      G.ml.cambio = !!(G.ml.vista && vista !== G.ml.vista);
+      G.ml.vista = vista;
+      G.ml.lineas = [...new Set(siguen.map(x => x.l?.id).filter(Boolean))];
+      G.ml.teoria = G.jug.length;
+      // Se acaba tu teoría: pausa para seguir jugando o terminar y analizar
+      if (!G.ml.fin && !repEnt(ch.fen())?.length && !ch.isGameOver()) {
+        G.ml.fin = true;
+        G.pausa = { tipo: 'fin', texto: `Has jugado tu teoría hasta el final (${G.ml.nombre}). ¿Sigues jugando o la terminas y la analizas?` };
+      }
+    }
     if (!ent.some(e => e.uci === uci)) {
       const ops = [...new Map(ent.map(e => [e.uci, e])).values()];
       const txt = ops.map(e => etiqueta(G.jug.length - 1, e.san)).join(' o ');
@@ -342,11 +483,23 @@ function aplicar(uci, q) {
       G.pausa = q === 'y'
         ? { tipo: 'yo', texto: `Te has salido de tu repertorio: tu línea era ${txt}.`, ap: ops[0].a.id, l: ops[0].l?.id || null }
         : { tipo: 'rival', texto: `Stockfish se sale de tu repertorio: terreno nuevo. Tus líneas esperaban ${txt}.`, ap: ops[0].a.id, l: ops[0].l?.id || null };
+      if (G.ml) {
+        // La salida, con lo que esperaba tu línea (la que seguías, si puede ser) y su evaluación
+        const e = ent.find(x => x.l?.id === G.ml.lid) || ent.find(x => x.l?.tipo === 'principal') || ent[0];
+        const pr = q === 'm' && G.ml.pruebaDe?.uci === uci ? G.ml.pruebaDe : null;
+        const sal = { ply: G.jug.length - 1, quien: q === 'y' ? 'yo' : 'rival', uci, san: m.san, fenAntes, prueba: pr ? pr.de : null, partidas: pr?.partidas || null,
+          esperado: { uci: e.uci, san: e.san, ap: e.a.id, l: e.l?.id || null, k: e.k, nombre: nombreLinea(e), cont: e.ej.jugadas.slice(e.k, e.k + 4).map(j => j.san) } };
+        G.ml.salidas.push(sal);
+        G.pausa.texto = q === 'y' ? `Tu línea era ${txt}.` : `Stockfish juega ${etiqueta(sal.ply, m.san)}; tus líneas esperaban ${txt}.`;
+        if (pr) G.pausa.texto = `Stockfish te pone a prueba con ${etiqueta(sal.ply, m.san)}${pr.de === 'lichess' ? `, una jugada de la gente de tu nivel en Lichess (${pr.partidas} partidas)` : ', una jugada buena que no tienes preparada'}. Tus líneas esperaban ${txt}.`;
+        evaluarSalida(sal);
+      }
       efecto('mal');
     }
   }
   guardarLocal();
   if (ch.isGameOver()) return terminarPorReglas();
+  barraSiempre();
   if (!G.pausa) { arrancarReloj(); if (q === 'y') turnoMotor(); }
   pintar();
 }
@@ -416,7 +569,13 @@ function deshacer() {
   pintar();
   if (deQuien() === 'm') turnoMotor();
 }
-let barraHasta = 0, barraCp = null;
+let barraHasta = 0, barraCp = null, barraFija = null;
+// En «Jugar mis líneas», si la quieres a la vista: se pone al día tras cada jugada (nunca dice la jugada)
+function barraSiempre() {
+  if (!G?.ml?.barra || G.fin) return;
+  const fen = ch.fen();
+  M.evaluar(fen).then(cp => { if (G && !G.fin && ch.fen() === fen) { barraFija = { fen, cp }; pintar(); } }).catch(() => {});
+}
 async function verBarra() {
   if (!G || G.fin) return;
   G.ayudas.barra++; guardarLocal();
@@ -424,6 +583,20 @@ async function verBarra() {
   try { barraCp = await M.evaluar(ch.fen()); } catch { barraCp = null; }
   barraHasta = ahora() + 3000; pintar();
   setTimeout(() => pintar(), 3100);
+}
+// «Volver a mi línea»: quita la salida (tuya o de Stockfish) y se juega la de tu línea
+function volverALinea() {
+  const s = G?.ml?.salidas.at(-1);
+  if (!G || G.fin || !G.pausa || !s || s.ply !== G.jug.length - 1) return;
+  token++; M.parar(); pensando = false;
+  G.jug.splice(s.ply);
+  const ult = [...G.jug].reverse().find(j => j.r);
+  if (G.ritmo) G.reloj = ult?.r ? { ...ult.r } : { y: G.ritmo.base * 1000, m: G.ritmo.base * 1000 };
+  s.vuelta = true;
+  if (G.rep.salida?.ply === s.ply) G.rep.salida = null;
+  G.pausa = null; G.desde = null; pistaEst = null; G.par = null;
+  rehacer();
+  aplicar(s.esperado.uci, s.quien === 'yo' ? 'y' : 'm');
 }
 function seguir() {
   if (!G?.pausa) return;
@@ -469,7 +642,8 @@ function pgnDe(g) {
 const MOTIVOS = { mate: 'por jaque mate', ahogado: 'por rey ahogado', repeticion: 'por repetición', material: 'por falta de material', cincuenta: 'por la regla de las 50 jugadas',
   acuerdo: 'de mutuo acuerdo', abandono: 'por abandono', practica: 'práctica terminada', 'tiempo-yo': 'por tiempo', 'tiempo-motor': 'por tiempo de Stockfish' };
 async function terminar(res, motivo, irA = true) {
-  if (!G || G.fin) return;
+  if (!G || G.fin || G.terminando) return;
+  if (G.ml && pendSal.length) { G.terminando = true; pararReloj(); await Promise.allSettled([...pendSal]); if (!G) return; G.terminando = false; }
   pararReloj(); token++; M.parar(); pensando = false;
   G.fin = { res, motivo };
   efecto('fin');
@@ -485,7 +659,9 @@ async function terminar(res, motivo, irA = true) {
     juego: { tipo: g.tipo, modo: g.modo, eloMotor: g.elo, ritmo: g.tc, lineas: g.lineas, linea0: g.linea0, eleccion: g.eleccion,
       ayudas: g.ayudas, cuenta, amistosa: !!g.amistosa, eloAntes: antes, eloDespues: despues, temporada: g.temporada, salida: g.rep.salida, motivo,
       inicio: g.inicio, fin: new Date().toISOString(), bn: g.fen0.split(' ')[1] === 'b', fuente: g.fuente, previas: g.jug.filter(j => j.q === 'p').length,
-      ...(g.freestyle ? { freestyle: g.freestyle } : {}) },
+      ...(g.freestyle ? { freestyle: g.freestyle } : {}),
+      ...(g.ml ? { misLineas: { ap: g.ml.ap, prueba: g.ml.prueba, lineas: g.ml.lineas, nombre: g.ml.nombre, teoria: g.ml.teoria, lichess: g.ml.lichess || null,
+        salidas: g.ml.salidas.map(({ fenAntes, ...x }) => ({ ...x, fen: fenAntes })) } } : {}) },
   };
   await D.guardar('partidas', fila);
   G = null; ch = null;
@@ -526,7 +702,9 @@ export function vJugar(v, id, q) {
   if (q.get('pos960') && !curso) { empezar({ ...cfg(), variante: 'freestyle', pos960: +q.get('pos960') }, null, { recordar: false }); return; }
   const fuente = q.get('de') ? fuenteDe(q) : null;
   if (q.get('de') && !fuente) { C.aviso('No encuentro esa posición'); return C.ir('#/jugar'); }
-  const c = cfg();
+  const ml = fuente?.de === 'apertura';
+  // En «Jugar mis líneas», Stockfish a tu nivel de Lichess (menos 100) y tus opciones de siempre
+  const c = ml ? { ...cfg(), modo: 'elegido', elo: eloLineas(), prueba: !!datosMotor().ml?.prueba, barraFija: !!datosMotor().ml?.barra } : cfg();
   if (!fuente) ponerVariante(c.variante);   // lo último que jugaste
   const fsSel = () => !fuente && VAR === 'freestyle';
   // Tu Elo y «Mi Elo» de cada modalidad (cambian con el selector)
@@ -537,11 +715,14 @@ export function vJugar(v, id, q) {
   const opsAp = aps.map(a => `<optgroup label="${a.color === 'black' ? '♚' : '♔'} ${esc(a.nombre)}">${(a.lineas || []).filter(l => l.tipo !== 'trampa').map(l =>
     `<option value="${a.id}|${l.id}"${c.apertura?.l === l.id ? ' selected' : ''}>${esc(l.nombre || C.tipoLinea(a, l))}</option>`).join('')}</optgroup>`).join('');
   v.innerHTML = `
-    <div class="cab-vista"><a href="#/entrenar" class="btn-ico" aria-label="Volver">${C.ico('atras')}</a><h1>${fuente ? 'Practicar contra Stockfish' : 'Jugar contra Stockfish'}</h1></div>
+    <div class="cab-vista"><a href="${esc(fuente?.href || '#/entrenar')}" class="btn-ico" aria-label="Volver">${C.ico('atras')}</a><h1>${ml ? 'Jugar mis líneas' : fuente ? 'Practicar contra Stockfish' : 'Jugar contra Stockfish'}</h1></div>
     ${curso ? `<div class="tarjeta jg-curso"><b>Tienes una ${curso.tipo === 'partida' ? 'partida' : 'práctica'} a medias</b>
       <small>Contra Stockfish ${curso.elo} · ${curso.tc} · ${Math.ceil(curso.jug.length / 2)} jugadas</small>
       <div class="fila-btn"><a class="btn primario" href="#/jugar/partida">Seguir</a><button type="button" class="btn" id="jg-dejar">Abandonarla</button></div></div>` : ''}
-    ${fuente ? `<div class="tarjeta jg-fuente"><div class="jg-dg">${diagrama({ fen0: fuente.fen, comentario0: '', formas0: [], jugadas: [] }, { orientacion: fuente.color })}</div>
+    ${ml ? `<div class="tarjeta jg-ml"><b>${esc(fuente.titulo.replace(/^Mis líneas · /, ''))}</b>
+      <p>Desde la jugada 1, como en una partida y sin chuleta: arriba solo ves el nombre de la línea en la que estás. Stockfish contesta con tus líneas, primero las que menos has jugado. Si te sales tú o se sale él, te lo dice y lo evalúa; al terminar, podrás añadir esas salidas a tu repertorio o aprender de ellas.</p>
+      <p class="nota">Es una <b>práctica</b>: no cuenta para tu Elo. Puedes jugar hasta el final o terminar cuando quieras.</p></div>`
+    : fuente ? `<div class="tarjeta jg-fuente"><div class="jg-dg">${diagrama({ fen0: fuente.fen, comentario0: '', formas0: [], jugadas: [] }, { orientacion: fuente.color })}</div>
       <div><b>${esc(fuente.titulo)}</b><small>Juegas con ${fuente.color === 'white' ? 'blancas' : 'negras'} desde aquí.</small>
       <p class="nota">Es una <b>práctica</b>: no cuenta para tu Elo ni va a tu lista. Al terminar, la analizas y conviertes tus errores en ejercicios.</p></div></div>` : ''}
     <form class="tarjeta jg-form" id="jg-form">
@@ -561,11 +742,11 @@ export function vJugar(v, id, q) {
       </div>
       <p class="aj-sub">Con qué color</p>${segm('jg-color', [['white', '♔ Blancas'], ['black', '♚ Negras'], ['azar', 'Al azar']], c.color)}`}
       <p class="aj-sub">Tu rival</p>
-      ${segm('jg-modo', [['elegido', 'Elo elegido'], ['mielo', `Mi Elo · <span id="jg-mielo-n">${elos[fsSel() ? 'freestyle' : 'clasico'].rival}</span>`]], c.modo)}
+      ${ml ? '' : segm('jg-modo', [['elegido', 'Elo elegido'], ['mielo', `Mi Elo · <span id="jg-mielo-n">${elos[fsSel() ? 'freestyle' : 'clasico'].rival}</span>`]], c.modo)}
       <div class="jg-elo" id="jg-elo-caja"${c.modo === 'mielo' ? ' hidden' : ''}>
         <input type="range" id="jg-elo" min="${M.ELO_MIN}" max="${M.ELO_MAX}" step="50" value="${M.redondearElo(c.elo)}" aria-label="Elo de Stockfish">
         <b id="jg-elo-txt">${M.redondearElo(c.elo)}</b></div>
-      <p class="nota" id="jg-mielo-txt"${c.modo === 'mielo' ? '' : ' hidden'}>${miTxt(fsSel() ? 'freestyle' : 'clasico')}</p>
+      <p class="nota" id="jg-mielo-txt"${c.modo === 'mielo' && !ml ? '' : ' hidden'}>${miTxt(fsSel() ? 'freestyle' : 'clasico')}</p>
       <p class="aj-sub">Ritmo</p>
       ${segm('jg-ritmo', RITMOS, c.ritmo)}
       <div class="jg-pers" id="jg-pers"${c.ritmo === 'pers' ? '' : ' hidden'}>
@@ -574,10 +755,12 @@ export function vJugar(v, id, q) {
       ${fuente ? '' : `<div id="jg-solo-clasico"${fsSel() ? ' hidden' : ''}><p class="aj-sub">Empezar desde una apertura tuya <small>(opcional)</small></p>
       <select id="jg-ap"><option value="">Ninguna: Stockfish empieza como un humano</option>${opsAp}</select>
       <p class="nota">Si eliges una línea, juegas con su color y Stockfish sigue esa línea mientras dure.</p></div>`}
-      <label class="check"><input type="checkbox" id="jg-amistosa"${c.amistosa ? ' checked' : ''}><span><b>Amistosa</b><small>De prueba, o cuando juegas cansado: ${fuente ? 'no cuenta en tus estadísticas' : 'no cuenta para tu Elo ni en tus estadísticas (sale en la lista, marcada)'}. Si quieres, la analizas igual.</small></span></label>
-      <label class="check" id="jg-lineas-caja"${fsSel() ? ' hidden' : ''}><input type="checkbox" id="jg-lineas"${c.lineas ? ' checked' : ''}><span><b>Stockfish juega mis líneas</b><small>Mientras dure tu repertorio, contesta con las jugadas del rival de tus líneas (una al azar si hay varias). Cuando se acaba la teoría, juega por su cuenta.</small></span></label>
+      ${ml ? `<label class="check"><input type="checkbox" id="jg-prueba"${c.prueba ? ' checked' : ''}><span><b>Que me ponga a prueba</b><small>A veces Stockfish se sale de tus líneas con una jugada que no tienes preparada: ${C.tokenLichess?.() ? 'de las que juega de verdad la gente de tu nivel en Lichess' : C.regalo ? 'una buena de Stockfish' : 'una buena de Stockfish (conecta Lichess en Ajustes para jugadas de gente real de tu nivel)'}.</small></span></label>
+      <label class="check"><input type="checkbox" id="jg-barrafija"${c.barraFija ? ' checked' : ''}><span><b>La barra, a la vista</b><small>Para ver si sigues igualado. Nunca te dice la jugada.</small></span></label>` : ''}
+      <label class="check"${ml ? ' hidden' : ''}><input type="checkbox" id="jg-amistosa"${c.amistosa ? ' checked' : ''}><span><b>Amistosa</b><small>De prueba, o cuando juegas cansado: ${fuente ? 'no cuenta en tus estadísticas' : 'no cuenta para tu Elo ni en tus estadísticas (sale en la lista, marcada)'}. Si quieres, la analizas igual.</small></span></label>
+      <label class="check" id="jg-lineas-caja"${fsSel() || ml ? ' hidden' : ''}><input type="checkbox" id="jg-lineas"${c.lineas ? ' checked' : ''}><span><b>Stockfish juega mis líneas</b><small>Mientras dure tu repertorio, contesta con las jugadas del rival de tus líneas (una al azar si hay varias). Cuando se acaba la teoría, juega por su cuenta.</small></span></label>
       <button class="btn primario jg-empezar" type="submit">${C.ico('motor', 'peq')} ${fuente ? 'Empezar la práctica' : 'Empezar la partida'}</button>
-      <p class="nota">${fuente ? '' : 'Cuenta para tu Elo si juegas sin pistas y sin deshacer. La barra de evaluación no cuenta como ayuda. '}El Elo del motor es aproximado: no equivale exactamente al Elo de Lichess.</p>
+      <p class="nota">${fuente ? '' : 'Cuenta para tu Elo si juegas sin pistas y sin deshacer. La barra de evaluación no cuenta como ayuda. '}${ml ? 'De partida, Stockfish juega con 100 puntos menos que tu Elo de Lichess: a igual Elo, suele jugar algo más fuerte. ' : ''}El Elo del motor es aproximado: no equivale exactamente al Elo de Lichess.</p>
     </form>`;
   const est = { color: c.color, modo: c.modo, ritmo: c.ritmo, pos: c.pos960 != null && c.pos960 !== '' ? 'num' : 'azar' };
   // El dibujo de la posición elegida (solo la fila de atrás cambia)
@@ -604,11 +787,14 @@ export function vJugar(v, id, q) {
     const k = { 'jg-color': 'color', 'jg-modo': 'modo', 'jg-ritmo': 'ritmo' }[sg.id]; est[k] = b.dataset.k;
     if (k === 'color') verPos();
     v.querySelector('#jg-elo-caja').hidden = est.modo === 'mielo';
-    v.querySelector('#jg-mielo-txt').hidden = est.modo !== 'mielo';
+    v.querySelector('#jg-mielo-txt').hidden = est.modo !== 'mielo' || ml;
     v.querySelector('#jg-pers').hidden = est.ritmo !== 'pers';
   }));
   const rango = v.querySelector('#jg-elo');
-  rango.addEventListener('input', () => { v.querySelector('#jg-elo-txt').textContent = rango.value; });
+  let tocado = false;
+  rango.addEventListener('input', () => { tocado = true; v.querySelector('#jg-elo-txt').textContent = rango.value; });
+  // Si aún no estaba guardado tu Elo de Lichess, se pide y se pone (si no has movido tú el rival)
+  if (ml && !C.eloLichessBajo?.()) C.eloLichess?.().then(e => { if (e && !tocado && rango.isConnected) { rango.value = M.redondearElo(e - 100); v.querySelector('#jg-elo-txt').textContent = rango.value; } });
   v.querySelector('#jg-dejar')?.addEventListener('click', async () => {
     const cuenta = curso.tipo === 'partida' && empezado();
     if (!confirm(cuenta ? '¿Abandonas la partida a medias? Cuenta como derrota.' : curso.tipo === 'partida' ? '¿Anulas la partida? Aún no habéis jugado los dos: no cuenta ni se guarda.' : '¿Dejas la práctica a medias? No se guarda.')) return;
@@ -627,9 +813,20 @@ export function vJugar(v, id, q) {
       pers: { m: +v.querySelector('#jg-pm').value || 15, i: +v.querySelector('#jg-pi').value || 0 },
       apertura: apv ? { ap: apv.split('|')[0], l: apv.split('|')[1] } : null,
       variante: VAR, pos960: VAR === 'freestyle' && est.pos === 'num' && n960.value !== '' ? Math.max(0, Math.min(959, Math.floor(+n960.value))) : null };
+    if (ml) {
+      const prueba = v.querySelector('#jg-prueba').checked, barraFija = v.querySelector('#jg-barrafija').checked;
+      await guardarMotor({ ml: { prueba, barra: barraFija } });
+      await empezar({ ...cfg(), ...nueva, modo: 'elegido', amistosa: false, apertura: null, variante: 'clasico', prueba, barraFija }, fuente); return;
+    }
     if (fuente) { await empezar({ ...cfg(), ...nueva, apertura: null, variante: 'clasico' }, fuente); return; }
     await empezar(nueva);
   });
+}
+// La barra vertical de «mis líneas»: pegada al borde del tablero y de su mismo alto
+function colocarVbar(v) {
+  const b = v.querySelector('#jg-vbar'), t = v.querySelector('#jg-tablero .tablero');
+  if (!b || !t) return;
+  requestAnimationFrame(() => { b.style.left = `${t.offsetLeft + t.offsetWidth + 4}px`; b.style.top = `${t.offsetTop}px`; b.style.height = `${t.offsetHeight}px`; });
 }
 // La pantalla de la partida
 function vPartida(v) {
@@ -644,7 +841,7 @@ function vPartida(v) {
       <div class="jg-izq">
         <div class="jg-fila rival"><span class="jg-nombre">${C.ico('motor', 'peq')} Stockfish <small>${g.elo}</small></span><span id="jg-mat-m"></span><span class="jg-pensando" id="jg-pensando" hidden>pensando…</span><b class="jg-reloj" id="jg-reloj-m"></b></div>
         <p class="jg-rep vacio" id="jg-rep">&nbsp;</p>
-        <div class="jg-tab-caja"><div class="jg-eval" id="jg-eval" hidden><i></i><span></span></div><div id="jg-tablero"></div></div>
+        <div class="jg-tab-caja${g.ml?.barra ? ' con-vbar' : ''}"><div class="jg-eval" id="jg-eval" hidden><i></i><span></span></div>${g.ml?.barra ? '<div class="jg-vbar" id="jg-vbar" aria-hidden="true"><i></i></div>' : ''}<div id="jg-tablero"></div></div>
         <div class="jg-fila yo"><span class="jg-nombre">${g.color === 'white' ? '♔' : '♚'} ${esc(nombreYo)} <small>${g.tipo === 'partida' ? (g.amistosa ? 'amistosa' : conVar(g.freestyle ? 'freestyle' : 'clasico', () => eloTxt(g.temporada))) : 'práctica'}</small></span><span id="jg-mat-y"></span><b class="jg-reloj" id="jg-reloj-y"></b></div>
       </div>
       <div class="jg-der">
@@ -670,7 +867,7 @@ function vPartida(v) {
     // Debajo del tablero, siempre tu fila (con tu reloj); en el móvil, además, los botones
     caja: tarjeta, abajo: () => (v.querySelector('.jg-fila.yo')?.offsetHeight || 40) + (v.querySelector('#jg-botones')?.offsetHeight || 44) + 34,
     abajoLateral: () => (v.querySelector('.jg-fila.yo')?.offsetHeight || 40) + 30,
-    alAjustar: (_l, lateral) => tarjeta.classList.toggle('con-columna', lateral),
+    alAjustar: (_l, lateral) => { tarjeta.classList.toggle('con-columna', lateral); colocarVbar(v); },
     alMover: uci => { if (G && !G.fin && !G.pausa && deQuien() === 'y') aplicar(uci, 'y'); else pintar(); },
   });
   vista = { v, tab };
@@ -695,10 +892,14 @@ function vPartida(v) {
     const b = e.target.closest('[data-acc]'); if (!b) return;
     if (b.dataset.acc === 'seguir') seguir();
     else if (b.dataset.acc === 'deshacer') deshacer();
+    else if (b.dataset.acc === 'volver') volverALinea();
+    else if (b.dataset.acc === 'terminar') terminar('*', 'practica');
   });
   M.preparar();
   if (G.ritmo && G.act && ahora() - Date.parse(G.act) > 5000 && G.jug.some(j => j.q !== 'p')) C.aviso('Sigues donde lo dejaste: el reloj se para mientras estás fuera');
+  if (G.ml) NA.cargar();
   arrancarReloj();
+  barraFija = null; barraSiempre();
   pintar();
   if (deQuien() === 'm') turnoMotor();
 }
@@ -723,14 +924,27 @@ function pintar() {
   const mio = !G.fin && !G.pausa && deQuien() === 'y';
   const formas = [];
   if (pistaEst && pistaEst.fen === ch.fen() && pistaEst.nivel >= 2 && pistaEst.mejor?.uci) formas.push({ orig: pistaEst.mejor.uci.slice(0, 2), dest: pistaEst.mejor.uci.slice(2, 4), brush: 'blue' });
+  const sal = G.ml && G.pausa && G.pausa.tipo !== 'fin' ? G.ml.salidas.at(-1) : null;
+  if (sal?.quien === 'yo') formas.push({ orig: sal.esperado.uci.slice(0, 2), dest: sal.esperado.uci.slice(2, 4), brush: 'green' });   // la jugada de tu línea
   tab.poner({ fen: ch.fen(), ultima: ultima?.u || null, mio, anticipar: !G.fin && !G.pausa && deQuien() === 'm', formas });
   v.querySelector('#jg-pensando').hidden = !pensando;
   { const m = material(ch.fen()), yo = G.color === 'white' ? 'w' : 'b';   // material, como en Lichess
     v.querySelector('#jg-mat-y').innerHTML = m[yo]; v.querySelector('#jg-mat-m').innerHTML = m[yo === 'w' ? 'b' : 'w']; }
   // «📖 En tu línea…»
   const rep = v.querySelector('#jg-rep');
-  const ent = indiceRep(G.color).get(clavePos(ch.fen()));
-  if (ent?.length && !G.pausa) {
+  const ent = repEnt(ch.fen());
+  if (G.ml) {
+    // Sin chuleta: el nombre de la línea en la que estás, nunca la jugada que toca
+    const ap = D.obtener('repertorio', G.ml.ap);
+    const txt = G.ml.fin || G.ml.salidas.some(x => !x.vuelta) ? (G.pausa ? '' : G.ml.fin ? '📖 Fin de tu teoría: terreno tuyo' : '📖 Fuera de tus líneas: terreno tuyo')
+      : G.ml.vista ? `📖 ${G.ml.cambio ? 'Has pasado a' : 'En tu línea'}: <b>${esc(G.ml.vista)}</b>` : `📖 Tus líneas: <b>${esc(ap?.nombre || '')}</b>`;
+    // La barra a la vista, como en Lichess: vertical, junto al tablero y de su alto; la cifra, en esta fila
+    const cp = G.ml.barra ? barraFija?.cp ?? null : undefined;
+    const barra = cp === undefined ? '' : `<b class="jg-rep-ev" title="Evaluación de Stockfish">${cp == null ? '…' : Math.abs(cp) >= 9000 ? 'Mate' : evTxt(cp / 100)}</b>`;
+    const vb = vista?.v.querySelector('#jg-vbar i');
+    if (vb) { const pb = cp == null ? 50 : M.probGanar(cp); vb.style.height = `${pb}%`; vb.parentElement.classList.toggle('negras', G.color !== 'white'); }
+    rep.innerHTML = `<span class="jg-rep-t">${txt || '&nbsp;'}</span>${barra}`; rep.classList.toggle('vacio', !txt && !barra); rep.classList.toggle('con-ev', !!barra); rep.classList.add('ml');
+  } else if (ent?.length && !G.pausa) {
     const e = (G.linea0 && ent.find(x => x.l?.id === G.linea0.l)) || ent.find(x => x.l?.tipo === 'principal') || ent[0];
     const sig = e.ej.jugadas.slice(e.k, e.k + 3).map((j, i) => etiquetaCorta(G.jug.length + i, j.san)).join(' ');
     rep.innerHTML = `📖 En tu línea: <b>${esc(sig)}</b>`; rep.classList.remove('vacio');
@@ -740,7 +954,20 @@ function pintar() {
   // Pausa de repertorio, pista, error del motor
   const av = v.querySelector('#jg-aviso');
   if (errorMotor) { av.className = 'jg-aviso mal'; av.innerHTML = `<p>${esc(errorMotor)}</p>`; av.hidden = false; }
-  else if (G.pausa) {
+  else if (G.pausa && G.ml) {
+    av.className = 'jg-aviso ' + G.pausa.tipo;
+    if (G.pausa.tipo === 'fin') av.innerHTML = `<p><b>📖 Fin de tu teoría</b> ${esc(G.pausa.texto)}</p>
+      <div class="fila-btn"><button type="button" class="btn primario peq" data-acc="seguir">Seguir jugando</button><button type="button" class="btn peq" data-acc="terminar">Terminar y analizar</button></div>`;
+    else {
+      const s = G.ml.salidas.at(-1), ev = s && s.evJugada !== undefined
+        ? `<p class="jg-ev-sal">Stockfish: tu línea <b>${evTxt(s.evLinea)}</b> · ${s.quien === 'yo' ? 'lo que jugaste' : 'su jugada'} <b>${evTxt(s.evJugada)}</b>${s.veredicto ? `: ${esc(TXT_VEREDICTO[s.veredicto])}` : ''}.</p>`
+        : '<p class="jg-ev-sal">Stockfish la está mirando…</p>';
+      const enlace = s?.esperado.l ? `#/linea/${s.esperado.ap}?l=${s.esperado.l}` : `#/apertura/${G.ml.ap}`;
+      av.innerHTML = `<p><b>${G.pausa.tipo === 'yo' ? '📖 Te has salido' : '📖 Terreno nuevo'}</b> ${esc(G.pausa.texto)}</p>${ev}
+        <div class="fila-btn"><button type="button" class="btn primario peq" data-acc="seguir">Seguir</button><button type="button" class="btn peq" data-acc="volver">↩ Volver a mi línea</button><a class="btn peq" href="${enlace}">Ver mi línea</a></div>`;
+    }
+    av.hidden = false;
+  } else if (G.pausa) {
     const enlace = G.pausa.l ? `#/linea/${G.pausa.ap}?l=${G.pausa.l}` : `#/apertura/${G.pausa.ap}`;
     av.className = 'jg-aviso ' + G.pausa.tipo;
     av.innerHTML = `<p><b>${G.pausa.tipo === 'yo' ? '📖 Fuera de tu repertorio' : '📖 Terreno nuevo'}</b> ${esc(G.pausa.texto)}</p>
@@ -754,13 +981,14 @@ function pintar() {
   } else av.hidden = true;
   // Barra de evaluación (unos segundos)
   const ev = v.querySelector('#jg-eval');
+  const cpVer = barraCp;
   if (barraHasta > ahora()) {
     ev.hidden = false;
-    if (barraCp == null) { ev.querySelector('span').textContent = '…'; ev.querySelector('i').style.width = '50%'; }
+    if (cpVer == null) { ev.querySelector('span').textContent = '…'; ev.querySelector('i').style.width = '50%'; }
     else {
-      const w = M.probGanar(barraCp);
+      const w = M.probGanar(cpVer);
       ev.querySelector('i').style.width = `${w}%`;
-      ev.querySelector('span').textContent = Math.abs(barraCp) >= 9000 ? (barraCp > 0 ? 'Mate (blancas)' : 'Mate (negras)') : `${barraCp > 0 ? '+' : barraCp < 0 ? '−' : ''}${Math.abs(barraCp / 100).toFixed(1).replace('.', ',')}`;
+      ev.querySelector('span').textContent = Math.abs(cpVer) >= 9000 ? (cpVer > 0 ? 'Mate (blancas)' : 'Mate (negras)') : `${cpVer > 0 ? '+' : cpVer < 0 ? '−' : ''}${Math.abs(cpVer / 100).toFixed(1).replace('.', ',')}`;
     }
   } else ev.hidden = true;
   // Botones
@@ -823,6 +1051,7 @@ function pintarFin() {
         : `<p class="jg-sello-fin">${j.amistosa ? 'Amistosa' : esc(sello)} · no cuenta para tu Elo (sigue en ${eloSigue})</p>`)
         : `<p class="nota">Práctica${j.fuente?.titulo ? ` · ${esc(j.fuente.titulo)}` : ''}: no cuenta para tu Elo${sello ? ` · ${esc(sello)}` : ''}.</p>`}
       ${a.barra ? `<p class="nota">Barra vista ${a.barra} ${a.barra === 1 ? 'vez' : 'veces'}.</p>` : j.tipo === 'partida' ? '<p class="nota">Sin mirar la barra.</p>' : ''}
+      ${j.misLineas ? htmlMisLineas(p) : ''}
       <h3 class="sec">El análisis de Stockfish</h3>
       ${an ? (j.freestyle ? C.htmlTacticaFreestyle(p) : C.htmlFallosPartida(p)) : ''}
       ${an ? `<div class="err-cifras">
@@ -837,10 +1066,22 @@ function pintarFin() {
         ${an && porConvertir.length ? `<button type="button" class="btn primario" id="jg-conv">${C.ico('mas', 'peq')} Convertir mis errores en ejercicios (${porConvertir.length})</button>` : ''}
         <a class="btn${an && !porConvertir.length ? ' primario' : ''}" href="#/partida/${id}">Ver la partida analizada</a>
         ${j.tipo === 'partida' ? `${j.freestyle ? `<a class="btn" href="#/jugar?pos960=${j.freestyle.n}&otra=${Date.now()}">Revancha en esta posición</a>` : ''}<a class="btn" href="#/jugar?repetir=1&otra=${Date.now()}">${j.freestyle ? 'Otra' : 'Otra igual'}</a><a class="btn" href="#/jugar">Cambiar</a>`
-          : `${j.fuente?.href ? `<a class="btn" href="${esc(j.fuente.href)}">Volver a ${j.fuente.de === 'linea' ? 'la línea' : j.fuente.de === 'ejemplo' ? 'el ejercicio' : 'la partida'}</a>` : ''}`}
+          : `${j.misLineas ? `<a class="btn" href="#/jugar?de=apertura&ap=${j.misLineas.ap}">Jugar otra vez</a>` : ''}${j.fuente?.href ? `<a class="btn" href="${esc(j.fuente.href)}">Volver a ${j.fuente.de === 'linea' ? 'la línea' : j.fuente.de === 'apertura' ? 'la apertura' : j.fuente.de === 'ejemplo' ? 'el ejercicio' : 'la partida'}</a>` : ''}`}
       </div>
       ${an && porConvertir.length ? '<p class="nota">Pasan a ejercicios con la jugada buena de Stockfish, sin tick: revísalos y ponles el tick tú.</p>' : ''}
     </div>`;
+  // Tu salida, peor que tu línea: ejercicio de apertura (sin tick), con la jugada de tu línea como solución
+  v.querySelectorAll('[data-ml-ej]').forEach(b => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const s = j.misLineas.salidas[+b.dataset.mlEj], ej = C.leerPgn(p.pgn);
+    const x = { ply: s.ply, t: s.veredicto === 'error' ? 'm' : 'i', mejor: s.esperado.san, linea: s.esperado.cont?.length ? s.esperado.cont : [s.esperado.san] };
+    if (await C.convertirError(p, ej, x)) {
+      const mo = D.lista('momentos').find(y => y.partida_id === p.id && y.ply === s.ply);
+      if (mo) await D.guardar('momentos', { ...mo, tipo_error: 'apertura', comentario: `${s.veredicto === 'error' ? 'Error' : 'Imprecisión'} de apertura: en mi línea (${s.esperado.nombre}) tocaba ${etiqueta(s.ply, s.esperado.san)}.` });
+      C.aviso('Ejercicio creado, sin tick: revísalo y pónselo tú');
+    } else C.aviso('No he podido crear el ejercicio');
+    pintarFin();
+  }));
   v.querySelector('#jg-conv')?.addEventListener('click', async e => {
     e.currentTarget.disabled = true;
     const ej = C.leerPgn(p.pgn); let k = 0;
@@ -848,6 +1089,32 @@ function pintarFin() {
     C.aviso(`${k} ${k === 1 ? 'ejercicio creado' : 'ejercicios creados'}: revisa su ficha y su tipo, y escribe «Qué pasó»`);
     pintarFin();
   });
+}
+// «Tu repertorio en esta partida» (Jugar mis líneas): hasta dónde llegó tu teoría y qué hacer con cada salida
+function htmlMisLineas(p) {
+  const m = p.juego.misLineas, sal = m.salidas || [];
+  const nJ = k => Math.floor(k / 2) + 1;
+  const ed = s => `#/editar-linea/${s.esperado.ap}?l=nueva&tipo=secundaria&${s.vuelta && s.esperado.l ? `base=${s.esperado.l}&ply=${s.esperado.k}` : `partida=${p.id}&desde=${s.ply}&hasta=${s.ply + 1}`}`;
+  const verL = s => (s.esperado.l ? `#/linea/${s.esperado.ap}?l=${s.esperado.l}` : `#/apertura/${s.esperado.ap}`);
+  const fila = (s, i) => {
+    const v = s.veredicto, yo = s.quien === 'yo', bien = yo ? v === 'igual' || v === 'mejor' : v === 'floja';
+    const evs = s.evJugada != null ? ` Stockfish: tu línea <b>${evTxt(s.evLinea)}</b> · ${yo ? 'tu jugada' : 'la suya'} <b>${evTxt(s.evJugada)}</b>${v ? `: ${esc(TXT_VEREDICTO[v])}` : ''}.` : '';
+    const que = yo ? `Jugaste <b>${esc(etiqueta(s.ply, s.san))}</b>; tu línea (${esc(s.esperado.nombre)}) seguía con <b>${esc(etiqueta(s.ply, s.esperado.san))}</b>.`
+      : `Stockfish jugó <b>${esc(etiqueta(s.ply, s.san))}</b>${s.prueba === 'lichess' ? `, una jugada de la gente de tu nivel en Lichess (${s.partidas} partidas)` : s.prueba ? ' para ponerte a prueba' : ''}; tus líneas esperaban <b>${esc(etiqueta(s.ply, s.esperado.san))}</b>.`;
+    const btn = yo
+      ? (v === 'imprecision' || v === 'error'
+        ? (s.vuelta ? `<a class="btn peq" href="${verL(s)}">Practicar mi línea</a>` : `<button type="button" class="btn primario peq" data-ml-ej="${i}">${C.ico('mas', 'peq')} Hacer ejercicio</button>`)
+        : `<a class="btn primario peq" href="${ed(s)}">${C.ico('mas', 'peq')} Añadir como línea</a>${v === 'mejor' ? `<a class="btn peq" href="${verL(s)}">Revisar mi línea</a>` : ''}`)
+      : `<a class="btn primario peq" href="${ed(s)}">${C.ico('mas', 'peq')} Preparar esta línea</a>`;
+    const ya = yo && !s.vuelta && D.lista('momentos').some(x => x.partida_id === p.id && x.ply === s.ply);
+    return `<div class="jg-sal ${yo ? 'yo' : 'rival'}${bien ? ' bien' : ''}"><p>${que}${evs}${s.castigo ? ` Lo mejor contra ella: <b>${esc(verSan(s.castigo))}</b>.` : ''}${s.vuelta ? ' <small>(Volviste a tu línea.)</small>' : ''}</p>
+      <div class="fila-btn">${ya ? '<span class="ins-rev">✓ Ya es ejercicio</span>' : btn}</div></div>`;
+  };
+  return `<section class="jg-rep-fin"><span class="etq">📖 Tu repertorio en esta partida</span>
+    <p>${m.teoria ? `Seguiste tu teoría hasta la jugada <b>${nJ(m.teoria - 1)}</b>${m.nombre ? ` (${esc(m.nombre)})` : ''}.` : 'Saliste de tu teoría desde el principio.'}${!sal.length && m.teoria ? ' Sin salirte: ¡bien!' : ''}</p>
+    ${sal.map(fila).join('')}
+    ${m.prueba && m.lichess === 401 ? '<p class="nota">Lichess no ha dejado usar su base de partidas: vuelve a «Conectar con Lichess» en Ajustes. Mientras, te pone a prueba Stockfish.</p>' : ''}
+    ${sal.length ? '<p class="nota">Si se salió Stockfish, prepara la línea y coméntala; si te saliste tú y era peor, hazlo ejercicio: «Imprecisión» o «Error de apertura».</p>' : ''}</section>`;
 }
 // ¿Es tuya la jugada «ply»? (una práctica puede empezar con negras)
 export const esMiaP = (p, k) => ((k % 2 === 0) !== !!p.juego?.bn) === (p.color !== 'black');
