@@ -2526,3 +2526,37 @@ details[open] > summary > .cu-fl { transform: rotate(225deg); margin-bottom: -4p
 .guia-intro h2 { font-size: 24px; line-height: 1.2; }
 .guia-plus { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--s-mo) 10%, transparent); border-left: 4px solid var(--s-mo); }
 .guia-sf { border-top: 5px solid var(--s-mo); }
+
+/* =====================================================================
+   6.22.0 · FREESTYLE
+   ===================================================================== */
+.var-sel { margin: 0 0 12px; }
+.jg-fs { display: flex; flex-direction: column; gap: 8px; }
+.jg-fs-intro { padding: 14px 16px; border-radius: var(--radio); background: color-mix(in srgb, var(--s-mo) 9%, var(--papel)); border-left: 4px solid var(--s-mo); }
+.jg-fs-intro p { margin: 0 0 8px; line-height: 1.5; }
+.jg-fs-intro p:last-child { margin-bottom: 0; }
+.jg-fs-lema { font-family: var(--serif); font-size: 22px; font-style: italic; color: var(--s-mo); }
+.jg-fs-num { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.jg-fs-num label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--suave); flex: 1 1 200px; }
+.jg-fs-num input { max-width: 140px; }
+.jg-fs-dg { width: min(200px, 100%); display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.jg-fs-dg small { color: var(--suave); }
+.fs-tactica { text-align: left; margin: 6px 0 12px; }
+.fs-conceptos { margin: 0; font-family: var(--serif); font-size: 20px; }
+.fs-conceptos b { color: var(--peligro); }
+.fs-concepto { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--linea); }
+.fs-c-tit small { color: var(--suave); font-weight: 500; }
+/* Adivina la jugada */
+.ad-quien { margin: 0; font-size: 14px; color: var(--suave); text-align: center; }
+.ad-marcador { display: flex; gap: 14px; justify-content: center; align-items: baseline; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ad-marcador .ok { color: var(--ok); } .ad-marcador .ko { color: var(--peligro); } .ad-marcador .ad-buena { color: #2f6fb5; }
+.ad-marcador small { color: var(--suave); font-weight: 500; }
+.ad-msg { min-height: 3.2em; padding: 10px 12px; border-radius: 10px; background: var(--fondo); line-height: 1.45; }
+.ad-msg.ok { background: color-mix(in srgb, var(--ok) 12%, var(--papel)); }
+.ad-msg.ko { background: color-mix(in srgb, var(--peligro) 10%, var(--papel)); }
+.ad-msg.buena { background: color-mix(in srgb, #2f6fb5 12%, var(--papel)); }
+.ad-lista { max-height: 300px; overflow-y: auto; }
+.ent-elegir-t.ad-sub { margin-top: 14px; }
+.atajos .atajo-sf .ico { color: var(--s-mo); }
+#ad-tablero { width: 100%; display: flex; justify-content: center; }
+.jg-tarjeta.con-columna #ad-tablero { width: auto; }

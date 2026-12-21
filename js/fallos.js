@@ -11,6 +11,7 @@
 //  by Manuel Esteve
 // =====================================================================
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
+import { reglas } from './freestyle.js';
 import { verSan, motivoError } from './tablero.js';
 import { sugerirConIdeas } from './comentar.js';
 
@@ -70,7 +71,7 @@ function cuantosJaques(c) {
   const turno = c.turn(), rey = c.board().flat().find(x => x && x.type === 'k' && x.color === turno);
   if (!rey) return 0;
   const f = c.fen().split(' '); f[1] = turno === 'w' ? 'b' : 'w'; f[3] = '-';
-  let c2; try { c2 = new Chess(f.join(' ')); } catch { return 1; }
+  let c2; try { c2 = reglas(f.join(' ')); } catch { return 1; }
   return c2.moves({ verbose: true }).filter(m => m.to === rey.square).length;
 }
 
@@ -81,14 +82,14 @@ export function explicarError(ej, x) {
   if (!fen || !mia) return null;
   const yo = fen.split(' ')[1], rival = yo === 'w' ? 'b' : 'w';
   const res = (k, texto) => ({ k, ...MOTIVOS[k], texto });
-  const tras = new Chess(fen); if (!mover(tras, mia.san)) return null;
+  const tras = reglas(fen); if (!mover(tras, mia.san)) return null;
   const fenTras = tras.fen(), resp = ej.jugadas[x.ply + 1];
   const mejor = x.mejor ? x.mejor.replace(/[?!]+$/, '') : null;
   const linea = (x.linea || []).slice(0, 6);
   const tMejor = mejor ? `Lo bueno era ${etq(fen, mejor)}` : 'Stockfish prefería otra jugada';
   const tLinea = () => {
     if (!linea.length) return '';
-    const c = new Chess(fen), out = [];
+    const c = reglas(fen), out = [];
     for (const s of linea) { const f = c.fen(); if (!mover(c, s)) break; out.push(out.length ? verSan(s) : etq(f, s)); }
     return out.length > 1 ? ` (${out.join(' ')})` : '';
   };
@@ -97,17 +98,17 @@ export function explicarError(ej, x) {
   // ¿Mate en una para el rival?
   for (const m of tras.moves({ verbose: true })) {
     if (!m.san.endsWith('#')) continue;
-    const c = new Chess(fenTras); c.move(m.san);
+    const c = reglas(fenTras); c.move(m.san);
     return res(esPasillo(c) ? 'pasillo-recibido' : 'mate-recibido',
       `Tras ${etq(fen, mia.san)}, tu rival tenía mate con ${etq(fenTras, m.san)}${esPasillo(c) ? ': mate del pasillo, a tu rey le faltaba una casilla de escape' : ''}. ${tMejor}.`);
   }
   // ¿Dejaste una pieza que el rival se comió gratis (o con una pieza que vale menos)?
   if (resp) {
-    const c = new Chess(fenTras), r = mover(c, resp.san);
+    const c = reglas(fenTras), r = mover(c, resp.san);
     if (r?.captured && VALOR[r.captured] >= 3) {
       const defendida = c.isAttacked(r.to, yo);
       if (!defendida || VALOR[r.piece] < VALOR[r.captured]) {
-        const quien = r.to === (mover(new Chess(fen), mia.san)?.to) ? 'que acababas de mover ' : '';
+        const quien = r.to === (mover(reglas(fen), mia.san)?.to) ? 'que acababas de mover ' : '';
         return res('colgaste', `Con ${etq(fen, mia.san)} dejaste ${PIEZA[r.captured]} ${quien}en ${r.to} ${defendida ? `a tiro de ${PIEZA[r.piece]}, que vale menos` : 'sin defensa'}, y tu rival se lo llevó con ${etq(fenTras, resp.san)}. ${tMejor}.`);
       }
     }
@@ -115,10 +116,10 @@ export function explicarError(ej, x) {
 
   // 2) OPORTUNIDADES: ¿qué tenía la jugada buena?
   if (mejor) {
-    const c = new Chess(fen), b = mover(c, mejor);
+    const c = reglas(fen), b = mover(c, mejor);
     if (b) {
       // Mate (la buena, o su línea)
-      const cm = new Chess(fen); let mate = false, pas = false;
+      const cm = reglas(fen); let mate = false, pas = false;
       for (const s of linea.length ? linea : [mejor]) { if (!mover(cm, s)) break; if (cm.isCheckmate()) { mate = true; pas = esPasillo(cm); break; } }
       if (mate) return res(pas ? 'pasillo' : 'mate', `Había mate${pas ? ' del pasillo' : ''}${tLinea() || `: ${etq(fen, mejor)}`}.`);
       if (c.inCheck() && cuantosJaques(c) >= 2) return res('jaque-doble', `No viste el jaque doble: ${etq(fen, mejor)}${tLinea()}.`);
@@ -132,7 +133,7 @@ export function explicarError(ej, x) {
       if (mot === 'colgada') return res('desprotegida', `Había una pieza sin defender: ${etq(fen, mejor)} la ganaba.${porque}`);
       // 3) ¿La respuesta del rival fue un golpe táctico contra ti?
       if (resp) {
-        const r = new Chess(fenTras), rm = mover(r, resp.san);
+        const r = reglas(fenTras), rm = mover(r, resp.san);
         if (rm) {
           const ir = sugerirConIdeas(fenTras, rm.from + rm.to + (rm.promotion || ''), rm.san);
           const golpe = ['doble', 'clavada', 'enfilada', 'descubierto'].find(i => ir.ideas.includes(i));
@@ -145,7 +146,7 @@ export function explicarError(ej, x) {
       const piezas = (fen.split(' ')[0].match(/[qrbnQRBN]/g) || []).length;
       if (piezas === 0) return res('final-peones', `En el final de peones, ${tMejor.toLowerCase()}${tLinea()}.`);
       if (x.ply < 20) {
-        const m0 = new Chess(fen).move(mia.san);
+        const m0 = reglas(fen).move(mia.san);
         if (m0?.piece === 'q' && x.ply < 14) return res('dama-pronto', `Sacaste la dama demasiado pronto con ${etq(fen, mia.san)}. ${tMejor}.`);
         if (ideas.includes('desarrollo')) return res('desarrollo', `En la apertura, mejor desarrollar: ${etq(fen, mejor)}.${porque}`);
         if (ideas.includes('centro')) return res('centro', `En la apertura, el centro: ${etq(fen, mejor)}.${porque}`);

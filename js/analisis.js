@@ -10,6 +10,7 @@
 // =====================================================================
 import * as M from './motor.js';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
+import { reglas } from './freestyle.js';
 import { crearTableroJuego, verSan, aPgn, escapar as esc } from './tablero.js';
 
 let C = null;
@@ -37,7 +38,7 @@ function guardar(d) { try { localStorage.setItem(CLAVE, JSON.stringify(d)); } ca
 // El árbol de jugadas: nodos { u (uci), s (san), f (fen), p (padre), h: [hijos] }. El 0 es la posición inicial.
 function arbolDe(d) {
   if (d.arbol?.n?.length) return d.arbol;
-  const n = [{ u: null, s: null, f: d.fen0, p: -1, h: [] }], c = new Chess(d.fen0);
+  const n = [{ u: null, s: null, f: d.fen0, p: -1, h: [] }], c = reglas(d.fen0);
   let k = 0;
   for (const u of d.ucis) {
     let m; try { m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined }); } catch { break; }
@@ -94,7 +95,7 @@ export function vAnalisis(v) {
     const ya = nodo.h.find(i => A.n[i].u === uci);
     if (ya != null) A.act = ya;
     else {
-      const c = new Chess(nodo.f); let m;
+      const c = reglas(nodo.f); let m;
       try { m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined }); } catch { return pintar(); }
       A.n.push({ u: uci, s: m.san, f: c.fen(), p: A.act, h: [] }); nodo.h.push(A.n.length - 1); A.act = A.n.length - 1;
       tab.sonar(m.san);
@@ -122,7 +123,7 @@ export function vAnalisis(v) {
   function pintar() {
     const nodo = A.n[A.act];
     const formas = flecha && ultimas?.fen === nodo.f && ultimas.l[0]?.pv?.[0] ? [{ orig: ultimas.l[0].pv[0].slice(0, 2), dest: ultimas.l[0].pv[0].slice(2, 4), brush: 'blue' }] : [];
-    tab.poner({ fen: nodo.f, ultima: nodo.u, mio: !new Chess(nodo.f).isGameOver(), formas });
+    tab.poner({ fen: nodo.f, ultima: nodo.u, mio: !reglas(nodo.f).isGameOver(), formas });
     const caja = v.querySelector('#an-jugadas');
     caja.innerHTML = lista(0, true) || '<p class="nota">Mueve una pieza para empezar.</p>';
     caja.querySelector('.act')?.scrollIntoView({ block: 'nearest' });
@@ -131,7 +132,7 @@ export function vAnalisis(v) {
   const esVariante = k => { while (k > 0) { const p = A.n[k].p; if (A.n[p].h[0] !== k) return true; k = p; } return false; };
   // Stockfish: 3 líneas, cada vez más hondo, hasta profundidad 22 (o hasta que cambies de posición)
   async function pensar() {
-    const tk = ++token, fen = A.n[A.act].f, pos = new Chess(fen);
+    const tk = ++token, fen = A.n[A.act].f, pos = reglas(fen);
     M.parar();
     if (pos.isGameOver()) { ultimas = null; pintarLineas(fen, [], pos.isCheckmate() ? 'Jaque mate' : 'Tablas'); return; }
     try {
@@ -152,7 +153,7 @@ export function vAnalisis(v) {
     ev.querySelector('i').style.width = `${M.probGanar(cpB)}%`;
     ev.querySelector('span').textContent = `${txt(x)} · prof. ${x.depth}`;
     v.querySelector('#an-lineas').innerHTML = l.map((y, i) => {
-      const sans = M.sanes(fen, y.pv, 10), c = new Chess(fen); let html = '';
+      const sans = M.sanes(fen, y.pv, 10), c = reglas(fen); let html = '';
       sans.forEach((s, j) => { const f = c.fen().split(' '); c.move(s); html += `${j === 0 || f[1] === 'w' ? `${f[5]}.${f[1] === 'b' ? '..' : ''}` : ''}${esc(verSan(s))} `; });
       return `<button type="button" class="an-linea${i === 0 ? ' mejor' : ''}" data-uci="${y.pv[0]}"><b>${txt(y)}</b><span>${html}</span></button>`;
     }).join('');
@@ -184,7 +185,7 @@ export function vAnalisis(v) {
   });
   v.querySelector('#an-copiar').addEventListener('click', async () => {
     // La línea hasta donde estás, en PGN (para pegarla en tu ejercicio o en una línea)
-    const ks = camino(A.act), c = new Chess(d.fen0);
+    const ks = camino(A.act), c = reglas(d.fen0);
     const ej = { fen0: d.fen0, comentario0: '', formas0: [], jugadas: ks.map(k => { c.move(A.n[k].s); return { san: A.n[k].s, uci: A.n[k].u, fen: c.fen(), comentario: '', formas: [] }; }) };
     const pgn = aPgn(ej);
     try { await navigator.clipboard.writeText(pgn); C.aviso('Línea copiada: pégala donde quieras'); } catch { prompt('Copia la línea:', pgn); }
@@ -203,6 +204,6 @@ export function vAnalisis(v) {
 export function fuenteAnalisis() {
   const d = leer(); if (!d) return null;
   const ucis = d.jugarDesde || d.ucis.slice(0, d.ply);
-  const c = new Chess(d.fen0); for (const u of ucis) { try { c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined }); } catch { break; } }
+  const c = reglas(d.fen0); for (const u of ucis) { try { c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined }); } catch { break; } }
   return { de: 'analisis', titulo: d.titulo ? `Desde el análisis · ${d.titulo}` : 'Desde el análisis', href: '#/analisis', color: c.turn() === 'w' ? 'white' : 'black', fen0: d.fen0, ucis, fen: c.fen() };
 }

@@ -6,6 +6,7 @@
 // =====================================================================
 import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.2.1/+esm';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
+import { reglas, es960 } from './freestyle.js';
 import { conFuentes } from './fuentes.js';
 import { sugerirComentario, colorFlecha } from './comentar.js';
 
@@ -106,7 +107,7 @@ export function dePgn(pgn) {
   const fenTag = pgn.match(/\[FEN\s+"([^"]+)"\]/);
   const ej = ejemploVacio(fenTag ? fenTag[1] : FEN_INICIAL);
   const cuerpo = pgn.replace(/\[[A-Za-z]+\s+"[^"]*"\]/g, ' ');
-  const chess = new Chess(ej.fen0);
+  const chess = reglas(ej.fen0);
   let i = 0, nivel = 0;
   let vari = null;   // variante que se está leyendo (primer nivel): { k, chess, jugadas, buena }
   while (i < cuerpo.length) {
@@ -130,7 +131,7 @@ export function dePgn(pgn) {
       nivel++; i++;
       if (nivel === 1 && ej.jugadas.length) {
         const k = ej.jugadas.length - 1;
-        vari = { k, chess: new Chess(k ? ej.jugadas[k - 1].fen : ej.fen0), jugadas: [], buena: false, rota: false };
+        vari = { k, chess: reglas(k ? ej.jugadas[k - 1].fen : ej.fen0), jugadas: [], buena: false, rota: false };
       }
       continue;
     }
@@ -401,7 +402,7 @@ export function pgnARamas(pgn) {
   return caminos.map(camino => {
     const ej = ejemploVacio(fen0);
     ej.comentario0 = raiz.comentario; ej.formas0 = [...raiz.formas];
-    const chess = new Chess(fen0);
+    const chess = reglas(fen0);
     for (const n of camino) {
       let m = null;
       try { m = chess.move(n.san); } catch (e) { try { m = chess.move(deEspanol(n.san)); } catch (e2) { m = null; } }
@@ -510,10 +511,10 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
   function pintar() {
     const l = L(), fen = fenDe(l, ply);
     const j = ply ? l.jugadas[ply - 1] : null;
-    api.set({ fen, lastMove: j ? [j.uci.slice(0, 2), j.uci.slice(2, 4)] : undefined, check: new Chess(fen).inCheck() ? colorDe(fen) : false });
+    api.set({ fen, lastMove: j ? [j.uci.slice(0, 2), j.uci.slice(2, 4)] : undefined, check: reglas(fen).inCheck() ? colorDe(fen) : false });
     const det = !vari && !motor && ply ? detalles?.[ply - 1] : null;
     let mejor = null;
-    if (det?.mejor) { try { const m = new Chess(fenDe(l, ply - 1)).move(det.mejor); if (m) mejor = { orig: m.from, dest: m.to, brush: 'paleGrey' }; } catch (e) { /* jugada que no cuadra: sin flecha */ } }
+    if (det?.mejor) { try { const m = reglas(fenDe(l, ply - 1)).move(det.mejor); if (m) mejor = { orig: m.from, dest: m.to, brush: 'paleGrey' }; } catch (e) { /* jugada que no cuadra: sin flecha */ } }
     api.setAutoShapes(recogido ? [] : [...formasDe(l, ply), ...(mejor ? [mejor] : [])]);
     const txt = (vari ? 'Otra buena · ' : motor && ply > motor.k ? 'Stockfish · ' : '') + (ply ? etiquetaJugada(l, ply) : (ej.jugadas.length ? 'Posición inicial' : ''));
     // La línea de Stockfish de este error: se ve en el tablero, a tu ritmo, y vuelves a la partida
@@ -548,7 +549,7 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     if (b.dataset.ir) return paso(b.dataset.ir);
     if (b.hasAttribute('data-motor')) {
       const d = detalles?.[ply - 1], k = ply - 1, jug = [];
-      try { const c = new Chess(fenDe(ej, k)); for (const san of d.linea) { const m = c.move(san); jug.push({ san: m.san, uci: m.from + m.to + (m.promotion || ''), fen: c.fen(), comentario: '', formas: [] }); } } catch (e) { /* hasta donde se pueda leer */ }
+      try { const c = reglas(fenDe(ej, k)); for (const san of d.linea) { const m = c.move(san); jug.push({ san: m.san, uci: m.from + m.to + (m.promotion || ''), fen: c.fen(), comentario: '', formas: [] }); } } catch (e) { /* hasta donde se pueda leer */ }
       if (!jug.length) return;
       motor = { k, jug, volver: ply }; vari = null; ply = k + 1;
       return pintar();
@@ -620,6 +621,8 @@ function elegirAnalisis(ej, ply, opciones) {
   });
 }
 export async function abrirEnLichess(ej, ply = ej.jugadas.length, { pgn = null, id = null, color = 'white', directo = false } = {}) {
+  // Freestyle: directo al Stockfish de la app (sabe enrocar en 960 y no hay que salir)
+  if (analizador && es960(ej.fen0)) return analizador(ej, ply, { pgn, id, color });
   if (analizador && !directo) return elegirAnalisis(ej, ply, { pgn, id, color });
   const negras = color === 'black' ? '/black' : '';
   const urlFen = urlAnalisisFen(fenDe(ej, ply)) + (negras ? '?color=black' : '');
@@ -664,7 +667,7 @@ function fenCompleto(fenTablero, turno) {
 }
 
 export function validarFen(fen) {
-  try { new Chess(fen); return null; } catch (e) { return e.message || 'Posición no válida'; }
+  try { reglas(fen); return null; } catch (e) { return e.message || 'Posición no válida'; }
 }
 
 //  sugerir(fenAntes, uci, san, previa) → texto: si se pasa (al comentar una partida), aparece
@@ -815,7 +818,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
   }
 
   async function mover(orig, dest) {
-    const chess = new Chess(fenDe(L(), ply));
+    const chess = reglas(fenDe(L(), ply));
     const pieza = chess.get(orig);
     let promotion;
     if (pieza && pieza.type === 'p' && (dest[1] === '8' || dest[1] === '1')) {
@@ -857,7 +860,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
       api.set({ movable: { free: true, color: 'both', showDests: false, events: {} }, draggable: { enabled: true, deleteOnDropOff: true }, lastMove: undefined, check: false });
       api.setAutoShapes([]);
     } else {
-      const chess = new Chess(fen);
+      const chess = reglas(fen);
       const turn = colorDe(fen);
       api.set({
         fen, turnColor: turn, lastMove: j ? [j.uci.slice(0, 2), j.uci.slice(2, 4)] : undefined,
@@ -1193,7 +1196,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   }
   const ponerPosicion = (formas = []) => {
     const fen = fenDe(ej, ply), j = ply ? ej.jugadas[ply - 1] : null;
-    const chess = new Chess(fen), turno = colorDe(fen);
+    const chess = reglas(fen), turno = colorDe(fen);
     const mio = ply < ultima && ply >= ver && turno === color && !terminado;
     api.set({ fen, turnColor: turno, lastMove: j ? [j.uci.slice(0, 2), j.uci.slice(2, 4)] : undefined, check: chess.inCheck() ? turno : false,
       movable: { color: mio ? color : undefined, dests: mio ? destinos(chess) : new Map() } });
@@ -1253,7 +1256,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     if (terminado || ply >= ultima || ply < ver) return;
     const sol = ej.jugadas[ply];
     if (turnoEn(ply) !== color) return;
-    const pieza = new Chess(fenDe(ej, ply)).get(orig);
+    const pieza = reglas(fenDe(ej, ply)).get(orig);
     let promotion;
     if (pieza && pieza.type === 'p' && (dest[1] === '8' || dest[1] === '1'))
       promotion = sol.uci.length > 4 ? sol.uci[4] : (pedirPromocion ? await pedirPromocion(color) : 'q');
@@ -1439,7 +1442,7 @@ export function crearTableroJuego(contenedor, { fen = FEN_INICIAL, orientacion =
     }, 0);
   }
   async function mover(orig, dest) {
-    const ch = new Chess(actual), pieza = ch.get(orig);
+    const ch = reglas(actual), pieza = ch.get(orig);
     let promo = '';
     if (pieza?.type === 'p' && (dest[1] === '8' || dest[1] === '1')) {
       promo = pedirPromocion ? await pedirPromocion(color === 'both' ? colorDe(actual) : color) : 'q';
@@ -1453,7 +1456,7 @@ export function crearTableroJuego(contenedor, { fen = FEN_INICIAL, orientacion =
   // anticipar: es el turno del rival y puedes dejar marcada tu jugada
   function poner({ fen: f = actual, ultima = null, mio = false, anticipar = false, formas = [] } = {}) {
     actual = f; ultimoMio = mio;
-    const ch = new Chess(f), turno = colorDe(f);
+    const ch = reglas(f), turno = colorDe(f);
     if (!mio && !anticipar) api.cancelPremove();
     api.set({ fen: f, turnColor: turno, lastMove: ultima ? [ultima.slice(0, 2), ultima.slice(2, 4)] : undefined, check: ch.inCheck() ? turno : false,
       movable: { color: mio || anticipar ? color : undefined, dests: mio ? destinos(ch) : new Map() } });
@@ -1534,13 +1537,13 @@ export { esc as escapar };
 const VALOR_P = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 export function motivoError(fen, jugada, mejor) {
   let best = null, tras = null;
-  try { tras = new Chess(fen); best = tras.move(mejor); } catch (e) { best = null; }
+  try { tras = reglas(fen); best = tras.move(mejor); } catch (e) { best = null; }
   const yo = fen.split(' ')[1], rival = yo === 'w' ? 'b' : 'w';
   if (best) {
     let atacadas = [];
     try {
       const f = tras.fen().split(' '); f[1] = yo; f[3] = '-';
-      atacadas = new Chess(f.join(' ')).moves({ square: best.to, verbose: true }).filter(m => m.captured && VALOR_P[m.captured] >= 3).map(m => m.to);
+      atacadas = reglas(f.join(' ')).moves({ square: best.to, verbose: true }).filter(m => m.captured && VALOR_P[m.captured] >= 3).map(m => m.to);
     } catch (e) { /* posición rara: sin ataque doble */ }
     if (tras.inCheck()) atacadas.push('rey');
     if (new Set(atacadas).size >= 2) return 'doble';
@@ -1548,7 +1551,7 @@ export function motivoError(fen, jugada, mejor) {
   }
   // Tu jugada: un peón delante de tu rey enrocado (f, g, h con el rey en g/h; a, b, c con el rey en a/b/c)
   try {
-    const c = new Chess(fen), m = c.move(jugada);
+    const c = reglas(fen), m = c.move(jugada);
     if (m && m.piece === 'p' && !m.captured) {
       const filas = c.board().flat().filter(Boolean), rey = filas.find(x => x.type === 'k' && x.color === yo);
       const fr = rey?.square?.[0], fp = m.from[0];
@@ -1569,7 +1572,7 @@ export function motivoError(fen, jugada, mejor) {
 const VALOR_FL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 export function flechasAuto(fen, uci) {
   let c, m;
-  try { c = new Chess(fen); m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' }); } catch { return []; }
+  try { c = reglas(fen); m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' }); } catch { return []; }
   if (!m) return [];
   const yo = m.color, el = yo === 'w' ? 'b' : 'w';
   const seEntrega = c.isAttacked(m.to, el) && !c.isAttacked(m.to, yo);
@@ -1581,7 +1584,7 @@ export function flechasAuto(fen, uci) {
   } else {
     // Lo que ataca la pieza desde su casilla nueva: en la misma posición, como si volviera a mover ella
     const partes = c.fen().split(' '); partes[1] = yo; partes[3] = '-';
-    let c2 = null; try { c2 = new Chess(partes.join(' ')); } catch { c2 = null; }
+    let c2 = null; try { c2 = reglas(partes.join(' ')); } catch { c2 = null; }
     for (const x of c2 ? c2.moves({ square: m.to, verbose: true }).filter(x => x.captured && x.captured !== 'k') : []) {
       const defendida = c.isAttacked(x.to, el), v = VALOR_FL[x.captured];
       if (!defendida) extra.push({ v: v + 50, f: { orig: m.to, dest: x.to, brush: 'red' } });

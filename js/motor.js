@@ -9,6 +9,7 @@
 //  by Manuel Esteve
 // =====================================================================
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
+import { reglas, es960 } from './freestyle.js';
 
 const RUTA = new URL('./motor/stockfish-19-lite-single.js', import.meta.url).href;
 export const ELO_MIN = 800, ELO_MAX = 2400, ELO_SF = 1320;   // por debajo de 1320, la fuerza la pone la app
@@ -63,6 +64,8 @@ export function buscar(o) {
   return enCola(async () => {
     await arrancar();
     enviar(`setoption name MultiPV value ${o.multipv || 1}`);
+    // (6.22.0) Freestyle: Stockfish en su modo 960 (enroca llevando el rey a la torre)
+    enviar(`setoption name UCI_Chess960 value ${es960(o.fen) ? 'true' : 'false'}`);
     enviar(`setoption name UCI_LimitStrength value ${o.elo ? 'true' : 'false'}`);
     if (o.elo) enviar(`setoption name UCI_Elo value ${Math.max(ELO_SF, Math.min(3190, Math.round(o.elo)))}`);
     enviar(`position fen ${o.fen}`);
@@ -127,7 +130,7 @@ const evTxt = cpB => (Math.abs(cpB) >= MATE - 500 ? `#${cpB > 0 ? '' : '-'}${MAT
 
 // De UCI a SAN siguiendo una línea desde una posición (se para si algo no cuadra)
 export function sanes(fen, ucis, max = 99) {
-  const c = new Chess(fen), r = [];
+  const c = reglas(fen), r = [];
   for (const u of ucis.slice(0, max)) {
     try { const m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined }); r.push(m.san); } catch { break; }
   }
@@ -146,7 +149,7 @@ export function sanes(fen, ucis, max = 99) {
 // ---------------------------------------------------------------------
 const VALOR = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 function creible(fen, uci, elo) {
-  const c = new Chess(fen);
+  const c = reglas(fen);
   let m; try { m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' }); } catch { return false; }
   if (elo >= 1000 && c.moves().some(s => s.endsWith('#'))) return false;   // deja mate en una
   if (elo >= 900 && m.piece !== 'p' && VALOR[m.piece] > 1) {
@@ -214,12 +217,12 @@ export async function evaluar(fen) {
 //  progreso(hechas, total) · cancelado(): si devuelve true, se para
 // ---------------------------------------------------------------------
 export async function analizarPartida(fen0, ucis, color, { progreso = () => {}, cancelado = () => false, profundidad = 13, hoy = null } = {}) {
-  const c = new Chess(fen0), fens = [c.fen()];
+  const c = reglas(fen0), fens = [c.fen()];
   for (const u of ucis) { c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined }); fens.push(c.fen()); }
   const cpB = [], pvs = [];
   for (let i = 0; i < fens.length; i++) {
     if (cancelado()) return null;
-    const pos = new Chess(fens[i]), blancas = fens[i].split(' ')[1] === 'w';
+    const pos = reglas(fens[i]), blancas = fens[i].split(' ')[1] === 'w';
     let cp, pv = [];
     if (pos.isCheckmate()) cp = -MATE;
     else if (pos.isDraw() || pos.isStalemate()) cp = 0;
