@@ -185,6 +185,19 @@ function destinos(chess) {
 }
 const colorDe = fen => (fen.split(' ')[1] === 'b' ? 'black' : 'white');
 export const fenDe = (ej, ply) => (ply === 0 ? ej.fen0 : ej.jugadas[ply - 1].fen);
+// Material, como en Lichess: piezas capturadas por cada bando y la ventaja (+1, +3…). Sale de las piezas que
+// quedan en el tablero, así que vale también para Freestyle y para las coronaciones.
+const VALOR = { p: 1, n: 3, b: 3, r: 5, q: 9 }, FIG = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛' };
+export function material(fen) {
+  const cuenta = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
+  for (const ch of String(fen || '').split(' ')[0]) { const k = ch.toLowerCase(); if (VALOR[k]) cuenta[ch === k ? 'b' : 'w'][k]++; }
+  const html = (yo, otro) => {   // lo que «yo» ha capturado de más (las piezas del otro que faltan frente a las mías)
+    let piezas = '', pts = 0;
+    for (const k of ['q', 'r', 'b', 'n', 'p']) { const d = cuenta[yo][k] - cuenta[otro][k]; if (d > 0) piezas += FIG[k].repeat(d); pts += (cuenta[yo][k] - cuenta[otro][k]) * VALOR[k]; }
+    return `<span class="mat">${piezas}${pts > 0 ? `<b>+${pts}</b>` : ''}</span>`;
+  };
+  return { w: html('w', 'b'), b: html('b', 'w') };
+}
 const formasDe = (ej, ply) => (ply === 0 ? ej.formas0 : ej.jugadas[ply - 1].formas);
 
 // Como en Lichess, el tablero cabe entero en la pantalla: en el móvil manda el ancho y en
@@ -468,7 +481,7 @@ const navJugadas = (extra = '') => `<div class="nav-jug">
       <button data-ir="fin" class="nav-ext" aria-label="Final">${icoNav('fin')}</button>${extra}
     </div>`;
 
-export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInicial = 0, alMover = () => {}, pgnLichess = null, idLichess = null, botonLichess = true, alColumna = null, critico = null, errores = null, detalles = null, plegable = false } = {}) {
+export function crearVisor(contenedor, ej, { orientacion = 'white', material: conMaterial = false, ply: plyInicial = 0, alMover = () => {}, pgnLichess = null, idLichess = null, botonLichess = true, alColumna = null, critico = null, errores = null, detalles = null, plegable = false } = {}) {
   // detalles (partida analizada): { índice de jugada: { t, rival, mejor } } para rotular la jugada y
   // dibujar en gris transparente la mejor según Stockfish (solo esa jugada, sin amenazas)
   // En pantalla estrecha: tablero, flechas, comentario y jugadas, uno debajo de otro.
@@ -479,6 +492,7 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     <div class="tablero"></div>
     <div class="v-lado">
       ${navJugadas()}
+      ${conMaterial ? '<div class="v-mat" hidden></div>' : ''}
       <div class="v-motor" hidden></div>
       <div class="comentario-jug"></div>
       <div class="lista-jug"></div>
@@ -540,6 +554,8 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', ply: plyInic
     lj.innerHTML = listaJugadas(ej, motor ? motor.volver : ply, null, errores, vari);
     contenedor.querySelector('.nav-jug').hidden = !ej.jugadas.length;
     centrarLista();
+    const vmat = contenedor.querySelector('.v-mat');   // material, como en Lichess (no en los ejercicios: daría pistas)
+    if (vmat) { const m = material(fenDe(ej, motor ? motor.volver : ply)); vmat.innerHTML = `<span>♔ ${m.w}</span><span>♚ ${m.b}</span>`; vmat.hidden = !/[♟♞♝♜♛]/.test(m.w + m.b); }
     alMover(motor ? motor.volver : ply);
   }
   contenedor.addEventListener('click', e => {

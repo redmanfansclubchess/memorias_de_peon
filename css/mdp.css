@@ -2608,3 +2608,5 @@ details[open] > summary > .cu-fl { transform: rotate(225deg); margin-bottom: -4p
 .pp-saltar { display: block; margin-top: 6px; padding: 4px 0; font-size: 13px; color: var(--suave); }
 .curso-con { margin: 2px 0 0; color: var(--acento); font-family: var(--serif); font-style: italic; }
 .rg-idea { font-size: 15px; line-height: 1.55; }
+.mat { display: inline-flex; align-items: center; gap: 1px; font-size: 15px; color: var(--suave); letter-spacing: -2px; } .mat b { letter-spacing: 0; margin-left: 4px; font-size: 13px; }
+.v-mat { display: flex; gap: 14px; font-size: 13px; color: var(--suave); padding: 4px 2px; } .v-mat > span { display: inline-flex; align-items: center; gap: 4px; }

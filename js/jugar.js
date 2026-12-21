@@ -14,7 +14,7 @@ import * as M from './motor.js';
 import * as PA from './partidas.js';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
 import { reglas, fen960, al960Azar } from './freestyle.js';
-import { FEN_INICIAL, crearTableroJuego, verSan, diagrama, efecto, escapar as esc } from './tablero.js';
+import { FEN_INICIAL, crearTableroJuego, verSan, diagrama, efecto, escapar as esc, material } from './tablero.js';
 
 // Lo que viene de app.js (iconos, avisos, ajustes, repertorio…)
 let C = null;
@@ -642,10 +642,10 @@ function vPartida(v) {
       <div class="ej-tit"><h1>${g.freestyle ? 'Freestyle' : g.tipo === 'partida' ? 'Contra Stockfish' : 'Práctica'}</h1><small>${esc(g.fuente?.titulo || `${g.freestyle ? `Posición ${g.freestyle.n} · ` : ''}Stockfish ${g.elo} · ${g.tc}${g.modo === 'mielo' ? ' · Mi Elo' : ''}`)}</small></div></div>
     <div class="jg-tarjeta" id="jg-tarjeta">
       <div class="jg-izq">
-        <div class="jg-fila rival"><span class="jg-nombre">${C.ico('motor', 'peq')} Stockfish <small>${g.elo}</small></span><span class="jg-pensando" id="jg-pensando" hidden>pensando…</span><b class="jg-reloj" id="jg-reloj-m"></b></div>
+        <div class="jg-fila rival"><span class="jg-nombre">${C.ico('motor', 'peq')} Stockfish <small>${g.elo}</small></span><span id="jg-mat-m"></span><span class="jg-pensando" id="jg-pensando" hidden>pensando…</span><b class="jg-reloj" id="jg-reloj-m"></b></div>
         <p class="jg-rep vacio" id="jg-rep">&nbsp;</p>
         <div class="jg-tab-caja"><div class="jg-eval" id="jg-eval" hidden><i></i><span></span></div><div id="jg-tablero"></div></div>
-        <div class="jg-fila yo"><span class="jg-nombre">${g.color === 'white' ? '♔' : '♚'} ${esc(nombreYo)} <small>${g.tipo === 'partida' ? (g.amistosa ? 'amistosa' : conVar(g.freestyle ? 'freestyle' : 'clasico', () => eloTxt(g.temporada))) : 'práctica'}</small></span><b class="jg-reloj" id="jg-reloj-y"></b></div>
+        <div class="jg-fila yo"><span class="jg-nombre">${g.color === 'white' ? '♔' : '♚'} ${esc(nombreYo)} <small>${g.tipo === 'partida' ? (g.amistosa ? 'amistosa' : conVar(g.freestyle ? 'freestyle' : 'clasico', () => eloTxt(g.temporada))) : 'práctica'}</small></span><span id="jg-mat-y"></span><b class="jg-reloj" id="jg-reloj-y"></b></div>
       </div>
       <div class="jg-der">
         <div class="jg-botones" id="jg-botones">
@@ -725,6 +725,8 @@ function pintar() {
   if (pistaEst && pistaEst.fen === ch.fen() && pistaEst.nivel >= 2 && pistaEst.mejor?.uci) formas.push({ orig: pistaEst.mejor.uci.slice(0, 2), dest: pistaEst.mejor.uci.slice(2, 4), brush: 'blue' });
   tab.poner({ fen: ch.fen(), ultima: ultima?.u || null, mio, anticipar: !G.fin && !G.pausa && deQuien() === 'm', formas });
   v.querySelector('#jg-pensando').hidden = !pensando;
+  { const m = material(ch.fen()), yo = G.color === 'white' ? 'w' : 'b';   // material, como en Lichess
+    v.querySelector('#jg-mat-y').innerHTML = m[yo]; v.querySelector('#jg-mat-m').innerHTML = m[yo === 'w' ? 'b' : 'w']; }
   // «📖 En tu línea…»
   const rep = v.querySelector('#jg-rep');
   const ent = indiceRep(G.color).get(clavePos(ch.fen()));

@@ -11,7 +11,7 @@
 import * as M from './motor.js';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
 import { reglas } from './freestyle.js';
-import { crearTableroJuego, verSan, aPgn, escapar as esc } from './tablero.js';
+import { crearTableroJuego, verSan, aPgn, escapar as esc, material } from './tablero.js';
 
 let C = null;
 export function iniciar(ctx) { C = ctx; }
@@ -61,7 +61,7 @@ export function vAnalisis(v) {
     <div class="jg-tarjeta an-tarjeta" id="an-tarjeta">
       <div class="jg-izq">
         <div class="an-eval" id="an-eval"><i></i><span>…</span></div>
-        <div class="jg-tab-caja"><div id="an-tablero"></div></div>
+        <div class="jg-tab-caja"><div id="an-tablero"></div></div><div class="v-mat" id="an-mat" hidden></div>
         <div class="nav-jug an-nav">
           <button type="button" data-ir="ini" aria-label="Al principio">⏮</button><button type="button" data-ir="ant" aria-label="Anterior">◀</button>
           <button type="button" data-ir="sig" aria-label="Siguiente">▶</button><button type="button" data-ir="fin" aria-label="Al final">⏭</button></div>
@@ -124,6 +124,7 @@ export function vAnalisis(v) {
     const nodo = A.n[A.act];
     const formas = flecha && ultimas?.fen === nodo.f && ultimas.l[0]?.pv?.[0] ? [{ orig: ultimas.l[0].pv[0].slice(0, 2), dest: ultimas.l[0].pv[0].slice(2, 4), brush: 'blue' }] : [];
     tab.poner({ fen: nodo.f, ultima: nodo.u, mio: !reglas(nodo.f).isGameOver(), formas });
+    { const m = material(nodo.f), vm = v.querySelector('#an-mat'); vm.innerHTML = `<span>♔ ${m.w}</span><span>♚ ${m.b}</span>`; vm.hidden = !/[♟♞♝♜♛]/.test(m.w + m.b); }
     const caja = v.querySelector('#an-jugadas');
     caja.innerHTML = lista(0, true) || '<p class="nota">Mueve una pieza para empezar.</p>';
     caja.querySelector('.act')?.scrollIntoView({ block: 'nearest' });
