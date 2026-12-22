@@ -11,7 +11,7 @@
 import * as M from './motor.js';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
 import { reglas } from './freestyle.js';
-import { crearTableroJuego, verSan, aPgn, escapar as esc, material } from './tablero.js';
+import { crearTableroJuego, verSan, aPgn, escapar as esc, material, barraVertical } from './tablero.js';
 
 let C = null;
 export function iniciar(ctx) { C = ctx; }
@@ -60,8 +60,9 @@ export function vAnalisis(v) {
       <div class="ej-tit"><h1>Análisis · Stockfish 19</h1><small>${esc(d.titulo || 'Sin conexión, aquí mismo')}</small></div></div>
     <div class="jg-tarjeta an-tarjeta" id="an-tarjeta">
       <div class="jg-izq">
-        <div class="an-eval" id="an-eval"><i></i><span>…</span></div>
-        <div class="jg-tab-caja"><div id="an-tablero"></div></div><div class="v-mat" id="an-mat" hidden></div>
+        <div class="v-mat" id="an-mat-sup"><span class="v-jug"></span><span class="v-cap"></span></div>
+        <div class="jg-tab-caja"><div id="an-tablero"></div></div>
+        <div class="v-mat" id="an-mat-inf"><span class="v-jug"></span><span class="v-cap"></span></div>
         <div class="nav-jug an-nav">
           <button type="button" data-ir="ini" aria-label="Al principio">⏮</button><button type="button" data-ir="ant" aria-label="Anterior">◀</button>
           <button type="button" data-ir="sig" aria-label="Siguiente">▶</button><button type="button" data-ir="fin" aria-label="Al final">⏭</button></div>
@@ -80,11 +81,14 @@ export function vAnalisis(v) {
       </div>
     </div>`;
   const tarjeta = v.querySelector('#an-tarjeta');
+  const barra = barraVertical(v.querySelector('.jg-tab-caja'));
+  barra.ver(true); barra.poner(null, orient);
+  let probB = null;   // lo último que dijo Stockfish (blancas, 0–100)
   const tab = crearTableroJuego(v.querySelector('#an-tablero'), {
     fen: A.n[A.act].f, orientacion: orient, color: 'both', pedirPromocion: C.pedirPromocion, caja: tarjeta,
-    abajo: () => (v.querySelector('.an-nav')?.offsetHeight || 48) + 16,
-    abajoLateral: () => (v.querySelector('.an-nav')?.offsetHeight || 48) + 30,
-    alAjustar: (_l, lateral) => tarjeta.classList.toggle('con-columna', lateral),
+    abajo: () => (v.querySelector('.an-nav')?.offsetHeight || 48) + (v.querySelector('#an-mat-inf')?.offsetHeight || 30) + 22,
+    abajoLateral: () => (v.querySelector('.an-nav')?.offsetHeight || 48) + (v.querySelector('#an-mat-inf')?.offsetHeight || 30) + 36,
+    alAjustar: (_l, lateral) => { tarjeta.classList.toggle('con-columna', lateral); barra.colocar(); },
     alMover: uci => jugar(uci),
   });
   // Volver: si es otra pestaña, se cierra (la app sigue en la suya)
@@ -120,11 +124,17 @@ export function vAnalisis(v) {
     }
     return html;
   }
+  function pintarMaterial() {   // cada color en su lado, también al girar el tablero
+    const m = material(A.n[A.act].f);
+    for (const [id, c] of [['#an-mat-sup', orient === 'white' ? 'b' : 'w'], ['#an-mat-inf', orient === 'white' ? 'w' : 'b']]) {
+      const x = v.querySelector(id); x.firstElementChild.textContent = c === 'w' ? '♔ Blancas' : '♚ Negras'; x.lastElementChild.innerHTML = m[c];
+    }
+  }
   function pintar() {
     const nodo = A.n[A.act];
     const formas = flecha && ultimas?.fen === nodo.f && ultimas.l[0]?.pv?.[0] ? [{ orig: ultimas.l[0].pv[0].slice(0, 2), dest: ultimas.l[0].pv[0].slice(2, 4), brush: 'blue' }] : [];
     tab.poner({ fen: nodo.f, ultima: nodo.u, mio: !reglas(nodo.f).isGameOver(), formas });
-    { const m = material(nodo.f), vm = v.querySelector('#an-mat'); vm.innerHTML = `<span>♔ ${m.w}</span><span>♚ ${m.b}</span>`; vm.hidden = !/[♟♞♝♜♛]/.test(m.w + m.b); }
+    pintarMaterial();
     const caja = v.querySelector('#an-jugadas');
     caja.innerHTML = lista(0, true) || '<p class="nota">Mueve una pieza para empezar.</p>';
     caja.querySelector('.act')?.scrollIntoView({ block: 'nearest' });
@@ -147,17 +157,15 @@ export function vAnalisis(v) {
     const txt = x => { const cp = M.cpDe(x), b = blancas ? cp : -cp;
       if (x.mate != null) { const m = blancas ? x.mate : -x.mate; return `#${m > 0 ? '' : '−'}${Math.abs(m)}`; }
       return `${b > 0 ? '+' : b < 0 ? '−' : ''}${Math.abs(b / 100).toFixed(1).replace('.', ',')}`; };
-    const ev = v.querySelector('#an-eval');
-    if (fin) { ev.querySelector('span').textContent = fin; v.querySelector('#an-lineas').innerHTML = `<p class="nota">${fin}.</p>`; return; }
+    if (fin) { probB = fin === 'Jaque mate' ? (blancas ? 0 : 100) : 50; barra.poner(probB, orient); v.querySelector('#an-lineas').innerHTML = `<p class="nota">${fin}.</p>`; return; }
     const x = l[0]; if (!x) return;
     const cpB = blancas ? M.cpDe(x) : -M.cpDe(x);
-    ev.querySelector('i').style.width = `${M.probGanar(cpB)}%`;
-    ev.querySelector('span').textContent = `${txt(x)} · prof. ${x.depth}`;
+    probB = M.probGanar(cpB); barra.poner(probB, orient);
     v.querySelector('#an-lineas').innerHTML = l.map((y, i) => {
       const sans = M.sanes(fen, y.pv, 10), c = reglas(fen); let html = '';
       sans.forEach((s, j) => { const f = c.fen().split(' '); c.move(s); html += `${j === 0 || f[1] === 'w' ? `${f[5]}.${f[1] === 'b' ? '..' : ''}` : ''}${esc(verSan(s))} `; });
       return `<button type="button" class="an-linea${i === 0 ? ' mejor' : ''}" data-uci="${y.pv[0]}"><b>${txt(y)}</b><span>${html}</span></button>`;
-    }).join('');
+    }).join('') + `<small class="an-prof">Profundidad ${x.depth}</small>`;
     // la flecha azul de la mejor, solo si cambia (para no repintar el tablero a cada profundidad)
     if (flecha && x.pv?.[0] && dibujada !== fen + x.pv[0]) { dibujada = fen + x.pv[0]; tab.formas([{ orig: x.pv[0].slice(0, 2), dest: x.pv[0].slice(2, 4), brush: 'blue' }]); }
   }
@@ -175,7 +183,7 @@ export function vAnalisis(v) {
     e.preventDefault();
   };
   document.addEventListener('keydown', teclas);
-  v.querySelector('#an-girar').addEventListener('click', () => { orient = orient === 'white' ? 'black' : 'white'; tab.girar(); });
+  v.querySelector('#an-girar').addEventListener('click', () => { orient = orient === 'white' ? 'black' : 'white'; tab.girar(); pintarMaterial(); barra.poner(probB, orient); });
   v.querySelector('#an-flecha').addEventListener('click', e => { flecha = !flecha; e.currentTarget.setAttribute('aria-pressed', flecha); dibujada = ''; if (!flecha) tab.formas([]); else if (ultimas) pintarLineas(ultimas.fen, ultimas.l); });
   v.querySelector('#an-borrar').addEventListener('click', () => {
     // Quita la variante en la que estás (desde su primera jugada distinta)

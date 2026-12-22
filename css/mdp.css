@@ -2384,10 +2384,6 @@ details[open] > summary > .cu-fl { transform: rotate(225deg); margin-bottom: -4p
 .jg-reloj.activo.poco { background: var(--peligro); }
 .jg-rep.vacio { visibility: hidden; }
 .jg-rep { margin: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--s-re, #3f6fa0) 12%, transparent); color: var(--texto); }
-.jg-eval { position: absolute; z-index: 5; top: 8px; left: 50%; transform: translateX(-50%); width: min(80%, 320px); height: 26px; border-radius: 13px; overflow: hidden;
-  background: #2a2a2a; box-shadow: 0 2px 10px rgba(0,0,0,.35); display: flex; align-items: center; }
-.jg-eval i { position: absolute; inset: 0 auto 0 0; background: #f4f1ea; transition: width .4s; }
-.jg-eval span { position: relative; margin: 0 auto; font-weight: 700; font-size: 14px; color: #fff; mix-blend-mode: difference; }
 .jg-der { display: flex; flex-direction: column; gap: 8px; }
 .jg-botones { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 6px; }
 .jg-botones .btn { min-height: 44px; padding: 8px 6px; font-size: 14px; }
@@ -2493,9 +2489,7 @@ details[open] > summary > .cu-fl { transform: rotate(225deg); margin-bottom: -4p
 .an-elegir-in p { margin: 0; color: var(--suave); }
 .an-elegir-in .btn { min-height: 46px; }
 /* El tablero de análisis */
-.an-eval { position: relative; height: 24px; border-radius: 12px; overflow: hidden; background: #2a2a2a; display: flex; align-items: center; }
-.an-eval i { position: absolute; inset: 0 auto 0 0; width: 50%; background: #f4f1ea; transition: width .4s; }
-.an-eval span { position: relative; margin: 0 auto; font-weight: 700; font-size: 13px; color: #fff; mix-blend-mode: difference; }
+.an-prof { display: block; color: var(--suave); font-size: 12px; padding: 2px 4px 0; }
 .an-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .an-nav button { min-height: 44px; border: 1px solid var(--linea); background: var(--papel); border-radius: 10px; font-size: 18px; color: var(--texto); cursor: pointer; }
 .an-lineas { display: flex; flex-direction: column; gap: 4px; }
@@ -2608,8 +2602,22 @@ details[open] > summary > .cu-fl { transform: rotate(225deg); margin-bottom: -4p
 .pp-saltar { display: block; margin-top: 6px; padding: 4px 0; font-size: 13px; color: var(--suave); }
 .curso-con { margin: 2px 0 0; color: var(--acento); font-family: var(--serif); font-style: italic; }
 .rg-idea { font-size: 15px; line-height: 1.55; }
-.mat { display: inline-flex; align-items: center; gap: 1px; font-size: 15px; color: var(--suave); letter-spacing: -2px; } .mat b { letter-spacing: 0; margin-left: 4px; font-size: 13px; }
-.v-mat { display: flex; gap: 14px; font-size: 13px; color: var(--suave); padding: 4px 2px; } .v-mat > span { display: inline-flex; align-items: center; gap: 4px; }
+.mat { --alto: 26px; display: inline-flex; align-items: center; gap: 5px; flex: none; color: color-mix(in srgb, var(--texto) 68%, var(--papel)); line-height: 1; }
+.mat .mg { display: inline-flex; gap: 1px; }
+.mat .mp { height: var(--alto); width: calc(var(--alto) * var(--w)); display: block; fill: currentColor; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.mat .mp .h { fill: var(--papel); stroke: none; } .mat .mp .l { fill: none; stroke: var(--papel); stroke-width: 1.8; }
+.mat b { font-size: 17px; font-weight: 700; color: var(--texto); margin-left: 2px; font-variant-numeric: tabular-nums; }
+/* Al ver una partida y en el análisis: cada jugador en su lado del tablero, con lo que ha capturado de más */
+.v-mat { display: flex; align-items: center; gap: 10px; height: 34px; box-sizing: border-box; padding: 0 2px; margin: 0 auto; max-width: 100%; }
+.v-jug { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 15px; }
+.v-cap { flex: none; display: inline-flex; }
+.visor-caja.con-columna .v-izq { flex: none; } .visor-caja.con-columna .v-izq > .tablero { margin: 0; }
+@media (max-width: 600px) {
+  .mat { --alto: 20px; gap: 4px; } .mat b { font-size: 15px; }
+  .v-mat { height: 28px; } .v-jug { font-size: 14px; }
+  .jg-fila:has(.mat):has(.jg-reloj:not([hidden])) .jg-pensando { display: none; }   /* el reloj encendido ya lo dice */
+}
+@media (max-width: 400px) { .jg-fila:has(.mat):has(.jg-reloj:not([hidden])) .jg-nombre small { display: none; } }   /* el nombre, entero */
 
 /* 6.25.0 · Diario de clases: la clase revisada, en verde claro con su tick; las demás, cuánto falta */
 .fila-c.clase-rev { background: color-mix(in srgb, var(--ok) 9%, transparent); }
@@ -2641,15 +2649,17 @@ cg-board square.current-premove { background-color: rgba(20, 30, 85, .5); }
 /* Una casilla escondida se esconde de verdad (.check lleva display: flex !important) */
 .check[hidden] { display: none !important; }
 .jg-form .check small { display: block; color: var(--suave); font-size: 12.5px; margin-top: 2px; }
-/* La barra a la vista (Jugar mis líneas), como en Lichess: vertical, a la derecha del tablero (a la izquierda van los números).
-   Las blancas abajo cuando juegas con blancas; arriba cuando juegas con negras */
+/* La barra de evaluación, como en Lichess: vertical, a la derecha del tablero (a la izquierda van los números).
+   Abajo, el color con el que juegas. Su hueco está siempre: el tablero no se mueve al ponerla o quitarla */
 .jg-tab-caja.con-vbar { padding-right: 16px; }
-.jg-tab-caja.con-vbar #jg-tablero { flex: 1; min-width: 0; }
-.jg-vbar { position: absolute; left: 0; top: 0; width: 10px; height: 0; border-radius: 3px; overflow: hidden; background: #403a33; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+.jg-tab-caja.con-vbar > :not(.jg-vbar) { flex: 1; min-width: 0; }
+.jg-vbar { position: absolute; width: 10px; border-radius: 3px; overflow: hidden; background: #403a33; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); opacity: 0; transition: opacity .25s; }
+.jg-vbar.on { opacity: 1; } .jg-vbar.mirando { animation: jg-latido 1.2s ease-in-out infinite; }
+.jg-vbar:not(.on) { animation: none; }
 .jg-vbar i { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: #f4f1ea; transition: height .4s; }
 .jg-vbar.negras i { bottom: auto; top: 0; }
 .jg-vbar::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(200,60,40,.6); }
-.jg-rep.con-ev .jg-rep-ev { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; }
+.jg-botones .btn.on { border-color: var(--acento); color: var(--acento); background: color-mix(in srgb, var(--acento) 10%, var(--papel)); }
 /* La fila de encima del tablero no ensancha la columna: se recorta con «…» */
 .jg-izq .jg-rep { width: 0; min-width: 100%; box-sizing: border-box; }
 /* En «Jugar mis líneas», el nombre cabe en dos líneas (alto fijo: el tablero no salta) */

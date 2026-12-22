@@ -40,7 +40,7 @@ export function vAdivina(v, id) {
   const cuenta = { exacta: 0, buena: 0, fallo: 0 };
   v.innerHTML = `
     <div class="cab-vista"><a href="#/entrenar" class="btn-ico" aria-label="Volver">${C.ico('atras')}</a>
-      <div class="ej-tit"><h1>Adivina la jugada</h1><small>${esc(C.tituloModelo(p))}</small></div></div>
+      <div class="ej-tit"><h1>Adivina la jugada</h1><small>${C.jugadoresHtml(p, { enlaces: false })}</small></div></div>
     <div class="jg-tarjeta" id="ad-tarjeta">
       <div class="jg-izq">
         <p class="ad-quien">Juegas como <b>${esc(nombre)}</b> (${yo === 'white' ? '♔ blancas' : '♚ negras'})</p>

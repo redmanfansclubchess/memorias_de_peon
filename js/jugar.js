@@ -15,7 +15,7 @@ import * as PA from './partidas.js';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
 import { reglas, fen960, al960Azar } from './freestyle.js';
 import * as NA from './aperturas.js';
-import { FEN_INICIAL, crearTableroJuego, verSan, diagrama, efecto, escapar as esc, material } from './tablero.js';
+import { FEN_INICIAL, crearTableroJuego, verSan, diagrama, efecto, escapar as esc, material, barraVertical } from './tablero.js';
 
 // Lo que viene de app.js (iconos, avisos, ajustes, repertorio…)
 let C = null;
@@ -332,7 +332,7 @@ export function fuenteDe(q) {
     const fen = n ? ej.jugadas[n - 1].fen : ej.fen0;
     const modelo = p.clase === 'modelo';
     const color = modelo || !p.color ? (fen.split(' ')[1] === 'b' ? 'black' : 'white') : p.color;
-    return { de, titulo: modelo ? `Partida modelo · ${C.tituloModelo(p)}` : `Revancha · tu partida contra ${p.rival || 'tu rival'}`, href: `#/partida/${p.id}`, color, ...desde(ej, n) };
+    return { de, titulo: modelo ? `Partida modelo · ${C.nombresModelo(p)}` : `Revancha · tu partida contra ${p.rival || 'tu rival'}`, href: `#/partida/${p.id}`, color, ...desde(ej, n) };
   }
   if (de === 'analisis') return C.fuenteAnalisis?.() || null;
   if (de === 'ejemplo') {
@@ -429,7 +429,7 @@ async function turnoMotor() {
   const t0 = ahora(), fen = ch.fen(), ply = G.jug.length;
   let uci = null, info = {};
   try {
-    if (ply === 0 && G.fen0 === FEN_INICIAL && !G.linea0) { uci = primeraHumana(); info = { libro: true }; }
+    if (ply === 0 && G.fen0 === FEN_INICIAL && !G.linea0 && !G.ml) { uci = primeraHumana(); info = { libro: true }; }
     else if ((uci = await jugadaRepertorio(fen))) info = G.ml?.pruebaDe?.uci === uci ? {} : { libro: true };
     else { const r = await M.jugadaMotor(fen, G.elo, { ply }); uci = r.uci; info = r; }
   } catch (e) { console.error(e); if (tk === token) { pensando = false; errorMotor = 'Stockfish no ha podido arrancar en este dispositivo. Cierra la app y ábrela otra vez.'; pintar(); } return; }
@@ -569,20 +569,39 @@ function deshacer() {
   pintar();
   if (deQuien() === 'm') turnoMotor();
 }
-let barraHasta = 0, barraCp = null, barraFija = null;
-// En «Jugar mis líneas», si la quieres a la vista: se pone al día tras cada jugada (nunca dice la jugada)
+// La barra (una sola: la vertical, a la derecha del tablero; nunca dice la jugada):
+//  · en «Jugar mis líneas», el botón la pone y la quita, y puesta se pone al día en cada jugada;
+//  · en las demás partidas, el botón la enseña 3 segundos y se va sola: cuenta las veces que la miras.
+let mirada = null, barraFija = null;   // mirada: { cp, id }
 function barraSiempre() {
   if (!G?.ml?.barra || G.fin) return;
   const fen = ch.fen();
-  M.evaluar(fen).then(cp => { if (G && !G.fin && ch.fen() === fen) { barraFija = { fen, cp }; pintar(); } }).catch(() => {});
+  M.evaluar(fen).then(cp => { if (G && !G.fin && ch.fen() === fen) { barraFija = { fen, cp }; pintarBarra(); } }).catch(() => {});
 }
 async function verBarra() {
   if (!G || G.fin) return;
+  if (G.ml) {
+    G.ml.barra = !G.ml.barra; guardarLocal(); pintarBarra(); barraSiempre();
+    guardarMotor({ ml: { ...datosMotor().ml, barra: G.ml.barra } });   // la próxima vez, como la dejaste
+    return;
+  }
+  if (mirada) { quitarMirada(); return; }   // otro toque: se va ya
   G.ayudas.barra++; guardarLocal();
-  barraCp = null; barraHasta = ahora() + 60000; pintar();
-  try { barraCp = await M.evaluar(ch.fen()); } catch { barraCp = null; }
-  barraHasta = ahora() + 3000; pintar();
-  setTimeout(() => pintar(), 3100);
+  const esta = mirada = { cp: null };
+  pintar();
+  try { esta.cp = await M.evaluar(ch.fen()); } catch { /* sin evaluación, se quita */ }
+  if (mirada !== esta) return;
+  if (esta.cp == null) return quitarMirada();
+  pintarBarra();
+  setTimeout(() => { if (mirada === esta) quitarMirada(); }, 3000);
+}
+function quitarMirada() { mirada = null; pintarBarra(); }
+function pintarBarra() {
+  if (!vista || !G || !vista.v.isConnected) return;
+  const si = !G.fin && (G.ml ? !!G.ml.barra : !!mirada), cp = G.ml ? barraFija?.cp : mirada?.cp;
+  vista.barra.ver(si);
+  if (si) vista.barra.poner(cp == null ? null : M.probGanar(cp), G.color);
+  const b = vista.v.querySelector('#jg-barra'); b.classList.toggle('on', si); b.setAttribute('aria-pressed', si);
 }
 // «Volver a mi línea»: quita la salida (tuya o de Stockfish) y se juega la de tu línea
 function volverALinea() {
@@ -756,7 +775,7 @@ export function vJugar(v, id, q) {
       <select id="jg-ap"><option value="">Ninguna: Stockfish empieza como un humano</option>${opsAp}</select>
       <p class="nota">Si eliges una línea, juegas con su color y Stockfish sigue esa línea mientras dure.</p></div>`}
       ${ml ? `<label class="check"><input type="checkbox" id="jg-prueba"${c.prueba ? ' checked' : ''}><span><b>Que me ponga a prueba</b><small>A veces Stockfish se sale de tus líneas con una jugada que no tienes preparada: ${C.tokenLichess?.() ? 'de las que juega de verdad la gente de tu nivel en Lichess' : C.regalo ? 'una buena de Stockfish' : 'una buena de Stockfish (conecta Lichess en Ajustes para jugadas de gente real de tu nivel)'}.</small></span></label>
-      <label class="check"><input type="checkbox" id="jg-barrafija"${c.barraFija ? ' checked' : ''}><span><b>La barra, a la vista</b><small>Para ver si sigues igualado. Nunca te dice la jugada.</small></span></label>` : ''}
+      <label class="check"><input type="checkbox" id="jg-barrafija"${c.barraFija ? ' checked' : ''}><span><b>La barra, a la vista</b><small>Para ver al momento si te equivocas. Nunca te dice la jugada, y el botón «Barra» la pone y la quita cuando quieras.</small></span></label>` : ''}
       <label class="check"${ml ? ' hidden' : ''}><input type="checkbox" id="jg-amistosa"${c.amistosa ? ' checked' : ''}><span><b>Amistosa</b><small>De prueba, o cuando juegas cansado: ${fuente ? 'no cuenta en tus estadísticas' : 'no cuenta para tu Elo ni en tus estadísticas (sale en la lista, marcada)'}. Si quieres, la analizas igual.</small></span></label>
       <label class="check" id="jg-lineas-caja"${fsSel() || ml ? ' hidden' : ''}><input type="checkbox" id="jg-lineas"${c.lineas ? ' checked' : ''}><span><b>Stockfish juega mis líneas</b><small>Mientras dure tu repertorio, contesta con las jugadas del rival de tus líneas (una al azar si hay varias). Cuando se acaba la teoría, juega por su cuenta.</small></span></label>
       <button class="btn primario jg-empezar" type="submit">${C.ico('motor', 'peq')} ${fuente ? 'Empezar la práctica' : 'Empezar la partida'}</button>
@@ -822,12 +841,6 @@ export function vJugar(v, id, q) {
     await empezar(nueva);
   });
 }
-// La barra vertical de «mis líneas»: pegada al borde del tablero y de su mismo alto
-function colocarVbar(v) {
-  const b = v.querySelector('#jg-vbar'), t = v.querySelector('#jg-tablero .tablero');
-  if (!b || !t) return;
-  requestAnimationFrame(() => { b.style.left = `${t.offsetLeft + t.offsetWidth + 4}px`; b.style.top = `${t.offsetTop}px`; b.style.height = `${t.offsetHeight}px`; });
-}
 // La pantalla de la partida
 function vPartida(v) {
   const g = cargar();
@@ -841,14 +854,14 @@ function vPartida(v) {
       <div class="jg-izq">
         <div class="jg-fila rival"><span class="jg-nombre">${C.ico('motor', 'peq')} Stockfish <small>${g.elo}</small></span><span id="jg-mat-m"></span><span class="jg-pensando" id="jg-pensando" hidden>pensando…</span><b class="jg-reloj" id="jg-reloj-m"></b></div>
         <p class="jg-rep vacio" id="jg-rep">&nbsp;</p>
-        <div class="jg-tab-caja${g.ml?.barra ? ' con-vbar' : ''}"><div class="jg-eval" id="jg-eval" hidden><i></i><span></span></div>${g.ml?.barra ? '<div class="jg-vbar" id="jg-vbar" aria-hidden="true"><i></i></div>' : ''}<div id="jg-tablero"></div></div>
+        <div class="jg-tab-caja"><div id="jg-tablero"></div></div>
         <div class="jg-fila yo"><span class="jg-nombre">${g.color === 'white' ? '♔' : '♚'} ${esc(nombreYo)} <small>${g.tipo === 'partida' ? (g.amistosa ? 'amistosa' : conVar(g.freestyle ? 'freestyle' : 'clasico', () => eloTxt(g.temporada))) : 'práctica'}</small></span><span id="jg-mat-y"></span><b class="jg-reloj" id="jg-reloj-y"></b></div>
       </div>
       <div class="jg-der">
         <div class="jg-botones" id="jg-botones">
           <button type="button" class="btn" id="jg-pista">${C.ico('guia', 'peq')} Pista</button>
           <button type="button" class="btn" id="jg-deshacer">↶ Deshacer</button>
-          <button type="button" class="btn" id="jg-barra">${C.ico('ojo', 'peq')} Barra</button>
+          <button type="button" class="btn" id="jg-barra" aria-pressed="false">${C.ico('ojo', 'peq')} Barra</button>
           <button type="button" class="btn" id="jg-mas" aria-expanded="false">⋯</button>
         </div>
         <div class="jg-menu" id="jg-menu" hidden>
@@ -862,15 +875,16 @@ function vPartida(v) {
       </div>
     </div>`;
   const tarjeta = v.querySelector('#jg-tarjeta');
+  const barra = barraVertical(v.querySelector('.jg-tab-caja'));
   const tab = crearTableroJuego(v.querySelector('#jg-tablero'), {
     fen: ch.fen(), orientacion: g.color, color: g.color, pedirPromocion: C.pedirPromocion,
     // Debajo del tablero, siempre tu fila (con tu reloj); en el móvil, además, los botones
     caja: tarjeta, abajo: () => (v.querySelector('.jg-fila.yo')?.offsetHeight || 40) + (v.querySelector('#jg-botones')?.offsetHeight || 44) + 34,
     abajoLateral: () => (v.querySelector('.jg-fila.yo')?.offsetHeight || 40) + 30,
-    alAjustar: (_l, lateral) => { tarjeta.classList.toggle('con-columna', lateral); colocarVbar(v); },
+    alAjustar: (_l, lateral) => { tarjeta.classList.toggle('con-columna', lateral); barra.colocar(); },
     alMover: uci => { if (G && !G.fin && !G.pausa && deQuien() === 'y') aplicar(uci, 'y'); else pintar(); },
   });
-  vista = { v, tab };
+  vista = { v, tab, barra }; mirada = null;
   const reloj = setInterval(() => { vigilarReloj(); pintarRelojes(); }, 200);
   const alOcultar = () => { if (document.visibilityState === 'hidden') { pararReloj(); guardarLocal(); guardarNube(); } else if (G && !G.fin) { arrancarReloj(); pintar(); if (deQuien() === 'm' && !pensando) turnoMotor(); } };
   document.addEventListener('visibilitychange', alOcultar);
@@ -938,12 +952,7 @@ function pintar() {
     const ap = D.obtener('repertorio', G.ml.ap);
     const txt = G.ml.fin || G.ml.salidas.some(x => !x.vuelta) ? (G.pausa ? '' : G.ml.fin ? '📖 Fin de tu teoría: terreno tuyo' : '📖 Fuera de tus líneas: terreno tuyo')
       : G.ml.vista ? `📖 ${G.ml.cambio ? 'Has pasado a' : 'En tu línea'}: <b>${esc(G.ml.vista)}</b>` : `📖 Tus líneas: <b>${esc(ap?.nombre || '')}</b>`;
-    // La barra a la vista, como en Lichess: vertical, junto al tablero y de su alto; la cifra, en esta fila
-    const cp = G.ml.barra ? barraFija?.cp ?? null : undefined;
-    const barra = cp === undefined ? '' : `<b class="jg-rep-ev" title="Evaluación de Stockfish">${cp == null ? '…' : Math.abs(cp) >= 9000 ? 'Mate' : evTxt(cp / 100)}</b>`;
-    const vb = vista?.v.querySelector('#jg-vbar i');
-    if (vb) { const pb = cp == null ? 50 : M.probGanar(cp); vb.style.height = `${pb}%`; vb.parentElement.classList.toggle('negras', G.color !== 'white'); }
-    rep.innerHTML = `<span class="jg-rep-t">${txt || '&nbsp;'}</span>${barra}`; rep.classList.toggle('vacio', !txt && !barra); rep.classList.toggle('con-ev', !!barra); rep.classList.add('ml');
+    rep.innerHTML = `<span class="jg-rep-t">${txt || '&nbsp;'}</span>`; rep.classList.toggle('vacio', !txt); rep.classList.add('ml');
   } else if (ent?.length && !G.pausa) {
     const e = (G.linea0 && ent.find(x => x.l?.id === G.linea0.l)) || ent.find(x => x.l?.tipo === 'principal') || ent[0];
     const sig = e.ej.jugadas.slice(e.k, e.k + 3).map((j, i) => etiquetaCorta(G.jug.length + i, j.san)).join(' ');
@@ -979,18 +988,7 @@ function pintar() {
     av.innerHTML = pistaEst.cargando ? '<p>Pensando una pista…</p>' : `<p>💡 ${esc(pistaEst.frase || 'Pista')}${pistaEst.nivel >= 2 ? ' <b>La flecha azul es la mejor jugada.</b>' : ' <small>(Pide otra pista para ver la jugada.)</small>'}</p>`;
     av.hidden = false;
   } else av.hidden = true;
-  // Barra de evaluación (unos segundos)
-  const ev = v.querySelector('#jg-eval');
-  const cpVer = barraCp;
-  if (barraHasta > ahora()) {
-    ev.hidden = false;
-    if (cpVer == null) { ev.querySelector('span').textContent = '…'; ev.querySelector('i').style.width = '50%'; }
-    else {
-      const w = M.probGanar(cpVer);
-      ev.querySelector('i').style.width = `${w}%`;
-      ev.querySelector('span').textContent = Math.abs(cpVer) >= 9000 ? (cpVer > 0 ? 'Mate (blancas)' : 'Mate (negras)') : `${cpVer > 0 ? '+' : cpVer < 0 ? '−' : ''}${Math.abs(cpVer / 100).toFixed(1).replace('.', ',')}`;
-    }
-  } else ev.hidden = true;
+  pintarBarra();
   // Botones
   v.querySelector('#jg-pista').disabled = !mio;
   v.querySelector('#jg-deshacer').disabled = !G.jug.some(j => j.q === 'y');
