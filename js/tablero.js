@@ -1199,7 +1199,7 @@ export function leyendaFlechas() {
     <p><b>Círculos</b> ${COLORES_CIRCULO.map(([k, n]) => `<span><u class="${k}"></u>${n}</span>`).join('')}</p></details>`;
 }
 
-export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pausaInicio = 550, pedirPromocion, pistas = null, explicarAuto = false, cajaVer = null, otraLinea = null, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {}, mirarAtras = false, alMirar = () => {} } = {}) {
+export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pausaInicio = 550, pedirPromocion, pistas = null, explicarAuto = false, cajaVer = null, otraLinea = null, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {}, mirarAtras = false, alMirar = () => {}, calculo = 0 } = {}) {
   contenedor.innerHTML = `<div class="tablero"></div>`;
   const turnoEn = ply => colorDe(fenDe(ej, ply));
   let ultima = Math.min(fin, ej.jugadas.length);   // hasta dónde se entrena
@@ -1211,6 +1211,55 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     events: { select: tocar, move: () => marcar(null) },
   }, { caja: contenedor.closest('.rep-tarjeta') || null, abajo: () => (document.querySelector('.rep-accion')?.offsetHeight || 0) + 10, flex: () => cajaVer,
     alAjustar: (lado, lateral) => contenedor.closest('.rep-tarjeta')?.classList.toggle('con-columna', lateral) });
+  // CÁLCULO MENTAL: el tablero se queda «calculo» medias jugadas antes de la pregunta (vis) y tú juegas
+  // desde la posición que imaginas: casilla de salida y casilla de llegada, aunque la pieza se vea en otro
+  // sitio. Una capa encima recoge los toques, porque el tablero no sabe mover lo que aún no está ahí.
+  const plyPreg = ply;
+  let vis = calculo ? Math.max(0, ply - calculo) : ply, ocupado = false, cerrado = false, origen = null, abajoEn = null;
+  const imaginando = () => vis < plyPreg && ply === plyPreg && !terminado;
+  const capa = calculo ? document.createElement('div') : null;
+  if (capa) {
+    capa.className = 'calc-capa';
+    contenedor.querySelector('.tablero').append(capa);
+    const casilla = e => {
+      const r = capa.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * 8), y = Math.floor((e.clientY - r.top) / r.height * 8);
+      if (x < 0 || x > 7 || y < 0 || y > 7) return null;
+      return color === 'white' ? 'abcdefgh'[x] + (8 - y) : 'abcdefgh'[7 - x] + (y + 1);
+    };
+    const marcarOrigen = sq => { origen = sq; api.state.highlight.custom = sq ? new Map([[sq, 'mdp-sel']]) : new Map(); api.state.dom.redraw(); };
+    const intentar = (o, d) => {
+      const real = reglas(fenDe(ej, ply)), mia = real.get(d);
+      if (mia && mia.color === color[0]) return marcarOrigen(d);   // otra pieza tuya: cambias de idea
+      marcarOrigen(null);
+      if (!destinos(real).get(o)?.includes(d)) return alJugada({ ok: false, imposible: true, ply });
+      mover(o, d);
+    };
+    capa.addEventListener('pointerdown', e => {
+      if (!e.isPrimary || ocupado) return;
+      e.preventDefault();
+      const sq = casilla(e); if (!sq) return;
+      abajoEn = { sq, suelta: origen === sq };
+      if (origen && origen !== sq) { abajoEn = null; const o = origen; return intentar(o, sq); }
+      marcarOrigen(sq);
+      try { capa.setPointerCapture(e.pointerId); } catch { /* da igual */ }
+    });
+    capa.addEventListener('pointerup', e => {   // también arrastrando, o tocando otra vez para soltarla
+      const a = abajoEn; abajoEn = null; if (!a || ocupado) return;
+      const sq = casilla(e);
+      if (sq && sq !== a.sq) intentar(a.sq, sq); else if (a.suelta) marcarOrigen(null);
+    });
+    capa.addEventListener('pointercancel', () => { abajoEn = null; });
+  }
+  // Las jugadas que imaginabas, una a una en el tablero (al responder, o como pista)
+  async function desfile(hasta) {
+    ocupado = true;
+    while (vis < hasta) {
+      vis++; ponerPosicion([]);
+      await new Promise(r => setTimeout(r, 420));
+      if (cerrado) return new Promise(() => {});
+    }
+    ocupado = false;
+  }
   // «Mostrar casillas posibles» (Ajustes): la app dibuja la casilla elegida y sus destinos
   // (punto en las vacías, anillo en las capturas), como Lichess, sin depender del tablero.
   function marcar(key) {
@@ -1246,16 +1295,18 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     }, 0);
   }
   const ponerPosicion = (formas = []) => {
-    const fen = fenDe(ej, ply), j = ply ? ej.jugadas[ply - 1] : null;
+    const k = imaginando() ? vis : ply;   // en cálculo mental, la posición que se enseña va por detrás
+    if (capa) capa.hidden = !imaginando();
+    const fen = fenDe(ej, k), j = k ? ej.jugadas[k - 1] : null;
     const chess = reglas(fen), turno = colorDe(fen);
-    const mio = ply < ultima && ply >= ver && turno === color && !terminado;
+    const mio = k === ply && ply < ultima && ply >= ver && turno === color && !terminado;
     api.set({ fen, turnColor: turno, lastMove: j ? [j.uci.slice(0, 2), j.uci.slice(2, 4)] : undefined, check: chess.inCheck() ? turno : false,
       movable: { color: mio ? color : undefined, dests: mio ? destinos(chess) : new Map() } });
     tocada = null; marcar(null);
     api.setAutoShapes(formas);
-    if (j && ply !== sonado) { sonado = ply; sonidoDe(j.san); }
+    if (j && k !== sonado) { sonado = k; sonidoDe(j.san); }
   };
-  let sonado = ply;   // la posición inicial no suena
+  let sonado = vis;   // la posición inicial no suena
   const flechaBuena = () => { const s = ej.jugadas[ply]; return { orig: s.uci.slice(0, 2), dest: s.uci.slice(2, 4), brush: 'green' }; };
   // Tus flechas de una posición (las que dibujaste al preparar la línea)
   const formasEn = k => (k > 0 ? ej.jugadas[k - 1].formas : ej.formas0) || [];
@@ -1315,6 +1366,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     const es = uci => orig + dest + (promotion || '') === uci || (!promotion && orig + dest === uci.slice(0, 4));
     // ¿Otra jugada buena? Cuenta igual, y el ejercicio sigue por su continuación
     const otra = !es(sol.uci) && (sol.alt || []).find(v => es(v[0].uci));
+    if ((otra || es(sol.uci)) && imaginando()) await desfile(ply);   // la has visto en tu cabeza: ahora, en el tablero
     if (otra) {
  const k = ply;
       ej = { ...ej, jugadas: [...ej.jugadas.slice(0, k), ...otra] };   // a partir de aquí, la línea de la otra
@@ -1358,7 +1410,8 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     ensenar();
   }
   // Segundo fallo o «No lo sé»: se enseña la jugada buena y se continúa
-  function ensenar() {
+  async function ensenar() {
+    if (imaginando()) await desfile(ply);
     const sol = ej.jugadas[ply];
     perdidas++;
     const tuyas = formasEn(ply);
@@ -1410,7 +1463,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   // Mirar atrás (ejercicios): en tu turno, ‹ › pasan por las jugadas de antes sin tocar el ejercicio.
   // El tablero solo se mira; tocarlo, o › hasta el final, te devuelve a tu posición para jugar.
   let mirando = null;
-  const puedeMirar = () => mirarAtras && !terminado && !espera && ply > 0 && ply < ultima && ply >= ver && turnoEn(ply) === color;
+  const puedeMirar = () => mirarAtras && !imaginando() && !ocupado && !terminado && !espera && ply > 0 && ply < ultima && ply >= ver && turnoEn(ply) === color;
   function mirar(paso) {
     if (mirando === null && !puedeMirar()) return;
     const k = Math.max(0, Math.min(ply, (mirando ?? ply) + paso));
@@ -1443,7 +1496,9 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   if (ver > ply || mirarAtras) document.addEventListener('keydown', tecla);
   avanzar();
   return {
-    cerrar: () => { clearTimeout(espera); document.removeEventListener('keydown', tecla); cerrar(); },
+    cerrar: () => { cerrado = true; clearTimeout(espera); document.removeEventListener('keydown', tecla); cerrar(); },
+    imaginando, faltan: () => (imaginando() ? Math.ceil((plyPreg - vis) / 2) : 0),
+    ensenarUna: async () => { if (imaginando() && !ocupado) await desfile(Math.min(plyPreg, vis + 2)); },
     verSiguiente, verHastaPregunta, verAnterior, puedeAtras,
     mirar, volverDeMirar, puedeMirar, mirando: () => mirando,
     viendo: () => ply < ver && !terminado,
@@ -1452,7 +1507,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     total: () => ultima,
     noLoSe() {
       volverDeMirar();
-      if (terminado || aprender || ply >= ultima || ply < ver || turnoEn(ply) !== color) return;
+      if (ocupado || terminado || aprender || ply >= ultima || ply < ver || turnoEn(ply) !== color) return;
       errores++;
       ensenar();
     },

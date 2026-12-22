@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MdP · Pruebas</title>
+<style>
+ body{font:15px/1.5 system-ui,sans-serif;margin:0;display:grid;grid-template-columns:minmax(300px,420px) 1fr;height:100vh;background:#f5efe4;color:#2a241d}
+ #panel{padding:16px;overflow:auto} h1{font:600 22px Georgia,serif;margin:0 0 8px} button{font:inherit;padding:8px 16px;border-radius:10px;border:0;background:#7a5230;color:#fff;cursor:pointer}
+ ol{padding-left:22px} li{margin:4px 0} .ok{color:#2e7d32} .mal{color:#c62828;font-weight:600} .res{font-weight:700;font-size:18px;margin-top:12px}
+ iframe{width:100%;height:100%;border:0;border-left:1px solid #d4c7b0;background:#fff}
+</style></head><body>
+<div id="panel"><h1>Pruebas de Memorias de Peón</h1>
+<p>Recorre la versión de regalo desde cero (es el mismo código que tu app). Tarda un minuto: no toques la ventana.</p>
+<button id="ir">Empezar las pruebas</button><ol id="lista"></ol><p class="res" id="res"></p></div>
+<iframe id="app"></iframe>
+<script type="module">
+const fr = document.getElementById('app'), lista = document.getElementById('lista');
+const w = ms => new Promise(r => setTimeout(r, ms));
+let fallos = 0, W, errores = [];
+const apunta = (ok, txt) => { const li = document.createElement('li'); li.className = ok ? 'ok' : 'mal'; li.textContent = (ok ? '✓ ' : '✗ ') + txt; lista.append(li); if (!ok) fallos++; li.scrollIntoView(); };
+const $ = s => W.document.querySelector(s), $$ = s => [...W.document.querySelectorAll(s)];
+const hasta = async (f, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { try { const r = f(); if (r) return r; } catch {} await w(200); } return null; };
+const cargar = url => new Promise(r => { fr.onload = () => { W = fr.contentWindow; vigilar(); r(); }; fr.src = url; });
+function vigilar() {
+  W.addEventListener('error', e => errores.push(W.location.hash + ': ' + e.message));
+  W.addEventListener('unhandledrejection', e => errores.push(W.location.hash + ': ' + (e.reason?.message || e.reason)));
+  const ce = W.console.error; W.console.error = (...a) => { const t = a.map(String).join(' '); if (!/fetching the script|ServiceWorker/i.test(t)) errores.push(W.location.hash + ': ' + t.slice(0, 160)); ce.apply(W.console, a); };
+  W.open = () => null;   // el análisis se abre aquí mismo, no en otra pestaña
+  W.confirm = () => true; W.alert = m => errores.push('Aviso: ' + m);
+  W.HTMLAnchorElement.prototype.click = function () { if (this.download) { W.__descarga = this; return; } W.location.href = this.href; };
+}
+const imp = m => W.eval(`import('/app/js/${m}')`);
+const ir = async (h, ms = 900) => { W.location.hash = h; await w(ms); };
+
+async function pruebas() {
+  lista.innerHTML = ''; fallos = 0; errores = [];
+  // 0) Desde cero: sin datos ni copias guardadas del regalo
+  for (const r of await navigator.serviceWorker.getRegistrations()) if (r.scope.includes('/app/')) await r.unregister();
+  for (const k of await caches.keys()) if (k.startsWith('mdp-regalo')) await caches.delete(k);
+  const vacio = await new Promise(r => { const q = indexedDB.deleteDatabase('mdp-regalo'); q.onsuccess = () => r(true); q.onerror = q.onblocked = () => r(false); });
+  if (!vacio) return apunta(false, 'La app está abierta en otra pestaña: ciérrala, recarga esta página y vuelve a empezar.');
+  Object.keys(localStorage).filter(k => k.startsWith('regalo:')).forEach(k => localStorage.removeItem(k));
+  // 1) Bienvenida
+  await cargar('/app/?para=ana');
+  apunta(!!await hasta(() => $('.rg-msg')?.innerText.includes('Ana')), 'Bienvenida con el mensaje de Ana');
+  $('[data-sig]').click(); await w(300);
+  apunta($('#rg-nombre')?.value === 'Ana', 'El nombre sale relleno');
+  $('[data-sig]').click(); await w(300);
+  apunta($$('[data-disp]').length === 5, 'Pregunta el dispositivo (5 opciones)');
+  $('[data-disp="android"]').click(); await w(300); $('[data-sig]').click(); await w(300);
+  $('[data-sig="sin"]').click(); await w(300); $('.rg-sig').click();
+  apunta(!!await hasta(() => $('.saludo')?.innerText.includes('Ana')), 'Inicio: «Buenos días, Ana»');
+  apunta(!W.location.search, 'El enlace personal desaparece de la dirección');
+  apunta(/0 de 7/i.test($('.primeros .etq')?.innerText || ''), 'Primeros pasos empiezan en 0 de 7');
+  const D = await imp('datos.js');
+  apunta(D.lista('conceptos').length > 5 && D.lista('ejemplos').length > 20 && D.lista('clases').length > 0, 'Trae fichas, ejemplos y clases de serie');
+  apunta(D.lista('momentos').length === 0 && D.lista('repertorio').length === 0, 'Sin momentos ni repertorio');
+  // 2) Todas las pantallas, sin errores
+  const id = t => D.lista(t)[0]?.id, mod = D.lista('partidas').find(p => p.clase === 'modelo'), ej = D.lista('ejemplos')[0], lib = D.lista('libros')[0];
+  const rutas = ['inicio', 'conceptos', 'bloque/' + id('bloques'), 'concepto/' + id('conceptos'), 'editar/' + id('conceptos'), 'ejemplo/' + ej.id, 'catalogo', 'entrenar', 'ajustes', 'repertorio', 'importar-lineas', 'partidas', 'modelos', 'partida/' + mod.id, 'resumen-partidas', 'motor-partidas', 'importar-clase', 'clases', 'clase/' + id('clases'), 'apuntes/' + id('clases'), 'notas', 'glosario', 'rutina', 'guia', 'biblioteca', 'cuaderno', 'ej/' + ej.id, 'libros', 'libro/' + lib.id, 'repaso?n=5', 'revisar', 'desafio', 'woodpecker', 'progreso', 'tecnicas', 'preguntas', 'jugar', 'adivina/' + mod.id];
+  const antes = errores.length, vacias = [];
+  for (const r of rutas) { await ir('#/' + r, 700); if (($('main')?.innerText.trim().length || 0) < 20) vacias.push(r); }
+  apunta(errores.length === antes && !vacias.length, `${rutas.length} pantallas sin errores${vacias.length ? ' · vacías: ' + vacias.join(', ') : ''}`);
+  // 3) Ejemplos de serie
+  await ir('#/biblioteca', 1200);
+  const est = $$('.b-fila .estado').map(e => e.innerText.trim());
+  apunta(!est.some(t => /Trabajada/.test(t)) && est.some(t => /de serie/.test(t)), 'Biblioteca: ninguna «Trabajada», sí «Ejemplos de serie»');
+  // 4) Material
+  const T = await imp('tablero.js');
+  apunta(/\+9/.test(T.material('rnb1kbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3').w), 'Material: una dama de más da +9');
+  await ir('#/partida/' + mod.id, 1500); $('.nav-jug button:last-child')?.click(); await w(500);
+  apunta(!!$('.v-mat') && !$('.v-mat').hidden, 'Material visible al ver una partida');
+  await ir('#/ej/' + ej.id, 1200);
+  apunta(!$('.v-mat:not([hidden])'), 'Sin material en los ejercicios');
+  // 5) Stockfish
+  await ir('#/partida/' + mod.id, 1500);
+  $$('main button, main a').find(b => b.innerText.trim() === 'Analizar')?.click(); await w(800);
+  $$('button, a').find(b => /stockfish de la app/i.test(b.innerText))?.click();
+  apunta(!!await hasta(() => /Profundidad\s*\d+/.test($('main')?.innerText || ''), 25000), 'Stockfish analiza (sin conexión, aquí dentro)');
+  // 5b) Cálculo mental: el tablero va por detrás y se juega desde la posición imaginada
+  const conAntes = D.lista('ejemplos').find(e => e.es_ejercicio && (e.ply_pregunta || 0) >= 6);
+  const eC = T.dePgn(conAntes.pgn), sol = eC.jugadas[conAntes.ply_pregunta], abajo = T.fenDe(eC, conAntes.ply_pregunta).split(' ')[1];
+  await ir('#/repaso?ejemplo=' + conAntes.id + '&practica=1', 1800);
+  $('#rep-calculo')?.click(); await w(200);
+  apunta($$('[data-calc]').length === 3, 'Cálculo mental: ofrece 1, 2 o 3 jugadas');
+  $('[data-calc="2"]')?.click(); await w(900);
+  const capa = $('.calc-capa');
+  const toca = sq => {
+    const b = capa.getBoundingClientRect(), x = 'abcdefgh'.indexOf(sq[0]), y = +sq[1] - 1, c = abajo === 'w' ? [x, 7 - y] : [7 - x, y];
+    for (const t of ['pointerdown', 'pointerup']) capa.dispatchEvent(new W.PointerEvent(t, { bubbles: true, isPrimary: true, pointerId: 1, clientX: b.left + (c[0] + .5) * b.width / 8, clientY: b.top + (c[1] + .5) * b.height / 8 }));
+  };
+  if (capa) { toca(sol.uci.slice(0, 2)); await w(150); toca(sol.uci.slice(2, 4)); await w(3200); }
+  apunta(!!capa && capa.hidden && !/No es esa/.test($('#rep-aviso')?.innerText || ''), 'Cálculo mental: acepta la buena y pone las jugadas en el tablero');
+  // 5c) Técnicas: se abren y se añaden
+  await ir('#/tecnicas', 1200);
+  const antesT = $$('.tec').length;
+  $('[data-tec="mate-dama"] summary').click(); await w(300);
+  apunta(/Practicar aquí/.test($('.tec[open]')?.innerText || ''), 'Técnicas: se abren y se pueden practicar aquí');
+  await ir('#/tecnica/nueva', 700); $('[name=titulo]').value = 'Técnica de prueba'; $('#f-tec').requestSubmit(); await w(1200);
+  apunta($$('.tec').length === antesT + 1 && /Técnica de prueba/.test($('.tec[open]')?.innerText || ''), 'Técnicas: se puede añadir una');
+  // 6) Copia, empezar de cero y restaurar
+  const idF = crypto.randomUUID(); await D.guardar('conceptos', { id: idF, titulo: 'Ficha de prueba', bloque_id: id('bloques'), estado: 'nuevo' });
+  await D.guardarTextoLibro(lib.id, 'CAPÍTULO 1\nTexto de prueba.\n');
+  await ir('#/ajustes', 1200); W.__descarga = null; $('#copia-json').click();
+  const des = await hasta(() => W.__descarga, 5000);
+  const copia = des ? await (await fetch(des.href)).text() : '';
+  apunta(copia.includes('Ficha de prueba') && copia.includes('Texto de prueba'), 'La copia lleva tus fichas y el texto de los libros');
+  const c = $('#confirmar-borrar'); c.value = 'BORRAR'; c.dispatchEvent(new W.Event('input')); $('#empezar-cero').click();
+  await hasta(() => !D.lista('conceptos').some(f => f.id === idF), 8000); await w(1500);
+  apunta(!D.lista('conceptos').some(f => f.id === idF) && !(await D.leerTextoLibro(lib.id)), 'Empezar de cero lo borra todo (también los libros)');
+  await ir('#/ajustes', 1200);
+  const inp = $('#restaurar'), dt = new W.DataTransfer(); dt.items.add(new W.File([copia], 'copia.json', { type: 'application/json' }));
+  inp.files = dt.files; inp.dispatchEvent(new W.Event('change', { bubbles: true }));
+  apunta(!!await hasta(() => D.lista('conceptos').some(f => f.id === idF), 8000) && (await D.leerTextoLibro(lib.id))?.includes('Texto de prueba'), 'Restaurar la copia lo recupera todo');
+  // 7) Errores en la consola durante todo el recorrido
+  apunta(!errores.length, errores.length ? 'Errores: ' + errores.slice(0, 5).join(' | ') : 'Ningún error en la consola');
+  document.getElementById('res').innerHTML = fallos ? `<span class="mal">✗ ${fallos} ${fallos === 1 ? 'fallo' : 'fallos'}</span>` : '<span class="ok">✓ Todo bien</span>';
+}
+// Las pruebas borran datos: solo en este ordenador (probar.py), nunca en la web publicada
+if (location.hostname !== '127.0.0.1' || location.port !== '8770' || location.pathname !== '/') {
+  document.getElementById('ir').disabled = true;
+  document.getElementById('res').textContent = 'Las pruebas solo funcionan en un ordenador, con «python3 pruebas/probar.py». Así nadie pierde sus datos.';
+} else document.getElementById('ir').addEventListener('click', () => pruebas().catch(e => apunta(false, 'La prueba se paró: ' + e.message)));
+</script></body></html>

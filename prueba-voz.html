@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="auto" data-tablero="madera">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>MdP · Prueba de voz</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chessground@9.2.1/assets/chessground.base.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chessground@9.2.1/assets/chessground.cburnett.css">
+<link rel="stylesheet" href="css/mdp.css">
+<style>
+  main { max-width: 620px; margin: 0 auto; padding: 14px 14px 40px; }
+  #tab { max-width: min(100%, 58vh); margin: 10px auto; }
+  #com { min-height: 92px; } #com b { display: block; margin-bottom: 3px; }
+  .mandos { display: grid; grid-template-columns: 1fr 2.4fr 1fr; gap: 8px; margin: 10px 0; } .mandos .btn, .frases .btn { justify-content: center; }
+  .ajuste { display: flex; flex-direction: column; gap: 4px; margin: 12px 0; } .ajuste select { width: 100%; font-size: 16px; padding: 10px; }
+  .frases { display: grid; gap: 8px; } .frases .btn { text-align: left; justify-content: flex-start; white-space: normal; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Prueba de voz</h1>
+  <p class="nota">Una partida de Morphy, con tus comentarios. Pulsa «Escuchar»: mueve, lee y pasa sola a la siguiente.</p>
+  <div id="tab"></div>
+  <div class="tarjeta" id="com" aria-live="off"></div>
+  <div class="mandos">
+    <button class="btn" id="ant" aria-label="Jugada anterior">◀</button>
+    <button class="btn primario" id="play">▶ Escuchar la partida</button>
+    <button class="btn" id="sig" aria-label="Jugada siguiente">▶</button>
+  </div>
+  <label class="ajuste">Voz <select id="voz"></select></label>
+  <label class="ajuste"><span>Velocidad: <b id="vtxt"></b></span><input type="range" id="vel" min="0.7" max="1.3" step="0.05"></label>
+  <p class="nota" id="estado"></p>
+  <h3 class="sec">Cómo lee la notación</h3>
+  <div class="frases" id="frases"></div>
+  <p class="nota">Las voces son las de este dispositivo. En el Mac y en el iPhone se pueden descargar voces en español de más calidad en los ajustes de Accesibilidad, en el contenido leído. Puede que Safari no las ofrezca todas: si descargas una, vuelve a abrir esta página y mira si sale en la lista.</p>
+</main>
+<script type="module">
+import { dePgn, fenDe, crearTableroJuego, etiquetaJugada, usarNotacion } from './js/tablero.js';
+const $ = s => document.querySelector(s);
+const PGN = `[Event "Teatro de la Ópera"]
+[Site "París"]
+[Date "1858.??.??"]
+[White "Paul Morphy"]
+[Black "Duque de Brunswick y conde Isouard"]
+[Result "1-0"]
+
+1. e4 { Paul Morphy (Nueva Orleans, 1837-1884), seguramente el mejor jugador del mundo en su época, juega contra dos aficionados que deciden juntos cada jugada: el duque Carlos II de Brunswick y el conde Isouard. París, 1858, en el palco del duque en la ópera. } 1... e5 { Morphy jugaba de espaldas al escenario y los dos nobles, de cara a él. Aún se discute qué ópera sonaba: «El barbero de Sevilla», de Rossini, o «Norma», de Bellini. } 2. Nf3 { [%cal Rf3e5] El caballo ataca el peón de e5. } 2... d6 { [%cal Gd6e5] Defensa Philidor, por François-André Danican Philidor, el mejor jugador del siglo XVIII… y también compositor de óperas. } 3. d4 { [%cal Rd4e5] Morphy abre el centro enseguida. } 3... Bg4 { [%cal Yg4d1] Las negras clavan el caballo de f3 contra la dama, igual que en el mate de Légal. } 4. dxe5 { Morphy no se preocupa de la clavada y ataca: si las negras recuperan con 4…dxe5, cambia damas y se come e5 con el caballo. } 4... Bxf3 { Para no perder un peón, las negras cambian su alfil por el caballo y se quedan sin la pareja de alfiles. } 5. Qxf3 { [%cal Bf3f7] La dama recupera y se coloca muy activa, mirando a f7, el punto débil de las negras. } 5... dxe5 { Las negras recuperan el peón. } 6. Bc4 { [%cal Rc4f7,Rf3f7] Desarrollo con amenaza: la dama y el alfil apuntan a f7 y amenazan mate. } 6... Nf6 { [%csl Gf6] Las negras tapan la columna f y evitan el mate. } 7. Qb3 { [%cal Rb3b7,Rc4f7] La dama se pone detrás del alfil (una «batería» contra f7) y además ataca el peón de b7. } 7... Qe7 { [%cal Ge7f7] La dama negra defiende f7. Fíjate dónde queda: justo detrás del caballo de f6. } 8. Nc3 { Morphy podía comer en b7, pero tras 8…Db4+ se cambiarían las damas. Prefiere desarrollar otra pieza: con el rey negro en el centro, el ataque vale más que un peón. } 8... c6 { [%csl Ye7] Las negras protegen las casillas b5 y d5, pero siguen con casi todo el flanco de dama sin desarrollar. Te toca: ¿qué pieza tuya aún no ha salido y qué puede clavar? Momento crítico: es el ejercicio «clava y amontona» de tu ficha Clavada. ¿Qué jugarías? } 9. Bg5 { [%cal Yg5e7] Desarrolla tu alfil de c1 a una casilla desde la que apunte a la dama negra, con el caballo de f6 en medio. } 9... b5 { [%cal Rb5c4] Las negras atacan tu alfil de c4 con el peón. Morphy no lo retira: prefiere seguir atacando aunque le cueste material. } 10. Nxb5 { No retires el alfil: entrega el caballo para abrir líneas hacia el rey negro, que sigue en el centro. } 10... cxb5 { Las negras se comen el caballo. Ahora tu alfil puede comer en b5 con jaque… y clavar lo que se ponga en medio. } 11. Bxb5+ { [%cal Yb5e8] Come en b5 con jaque: la pieza que tape quedará clavada contra el rey. } 11... Nbd7 { [%cal Yb5e8] Las negras tapan con el caballo, que queda clavado contra el rey: clavada absoluta. } 12. O-O-O { [%cal Rd1d7] Enroca largo: de un golpe pones el rey a salvo y la torre en la columna d, atacando al caballo clavado. } 12... Rd8 { [%cal Gd8d7] Las negras defienden d7 con la torre. Cuenta: ¿cuántas piezas atacan d7 y cuántas lo defienden? } 13. Rxd7 { [%csl Gd7] Cómete el caballo clavado con la torre: entregas calidad para abrir camino a tus piezas. } 13... Rxd7 { [%cal Yb5e8] La torre negra recupera… y ahora es ella la que queda clavada contra el rey por tu alfil de b5. } 14. Rd1 { [%cal Rd1d7] Trae la otra torre a la columna d: más presión sobre la pieza clavada. } 14... Qe6 { [%csl Yd8] La dama sale de detrás del caballo de f6, defiende d7 y ofrece cambiar damas. Pero mira la casilla d8: ¿quién la defiende? } 15. Bxd7+ { [%cal Gb5d7] Cómete la torre clavada con jaque: así eliminas otro defensor. } 15... Nxd7 { [%cal Rd1d8] El caballo recupera. Ahora es la única pieza que vigila la casilla b8… y la casilla d8 la ataca tu torre. ¿Te atreves con algo espectacular? Juegas con blancas. El rey negro de e8 está encerrado en su última fila: el alfil de f8 y el peón de f7 lo tapan, y tu alfil de g5 le quita e7. Momento crítico: es el ejercicio «Db8+!! y Td8#, mate en la última fila» de tu ficha Mate del pasillo. ¿Qué jugarías? } 16. Qb8+ { [%cal Rb3b8] ¡Sacrificio de dama! El caballo tiene que comerla y deja libre d8. } 16... Nxb8 { El caballo tiene que comerse la dama: es la única jugada legal. La casilla d8 se ha quedado sin defensa. } 17. Rd8# { [%cal Rd1d8,Rg5e7] Mate del pasillo: la torre da jaque en la última fila, protegida por el alfil de g5, que además cubre e7. } 1-0`;
+
+// ---------- De la notación a las palabras. El texto escrito no cambia: esto solo se usa al hablar
+const PIEZA = { R: 'rey', D: 'dama', T: 'torre', A: 'alfil', C: 'caballo', K: 'rey', Q: 'dama', B: 'alfil', N: 'caballo',
+  '♔': 'rey', '♕': 'dama', '♖': 'torre', '♗': 'alfil', '♘': 'caballo', '♙': '', '♚': 'rey', '♛': 'dama', '♜': 'torre', '♝': 'alfil', '♞': 'caballo', '♟': '' };
+const LETRA = { a: 'a', b: 'be', c: 'ce', d: 'de', e: 'e', f: 'efe', g: 'ge', h: 'hache' };
+const NUM = ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho'];
+const fin = s => (s === '#' ? ', jaque mate' : s === '+' ? ', jaque' : '');
+const trozo = t => [...t].map(x => LETRA[x] || NUM[+x]).join(' ');
+export function aVoz(texto) {
+  return String(texto || '')
+    .replace(/(?:\d+\s*(?:\.{1,3}|…)\s*)?\b[O0]-[O0]-[O0]([+#]?)/g, (_, s) => 'enroque largo' + fin(s))
+    .replace(/(?:\d+\s*(?:\.{1,3}|…)\s*)?\b[O0]-[O0]([+#]?)/g, (_, s) => 'enroque corto' + fin(s))
+    .replace(/(?<![\p{L}\d])(?:\d+\s*(?:\.{1,3}|…)\s*)?([RDTACKQBN♔-♟]?)([a-h]?[1-8]?)(x?)([a-h][1-8])(?:=([DTACQRBN]))?([+#]?)[!?]{0,2}(?![\p{L}\d])/gu, (_, p, de, x, a, cor, s) =>
+      '\u0001' + [PIEZA[p] || '', de ? trozo(de) : '', x ? 'por' : '', trozo(a), cor ? 'y corona ' + (cor === 'R' ? 'torre' : PIEZA[cor]) : ''].filter(Boolean).join(' ') + fin(s) + '\u0002')
+    .replace(/\u0002 \u0001/g, ', ').replace(/[\u0001\u0002]/g, '')   // dos jugadas seguidas: una pausa entre ellas
+    .replace(/(\d{3,4})\s*[-–]\s*(\d{3,4})/g, '$1 a $2')
+    .replace(/[«»“”"*_]/g, '').replace(/\s*[()[\]]\s*/g, ', ').replace(/,\s*([.,;:])/g, '$1').replace(/\s+/g, ' ').trim();
+}
+// Las jugadas de la partida se guardan en inglés: ahí la R es torre
+const sanAVoz = san => aVoz(san.replace(/R/g, 'T').replace(/K/g, 'R').replace(/=T/, '=T'));
+
+// ---------- Hablar
+const voces = () => speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang))
+  .sort((a, b) => nota(b) - nota(a) || a.name.localeCompare(b.name));
+const nota = v => (/es[-_]ES/i.test(v.lang) ? 4 : 0) + (/premium|mejorada|enhanced|natural/i.test(v.name) ? 3 : 0) + (/^(Mónica|Monica|Marisol|Jorge|Google)/.test(v.name) ? 2 : 0) - (/^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)/.test(v.name) ? 3 : 0);
+let turno = 0, guardia = null;   // turno: al parar o cambiar de jugada, lo que quedaba por decir ya no vale
+function callar() { turno++; clearTimeout(guardia); speechSynthesis.cancel(); }
+function hablar(texto, alAcabar = () => {}) {
+  callar();
+  const mio = turno, frases = aVoz(texto).match(/[^.!?…;:]+[.!?…;:]*/g)?.map(x => x.trim()).filter(x => /[\p{L}\d]/u.test(x)) || [];
+  const vel = +$('#vel').value, v = voces().find(x => x.voiceURI === $('#voz').value);
+  const decir = k => {
+    if (mio !== turno) return;
+    if (k >= frases.length) return alAcabar();
+    const u = new SpeechSynthesisUtterance(frases[k]);
+    u.lang = v?.lang || 'es-ES'; if (v) u.voice = v; u.rate = vel;
+    let ya = false;
+    const sigue = () => { if (ya || mio !== turno) return; ya = true; clearTimeout(guardia); decir(k + 1); };
+    u.onend = sigue;
+    u.onerror = e => { if (mio !== turno) return; $('#estado').textContent = `La voz ha fallado (${e.error}). Prueba con otra de la lista.`; parar(); };
+    guardia = setTimeout(sigue, 4000 + frases[k].length * 160 / vel);   // por si el navegador no avisa al terminar
+    window.__u = u;   // Safari pierde el aviso si nadie guarda la frase
+    speechSynthesis.speak(u);
+  };
+  decir(0);
+}
+
+// ---------- La partida
+usarNotacion('espanol');
+const ej = dePgn(PGN);
+let ply = 0, sonando = false;
+const tab = crearTableroJuego($('#tab'), { fen: ej.fen0, orientacion: 'white', color: 'white' });
+function ver() {
+  const j = ply ? ej.jugadas[ply - 1] : null;
+  tab.poner({ fen: fenDe(ej, ply), ultima: j ? j.uci : null, mio: false, formas: j ? j.formas : [] });
+  $('#com').innerHTML = '';
+  const b = document.createElement('b'), p = document.createElement('span');
+  b.textContent = j ? etiquetaJugada(ej, ply) : 'Posición inicial';
+  p.textContent = j ? limpio(j.comentario) : 'Ópera de París, 1858.';
+  $('#com').append(b, p);
+  $('#ant').disabled = !ply; $('#sig').disabled = ply >= ej.jugadas.length;
+}
+const limpio = t => String(t || '').replace(/\[%[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
+const dicho = () => { const j = ej.jugadas[ply - 1]; return sanAVoz(j.san) + '. ' + limpio(j.comentario); };
+function boton() { $('#play').textContent = sonando ? '⏸ Parar' : ply >= ej.jugadas.length ? '↻ Otra vez' : ply ? '▶ Seguir' : '▶ Escuchar la partida'; }
+function parar() { sonando = false; callar(); boton(); }
+function seguir() {
+  if (!sonando) return;
+  if (ply >= ej.jugadas.length) return parar();
+  ply++; ver(); hablar(dicho(), () => setTimeout(seguir, 500));
+}
+$('#play').addEventListener('click', () => {
+  if (sonando) return parar();
+  if (ply >= ej.jugadas.length) ply = 0;
+  sonando = true; $('#estado').textContent = ''; boton(); seguir();
+});
+const paso = d => { const n = Math.max(0, Math.min(ej.jugadas.length, ply + d)); if (n === ply) return; ply = n; ver(); if (!ply) parar(); else hablar(dicho(), () => { if (sonando) setTimeout(seguir, 500); }); boton(); };
+$('#ant').addEventListener('click', () => paso(-1));
+$('#sig').addEventListener('click', () => paso(1));
+
+// ---------- Ajustes y frases sueltas
+function ponerVoces() {
+  const l = voces(), s = $('#voz'), antes = s.value || localStorage.getItem('voz-prueba');
+  s.replaceChildren(...l.map(v => new Option(`${v.name} · ${/ES$/i.test(v.lang) ? 'España' : v.lang}`, v.voiceURI)));
+  if (l.some(v => v.voiceURI === antes)) s.value = antes;
+  $('#estado').textContent = l.length ? '' : 'Este navegador no ofrece ninguna voz en español.';
+}
+$('#voz').addEventListener('change', () => { localStorage.setItem('voz-prueba', $('#voz').value); if (!sonando) hablar('Hola, Manuel. Así sueno yo.'); });
+$('#vel').value = 1; const vtxt = () => { $('#vtxt').textContent = (+$('#vel').value).toFixed(2).replace('.', ',') + ' ×'; };
+$('#vel').addEventListener('input', vtxt); vtxt();
+ponerVoces(); speechSynthesis.addEventListener?.('voiceschanged', ponerVoces);
+for (const f of ['Cf4 (española)', 'Nf4 (inglesa)', '♞f4 (dibujo)', '15.Axd7+ Cxd7 16.Db8+!! Cxb8 17.Td8#', 'Tras 8…Db4+ se cambian las damas; el rey va a Re2.', 'O-O-O y la torre queda en d1. Luego, e8=D.']) {
+  const b = document.createElement('button'); b.className = 'btn'; b.textContent = '🔊 ' + f;
+  b.addEventListener('click', () => { parar(); hablar(f); });
+  $('#frases').append(b);
+}
+ver(); boton();
+addEventListener('pagehide', () => speechSynthesis.cancel());
+window.__prueba = { aVoz, sanAVoz };
+</script>
+</body>
+</html>
