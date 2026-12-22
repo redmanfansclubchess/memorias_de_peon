@@ -2,7 +2,7 @@
 //  MdP · sw.js — guarda la app en el dispositivo para usarla sin conexión.
 //  Al publicar una versión nueva, cambia VERSION para que se actualice.
 // =====================================================================
-const VERSION = 'mdp-6.27.0';
+const VERSION = 'mdp-6.28.0';
 const APP = [
   './', './index.html', './css/mdp.css', './js/app.js', './js/datos.js', './js/fusion.js', './js/tablero.js', './js/biblioteca.js', './js/repaso.js', './js/repertorio.js', './js/partidas.js', './js/comentar.js', './js/fuentes.js', './js/titulos.js', './js/apuntes.js', './js/jugar.js', './js/motor.js', './js/fallos.js', './js/analisis.js', './js/freestyle.js', './js/adivina.js', './js/calculo.js', './js/aperturas.js', './js/aperturas-lichess.json', './js/modo.js', './js/regalo.js',
   './js/motor/stockfish-19-lite-single.js', './js/motor/stockfish-19-lite-single.wasm',

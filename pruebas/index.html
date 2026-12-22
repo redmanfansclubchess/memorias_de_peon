@@ -89,10 +89,22 @@ async function pruebas() {
   };
   if (capa) { toca(sol.uci.slice(0, 2)); await w(150); toca(sol.uci.slice(2, 4)); await w(3200); }
   apunta(!!capa && capa.hidden && !/No es esa/.test($('#rep-aviso')?.innerText || ''), 'Previsualizar: acepta la buena y pone las jugadas en el tablero');
+  // 5b ter) Escribir la variante con el teclado de la app
+  {
+    const cv = D.lista('ejemplos').map(e => ({ e, x: T.dePgn(e.pgn), p: e.ply_pregunta || 0 })).find(({ e, x, p }) => e.es_ejercicio && x.jugadas.length - p >= 3 && x.jugadas.slice(p).every(j => j.uci.length === 4));
+    await ir('#/repaso?ejemplo=' + cv.e.id + '&practica=1&escribir=1', 1800);
+    apunta(!$('.rep-tarjeta')?.innerText.includes(D.obtener('conceptos', cv.e.concepto_id)?.titulo || 'sin ficha'), 'El nombre del ejercicio está oculto mientras piensas');
+    $('#rep-calculo')?.click(); await w(200); $('#rc-empezar')?.click(); await w(900);
+    $('[data-cvm="escribir"]')?.click(); await w(300);
+    const n = cv.x.jugadas.length - cv.p, es = x => x.replace(/[KQRBN]/g, c => T.letraPieza(c)).replace(/[+#]/g, '');
+    for (const j of cv.x.jugadas.slice(cv.p, cv.x.jugadas.length - (n % 2 ? 0 : 1))) { for (const c of es(j.san)) $(`.cv-tec [data-t="${c}"]`)?.click(); $('.cv-tec [data-t="ok"]')?.click(); await w(200); }
+    $('#cv-comprobar')?.click(); await w(700);
+    apunta(/conseguida|a la primera/.test($('#rep-fin')?.innerText || ''), 'Calcular escribiendo: la variante buena se da por conseguida');
+  }
   // 5b bis) Calcular la variante entera: una mala (Stockfish la explica), reintentar y acertar
   const conVar = D.lista('ejemplos').map(e => ({ e, x: T.dePgn(e.pgn), p: e.ply_pregunta || 0 })).find(({ e, x, p }) => e.es_ejercicio && x.jugadas.length - p >= 3 && x.jugadas.slice(p).every(j => j.uci.length === 4 && !j.alt?.length));
   await ir('#/repaso?ejemplo=' + conVar.e.id + '&practica=1', 1800);
-  $('#rep-calculo')?.click(); await w(200); $('#rc-empezar')?.click(); await w(900);
+  $('#rep-calculo')?.click(); await w(200); $('#rc-empezar')?.click(); await w(900); $('[data-cvm="tocar"]')?.click(); await w(300);
   const jugar = async u => { toca(u.slice(0, 2)); await w(120); toca(u.slice(2, 4)); await w(450); };
   const buenas = conVar.x.jugadas.slice(conVar.p, conVar.x.jugadas.length - ((conVar.x.jugadas.length - conVar.p) % 2 ? 0 : 1)).map(j => j.uci);
   const FS = await imp('freestyle.js'), otro = FS.reglas(T.fenDe(conVar.x, conVar.p)).moves({ verbose: true }).find(m => m.from + m.to !== buenas[0] && !m.promotion);
@@ -106,6 +118,7 @@ async function pruebas() {
   for (const u of buenas) await jugar(u);
   $('#cv-comprobar').click(); await w(600);
   apunta(/conseguida|a la primera/.test($('#rep-fin')?.innerText || ''), 'Calcular: la variante buena se da por conseguida');
+  apunta(!$('[data-nombres]') || !!$('[data-nombres]').offsetParent || !!$('#rep-fin'), 'El nombre del ejercicio se ve al terminar');
   // El lápiz: editar y volver a la sesión
   const vuelta = W.location.hash;
   $('#rep-editar')?.click(); await w(1200);

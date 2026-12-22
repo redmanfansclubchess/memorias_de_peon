@@ -605,7 +605,7 @@ body.enfoque .ej-pie { margin-top: 12px; }
 .rc-n { display: flex; gap: 6px; } .rc-n .btn { min-width: 44px; justify-content: center; padding-inline: 10px; flex: none !important; }
 .rc-n .btn.on { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 14%, var(--papel)); font-weight: 700; }
 .cv-caja { margin: 0 0 10px; } .cv-caja .rc-como { font-size: 13.5px; color: var(--suave); margin: 4px 0 0; }
-.cv-tit { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; } .cv-tit > b { font-size: 18px; } #cv-cuenta { color: var(--suave); font-variant-numeric: tabular-nums; flex: 1 1 auto; }
+.cv-tit { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; } .cv-tit { gap: 4px 8px; } .cv-tit > b { font-size: 17px; white-space: nowrap; } #cv-cuenta { color: var(--suave); font-variant-numeric: tabular-nums; flex: 1 1 auto; }
 .que { display: contents; } .que > summary { list-style: none; cursor: pointer; flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--linea); color: var(--acento); font-weight: 700; font-size: 14px; display: grid; place-items: center; position: relative; }
 .que > summary::-webkit-details-marker { display: none; } .que > summary::after { content: ""; position: absolute; inset: -9px; }
 .que-txt { flex: 1 0 100%; font-size: 14px; color: var(--suave); } .que-txt p { margin: 6px 0 0; } .que-txt b { color: var(--texto); }
@@ -623,7 +623,17 @@ body.enfoque .ej-pie { margin-top: 12px; }
 .rep-libre .ins-sin { font-size: 13px; padding: 3px 11px; } .rep-libre .ins-sin .tick-c { width: 15px; height: 15px; }
 .sr-caja { width: min(400px, 100%); text-align: left; } .sr-caja h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; } .modal-caja.sr-caja p { font-family: var(--sans); font-size: 15px; }
 .rep-libre { margin: -4px 0 8px; }
-.calc-t .ico:first-child { color: var(--acento); }
+.reto .etq { display: flex; align-items: center; gap: 6px; } .reto .etq .ico { color: var(--acento); flex: none; } .reto > b { font-size: 18px; }
+/* El nombre del ejercicio, oculto o a la vista */
+.con-nombre { display: flex; align-items: flex-start; gap: 10px; } .con-nombre > span { flex: 1; } .con-nombre .pn-no, .con-nombre.tapada .pn-si { display: none; } .con-nombre.tapada .pn-no { display: inline; }
+.pn-ay { flex: none; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1.5px solid var(--linea); background: none; color: var(--acento); font: 700 14px var(--sans); cursor: pointer; position: relative; margin-top: -2px; } .pn-ay::after { content: ""; position: absolute; inset: -9px; }
+/* Escribir las jugadas al calcular */
+.cv-modo { flex-wrap: nowrap; margin-left: auto; } .cv-modo button { padding: 6px 9px; } .cv-tit .que-txt { order: 2; } .cv-tec[hidden] { display: none; } .cv-tec { margin-bottom: 8px; }
+.ct-fila { display: flex; gap: 5px; margin-bottom: 5px; } .ct-teclas { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+.cv-tec output { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; border: 1.5px solid var(--acento); background: var(--papel); font-size: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; } .cv-tec output small { font-size: 14px; font-weight: 500; color: var(--suave); }
+.cv-tec button { height: 38px; min-width: 0; padding: 0; border-radius: 8px; border: 1px solid var(--linea); background: var(--papel); color: var(--texto); font: 600 18px var(--sans); cursor: pointer; touch-action: manipulation; }
+.cv-tec button:active { background: color-mix(in srgb, var(--acento) 22%, var(--papel)); } .cv-tec button:disabled { opacity: .45; }
+.ct-fila button { flex: 0 0 44px; } .cv-tec .ct-ok { flex-basis: 84px; font-size: 15px; background: var(--acento); border-color: var(--acento); color: var(--papel); } .cv-tec .ct-p { color: var(--acento); font-weight: 700; } .cv-tec .ct-e { font-size: 11.5px; letter-spacing: -.04em; white-space: nowrap; }
 .ej-previas { margin-top: 10px; } .ej-previas summary { cursor: pointer; color: var(--acento); padding: 6px 0; } .ej-previas summary small { color: var(--suave); }
 @media (max-width: 430px) { #rep-ayuda:has(#rep-calculo) .btn .ico { display: none; } #rep-ayuda:has(#rep-calculo) .btn { padding-left: 4px; padding-right: 4px; font-size: 14.5px; } }
 
@@ -2360,8 +2370,8 @@ details[open] > summary > .cu-fl { transform: rotate(225deg); margin-bottom: -4p
 .dr-acc { display: inline-flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
 .dr-pend { font-size: 12.5px; }
 .dr-pend.on { border-color: #b7791f; color: #b7791f; background: color-mix(in srgb, #e6b450 18%, var(--papel)); }
-.desafio-fin .etq .ico, .desafio-ini .etq .ico { vertical-align: -2px; margin-right: 2px; }
-.desafio-ini .fila-btn .btn.primario { white-space: normal; }
+.desafio-fin .etq .ico { vertical-align: -2px; margin-right: 2px; }
+.reto .fila-btn .btn.primario { white-space: normal; }
 /* Revisar ejercicios, uno tras otro */
 .rv-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; position: sticky; top: 60px; z-index: 5; background: var(--fondo); padding: 6px 0; }
 .rv-pos { font-size: 13.5px; font-weight: 600; color: var(--suave); text-align: center; }
@@ -2709,3 +2719,25 @@ cg-board square.current-premove { background-color: rgba(20, 30, 85, .5); }
    su propia capa, se quedan siempre en su sitio */
 html { overscroll-behavior-y: none; }
 .barra { -webkit-transform: translateZ(0); transform: translateZ(0); }
+/* Con el teclado de escribir jugadas la barra es más alta: hueco para deslizar el tablero por encima */
+main:has(.cv-tec:not([hidden])) { padding-bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 330px); }
+main:has(.con-columna .cv-tec) { padding-bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 40px); }
+.rep-aviso.flota { position: absolute; left: 12px; right: 12px; bottom: calc(100% + 6px); margin: 0; padding: 9px 12px; border: 1px solid var(--linea); border-radius: 10px; box-shadow: var(--sombra); font-size: 15px; } .rep-aviso.flota[hidden] { display: none; }
+.con-columna .rep-aviso.flota { position: static; margin: 0 0 8px; }
+#cv-cuenta { margin: 8px 0 0; white-space: nowrap; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cv-turno { display: inline-flex; align-items: center; gap: 8px; padding: 6px 15px 6px 10px; border-radius: 999px; font-size: 16.5px; line-height: 1.15; color: var(--texto); background: color-mix(in srgb, var(--acento) 18%, var(--papel)); }
+/* Crema si mueven las blancas, casi negro si mueven las negras */
+.cv-turno.b { color: #2a2118; background: #fffaf0; box-shadow: inset 0 0 0 2px #c9b592; } .cv-turno.n { color: #fff8ec; background: #33291f; box-shadow: inset 0 0 0 2px #6d5a45; }
+.cv-turno.rival, .cv-turno.yo { animation: cv-turno .35s ease-out; } @keyframes cv-turno { from { transform: scale(.9); } 60% { transform: scale(1.05); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cv-turno { animation: none !important; } }
+.cv-turno i { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #8a7355; } .cv-turno.b i { background: #fff; } .cv-turno.n i { background: #0f0c09; border-color: #d9c7a8; }
+/* En el móvil, mientras calculas se quita el menú de abajo y los botones se aprietan: caben el turno, el tablero y todo lo demás */
+@media (max-width: 700px) {
+  body:has(#cv-pensar:not([hidden])) { --barra: 0px; } body:has(#cv-pensar:not([hidden])) .barra { display: none; }
+  .rep-accion:has(#cv-pensar:not([hidden])) { padding: 8px 12px; }
+  #cv-pensar:has(.cv-tec:not([hidden])) { display: grid; grid-template-columns: repeat(4, auto) 1.3fr; gap: 6px; }
+  #cv-pensar .cv-tec { grid-column: 1 / -1; margin: 0; }
+  .rep-tarjeta:has(.cv-tec:not([hidden])) .rep-calc { padding: 5px 10px; } .rep-tarjeta:has(.cv-tec:not([hidden])) .rc-tit { display: none; } .rep-tarjeta:has(.cv-tec:not([hidden])) .rc-jug { font-size: 19px; line-height: 1.25; }
+  #cv-pensar:has(.cv-tec:not([hidden])) .cv-ayuda { display: contents; } #cv-pensar:has(.cv-tec:not([hidden])) .btn { font-size: 13px; padding: 0 6px; min-height: 40px; height: 40px; margin: 0; width: auto; min-width: 0; justify-content: center; }
+}
+@media (max-width: 389px) { #cv-pensar:has(.cv-tec:not([hidden])) { gap: 5px; grid-template-columns: repeat(4, auto) 1.2fr; } #cv-pensar:has(.cv-tec:not([hidden])) .btn { font-size: 12px; padding: 0 4px; letter-spacing: -.1px; } }
