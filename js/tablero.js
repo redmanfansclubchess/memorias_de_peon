@@ -1199,6 +1199,41 @@ export function leyendaFlechas() {
     <p><b>Círculos</b> ${COLORES_CIRCULO.map(([k, n]) => `<span><u class="${k}"></u>${n}</span>`).join('')}</p></details>`;
 }
 
+// Pista: el círculo de la app (marrón, parpadeando) en la pieza que hay que mover
+const circuloPista = sq => ({ orig: sq, brush: 'green', customSvg: { html: '<circle cx="50" cy="50" r="44" fill="none" stroke="#9a6b3c" stroke-width="7"><animate attributeName="opacity" values="1;.3;1" dur="1.6s" repeatCount="indefinite"/></circle>' } });
+
+// Una capa sobre el tablero que recoge los toques cuando las piezas no se ven donde de verdad están
+// (previsualizar y calcular): casilla de salida y casilla de llegada, tocando o arrastrando.
+//  esSuya(sq): hay una pieza de quien mueve (cambias de idea) · intentar(o, d): la jugada elegida
+function capaToques(tablero, api, orientacion, { libre, esSuya, intentar }) {
+  const capa = document.createElement('div');
+  capa.className = 'calc-capa'; tablero.append(capa);
+  let origen = null, abajoEn = null;
+  const casilla = e => {
+    const r = capa.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * 8), y = Math.floor((e.clientY - r.top) / r.height * 8);
+    if (x < 0 || x > 7 || y < 0 || y > 7) return null;
+    return orientacion === 'white' ? 'abcdefgh'[x] + (8 - y) : 'abcdefgh'[7 - x] + (y + 1);
+  };
+  const marcar = (...sqs) => { origen = sqs.length === 1 ? sqs[0] : null; api.state.highlight.custom = new Map(sqs.map(q => [q, 'mdp-sel'])); api.state.dom.redraw(); };
+  const jugar = (o, d) => { if (esSuya(d)) return marcar(d); marcar(); intentar(o, d); };
+  capa.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || !libre()) return;
+    e.preventDefault();
+    const sq = casilla(e); if (!sq) return;
+    if (origen && origen !== sq) { abajoEn = null; return jugar(origen, sq); }
+    abajoEn = { sq, suelta: origen === sq };
+    marcar(sq);
+    try { capa.setPointerCapture(e.pointerId); } catch { /* da igual */ }
+  });
+  capa.addEventListener('pointerup', e => {   // también arrastrando, o tocando otra vez para soltarla
+    const a = abajoEn; abajoEn = null; if (!a || !libre()) return;
+    const sq = casilla(e);
+    if (sq && sq !== a.sq) jugar(a.sq, sq); else if (a.suelta) marcar();
+  });
+  capa.addEventListener('pointercancel', () => { abajoEn = null; });
+  return { capa, marcar };
+}
+
 export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pausaInicio = 550, pedirPromocion, pistas = null, explicarAuto = false, cajaVer = null, otraLinea = null, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {}, mirarAtras = false, alMirar = () => {}, calculo = 0 } = {}) {
   contenedor.innerHTML = `<div class="tablero"></div>`;
   const turnoEn = ply => colorDe(fenDe(ej, ply));
@@ -1215,41 +1250,14 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   // desde la posición que imaginas: casilla de salida y casilla de llegada, aunque la pieza se vea en otro
   // sitio. Una capa encima recoge los toques, porque el tablero no sabe mover lo que aún no está ahí.
   const plyPreg = ply;
-  let vis = calculo ? Math.max(0, ply - calculo) : ply, ocupado = false, cerrado = false, origen = null, abajoEn = null;
+  let vis = calculo ? Math.max(0, ply - calculo) : ply, ocupado = false, cerrado = false;
   const imaginando = () => vis < plyPreg && ply === plyPreg && !terminado;
-  const capa = calculo ? document.createElement('div') : null;
-  if (capa) {
-    capa.className = 'calc-capa';
-    contenedor.querySelector('.tablero').append(capa);
-    const casilla = e => {
-      const r = capa.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * 8), y = Math.floor((e.clientY - r.top) / r.height * 8);
-      if (x < 0 || x > 7 || y < 0 || y > 7) return null;
-      return color === 'white' ? 'abcdefgh'[x] + (8 - y) : 'abcdefgh'[7 - x] + (y + 1);
-    };
-    const marcarOrigen = sq => { origen = sq; api.state.highlight.custom = sq ? new Map([[sq, 'mdp-sel']]) : new Map(); api.state.dom.redraw(); };
-    const intentar = (o, d) => {
-      const real = reglas(fenDe(ej, ply)), mia = real.get(d);
-      if (mia && mia.color === color[0]) return marcarOrigen(d);   // otra pieza tuya: cambias de idea
-      marcarOrigen(null);
-      if (!destinos(real).get(o)?.includes(d)) return alJugada({ ok: false, imposible: true, ply });
-      mover(o, d);
-    };
-    capa.addEventListener('pointerdown', e => {
-      if (!e.isPrimary || ocupado) return;
-      e.preventDefault();
-      const sq = casilla(e); if (!sq) return;
-      abajoEn = { sq, suelta: origen === sq };
-      if (origen && origen !== sq) { abajoEn = null; const o = origen; return intentar(o, sq); }
-      marcarOrigen(sq);
-      try { capa.setPointerCapture(e.pointerId); } catch { /* da igual */ }
-    });
-    capa.addEventListener('pointerup', e => {   // también arrastrando, o tocando otra vez para soltarla
-      const a = abajoEn; abajoEn = null; if (!a || ocupado) return;
-      const sq = casilla(e);
-      if (sq && sq !== a.sq) intentar(a.sq, sq); else if (a.suelta) marcarOrigen(null);
-    });
-    capa.addEventListener('pointercancel', () => { abajoEn = null; });
-  }
+  const toques = calculo ? capaToques(contenedor.querySelector('.tablero'), api, color, {
+    libre: () => !ocupado,
+    esSuya: sq => reglas(fenDe(ej, ply)).get(sq)?.color === color[0],
+    intentar: (o, d) => (destinos(reglas(fenDe(ej, ply))).get(o)?.includes(d) ? mover(o, d) : alJugada({ ok: false, imposible: true, ply })),
+  }) : null;
+  const capa = toques?.capa;
   // Las jugadas que imaginabas, una a una en el tablero (al responder, o como pista)
   async function desfile(hasta) {
     ocupado = true;
@@ -1295,7 +1303,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     }, 0);
   }
   const ponerPosicion = (formas = []) => {
-    const k = imaginando() ? vis : ply;   // en cálculo mental, la posición que se enseña va por detrás
+    const k = imaginando() ? vis : ply;   // al previsualizar, la posición que se enseña va por detrás
     if (capa) capa.hidden = !imaginando();
     const fen = fenDe(ej, k), j = k ? ej.jugadas[k - 1] : null;
     const chess = reglas(fen), turno = colorDe(fen);
@@ -1319,8 +1327,6 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     if (propio || !explicarAuto) return propio;
     try { return sugerirComentario(fenDe(ej, k), j.uci, j.san, k ? ej.jugadas[k - 1] : null) || ''; } catch { return ''; }
   };
-  // Pista: el círculo de la app (marrón, parpadeando) en la pieza que hay que mover
-  const circuloPista = sq => ({ orig: sq, brush: 'green', customSvg: { html: '<circle cx="50" cy="50" r="44" fill="none" stroke="#9a6b3c" stroke-width="7"><animate attributeName="opacity" values="1;.3;1" dur="1.6s" repeatCount="indefinite"/></circle>' } });
   let pistasLinea = pistas;   // tu pista escrita de cada jugada tuya (no en «otra jugada buena»)
   // Al entrenar, los dibujos de tu posición son tu pista: no se ven mientras piensas (salvo si la
   // pides) y, una vez movido, ya no salen. Mientras piensa el rival se ven los dibujos de su
@@ -1511,6 +1517,71 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
       errores++;
       ensenar();
     },
+  };
+}
+
+// ---------------------------------------------------------------------
+//  CALCULAR UNA VARIANTE: el tablero no se mueve. Tocas tus jugadas y las del rival, y se van
+//  apuntando en una posición que no se ve. Corregir y enseñar lo hace app.js con mostrar().
+//  previas: medias jugadas antes de la pregunta en las que se queda el tablero (previsualizar)
+//  alCambiar(movs) al apuntar o quitar · alImposible() si la jugada no se puede hacer
+// ---------------------------------------------------------------------
+export function crearCalculoVariante(contenedor, ej, { color = 'white', inicio = 0, previas = 0, pedirPromocion, alCambiar = () => {}, alImposible = () => {} } = {}) {
+  contenedor.innerHTML = '<div class="tablero"></div>';
+  let vis = Math.max(0, inicio - previas), movs = [], activo = true, cerrado = false, apagar = null;
+  const real = () => (movs.length ? movs.at(-1).fen : fenDe(ej, inicio));
+  const { api, cerrar } = montar(contenedor.querySelector('.tablero'), {
+    fen: fenDe(ej, vis), orientation: color, turnColor: colorDe(fenDe(ej, vis)),
+    movable: { free: false, color: undefined, dests: new Map() },
+    draggable: { enabled: false }, selectable: { enabled: false }, drawable: { enabled: true, eraseOnClick: true },
+  }, { caja: contenedor.closest('.rep-tarjeta') || null, abajo: () => (document.querySelector('.rep-accion')?.offsetHeight || 0) + 10,
+    alAjustar: (lado, lateral) => contenedor.closest('.rep-tarjeta')?.classList.toggle('con-columna', lateral) });
+  const toques = capaToques(contenedor.querySelector('.tablero'), api, color, {
+    libre: () => activo,
+    esSuya: sq => { const c = reglas(real()); return c.get(sq)?.color === c.turn(); },
+    async intentar(o, d) {
+      const c = reglas(real()), p = c.get(o);
+      if (!destinos(c).get(o)?.includes(d)) return alImposible();
+      let promotion;
+      if (p?.type === 'p' && (d[1] === '8' || d[1] === '1')) {
+        activo = false; promotion = pedirPromocion ? await pedirPromocion(p.color === 'w' ? 'white' : 'black') : 'q'; activo = true;
+        if (!promotion || cerrado) return;
+      }
+      apuntar(c.move({ from: o, to: d, promotion }), c.fen());
+      toques.marcar(o, d);   // un destello en las dos casillas: el toque ha entrado
+      clearTimeout(apagar); apagar = setTimeout(() => { if (!cerrado) toques.marcar(); }, 350);
+    },
+  });
+  toques.capa.addEventListener('pointerdown', () => clearTimeout(apagar), true);
+  function apuntar(m, fen) {
+    movs.push({ uci: m.from + m.to + (m.promotion || ''), san: m.san, fen, comentario: '', formas: [] });
+    efecto('mover'); alCambiar(movs);
+  }
+  // Una posición en el tablero (la que sea): la última jugada marcada y sus flechas
+  function mostrar(fen, { uci = null, san = null, formas = [] } = {}) {
+    if (cerrado) return;
+    const c = reglas(fen), t = colorDe(fen);
+    api.set({ fen, turnColor: t, lastMove: uci ? [uci.slice(0, 2), uci.slice(2, 4)] : undefined, check: c.inCheck() ? t : false });
+    toques.marcar(); api.setAutoShapes(formas);
+    if (san) sonidoDe(san);
+  }
+  const enVis = () => { const j = vis ? ej.jugadas[vis - 1] : null; return [fenDe(ej, vis), { uci: j?.uci }]; };
+  mostrar(...enVis());
+  return {
+    cerrar: () => { cerrado = true; clearTimeout(apagar); cerrar(); },
+    movs: () => movs, visto: () => vis, tocaA: () => (colorDe(real()) === color ? 'yo' : 'rival'),
+    faltan: () => Math.ceil((inicio - vis) / 2), acabada: () => reglas(real()).isGameOver(),
+    recortar(n) { movs = movs.slice(0, n); toques.marcar(); alCambiar(movs); },
+    meter(uci) { const c = reglas(real()); apuntar(c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined }), c.fen()); },
+    // pensar(true): el tablero quieto, para tocar · pensar(false): solo se mira
+    pensar(si) { activo = si; toques.capa.hidden = !si; if (si) mostrar(...enVis()); },
+    async ensenarUna() {
+      activo = false;
+      for (const hasta = Math.min(inicio, vis + 2); vis < hasta;) { vis++; const [f, o] = enVis(); mostrar(f, { ...o, san: ej.jugadas[vis - 1].san }); await new Promise(r => setTimeout(r, 420)); if (cerrado) return; }
+      activo = true;
+    },
+    marcarPieza: sq => api.setAutoShapes([circuloPista(sq)]),
+    mostrar,
   };
 }
 

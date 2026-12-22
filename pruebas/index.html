@@ -55,7 +55,7 @@ async function pruebas() {
   apunta(D.lista('momentos').length === 0 && D.lista('repertorio').length === 0, 'Sin momentos ni repertorio');
   // 2) Todas las pantallas, sin errores
   const id = t => D.lista(t)[0]?.id, mod = D.lista('partidas').find(p => p.clase === 'modelo'), ej = D.lista('ejemplos')[0], lib = D.lista('libros')[0];
-  const rutas = ['inicio', 'conceptos', 'bloque/' + id('bloques'), 'concepto/' + id('conceptos'), 'editar/' + id('conceptos'), 'ejemplo/' + ej.id, 'catalogo', 'entrenar', 'ajustes', 'repertorio', 'importar-lineas', 'partidas', 'modelos', 'partida/' + mod.id, 'resumen-partidas', 'motor-partidas', 'importar-clase', 'clases', 'clase/' + id('clases'), 'apuntes/' + id('clases'), 'notas', 'glosario', 'rutina', 'guia', 'biblioteca', 'cuaderno', 'ej/' + ej.id, 'libros', 'libro/' + lib.id, 'repaso?n=5', 'revisar', 'desafio', 'woodpecker', 'progreso', 'tecnicas', 'preguntas', 'jugar', 'adivina/' + mod.id];
+  const rutas = ['calculo', 'inicio', 'conceptos', 'bloque/' + id('bloques'), 'concepto/' + id('conceptos'), 'editar/' + id('conceptos'), 'ejemplo/' + ej.id, 'catalogo', 'entrenar', 'ajustes', 'repertorio', 'importar-lineas', 'partidas', 'modelos', 'partida/' + mod.id, 'resumen-partidas', 'motor-partidas', 'importar-clase', 'clases', 'clase/' + id('clases'), 'apuntes/' + id('clases'), 'notas', 'glosario', 'rutina', 'guia', 'biblioteca', 'cuaderno', 'ej/' + ej.id, 'libros', 'libro/' + lib.id, 'repaso?n=5', 'revisar', 'desafio', 'woodpecker', 'progreso', 'tecnicas', 'preguntas', 'jugar', 'adivina/' + mod.id];
   const antes = errores.length, vacias = [];
   for (const r of rutas) { await ir('#/' + r, 700); if (($('main')?.innerText.trim().length || 0) < 20) vacias.push(r); }
   apunta(errores.length === antes && !vacias.length, `${rutas.length} pantallas sin errores${vacias.length ? ' · vacías: ' + vacias.join(', ') : ''}`);
@@ -75,20 +75,42 @@ async function pruebas() {
   $$('main button, main a').find(b => b.innerText.trim() === 'Analizar')?.click(); await w(800);
   $$('button, a').find(b => /stockfish de la app/i.test(b.innerText))?.click();
   apunta(!!await hasta(() => /Profundidad\s*\d+/.test($('main')?.innerText || ''), 25000), 'Stockfish analiza (sin conexión, aquí dentro)');
-  // 5b) Cálculo mental: el tablero va por detrás y se juega desde la posición imaginada
+  // 5b) Previsualizar: el tablero va por detrás y se juega desde la posición imaginada
   const conAntes = D.lista('ejemplos').find(e => e.es_ejercicio && (e.ply_pregunta || 0) >= 6);
   const eC = T.dePgn(conAntes.pgn), sol = eC.jugadas[conAntes.ply_pregunta], abajo = T.fenDe(eC, conAntes.ply_pregunta).split(' ')[1];
   await ir('#/repaso?ejemplo=' + conAntes.id + '&practica=1', 1800);
   $('#rep-calculo')?.click(); await w(200);
-  apunta($$('[data-calc]').length === 3, 'Cálculo mental: ofrece 1, 2 o 3 jugadas');
-  $('[data-calc="2"]')?.click(); await w(900);
+  apunta($$('[data-previas]').length === 4, 'Cálculo: previsualizar No, 1, 2 o 3 jugadas');
+  $('[data-previas="2"]')?.click(); await w(100); $('[data-variante="0"]')?.click(); await w(100); $('#rc-empezar')?.click(); await w(900);
   const capa = $('.calc-capa');
-  const toca = sq => {
+  const toca = (sq, capa = $('.calc-capa'), abajo = $('.orientation-black') ? 'b' : 'w') => {
     const b = capa.getBoundingClientRect(), x = 'abcdefgh'.indexOf(sq[0]), y = +sq[1] - 1, c = abajo === 'w' ? [x, 7 - y] : [7 - x, y];
     for (const t of ['pointerdown', 'pointerup']) capa.dispatchEvent(new W.PointerEvent(t, { bubbles: true, isPrimary: true, pointerId: 1, clientX: b.left + (c[0] + .5) * b.width / 8, clientY: b.top + (c[1] + .5) * b.height / 8 }));
   };
   if (capa) { toca(sol.uci.slice(0, 2)); await w(150); toca(sol.uci.slice(2, 4)); await w(3200); }
-  apunta(!!capa && capa.hidden && !/No es esa/.test($('#rep-aviso')?.innerText || ''), 'Cálculo mental: acepta la buena y pone las jugadas en el tablero');
+  apunta(!!capa && capa.hidden && !/No es esa/.test($('#rep-aviso')?.innerText || ''), 'Previsualizar: acepta la buena y pone las jugadas en el tablero');
+  // 5b bis) Calcular la variante entera: una mala (Stockfish la explica), reintentar y acertar
+  const conVar = D.lista('ejemplos').map(e => ({ e, x: T.dePgn(e.pgn), p: e.ply_pregunta || 0 })).find(({ e, x, p }) => e.es_ejercicio && x.jugadas.length - p >= 3 && x.jugadas.slice(p).every(j => j.uci.length === 4 && !j.alt?.length));
+  await ir('#/repaso?ejemplo=' + conVar.e.id + '&practica=1', 1800);
+  $('#rep-calculo')?.click(); await w(200); $('#rc-empezar')?.click(); await w(900);
+  const jugar = async u => { toca(u.slice(0, 2)); await w(120); toca(u.slice(2, 4)); await w(450); };
+  const buenas = conVar.x.jugadas.slice(conVar.p, conVar.x.jugadas.length - ((conVar.x.jugadas.length - conVar.p) % 2 ? 0 : 1)).map(j => j.uci);
+  const FS = await imp('freestyle.js'), otro = FS.reglas(T.fenDe(conVar.x, conVar.p)).moves({ verbose: true }).find(m => m.from + m.to !== buenas[0] && !m.promotion);
+  await jugar(otro.from + otro.to);
+  let cF = FS.reglas(T.fenDe(conVar.x, conVar.p)); cF.move(otro);
+  for (let k = 1; k < buenas.length && !cF.isGameOver(); k++) { const m = cF.moves({ verbose: true }).find(x => !x.promotion); await jugar(m.from + m.to); cF.move(m); }
+  $('#cv-comprobar')?.click();
+  apunta(!!await hasta(() => $('#cv-otra')?.offsetParent && /no es la/i.test($('#rep-aviso')?.innerText || ''), 6000), 'Calcular: una jugada mala se corrige al final');
+  apunta(!!await hasta(() => !/mira por qué/.test($('#rep-pistas')?.innerText || 'mira por qué') && $('#rep-pistas').innerText.trim(), 25000), 'Calcular: Stockfish la explica');
+  $('#cv-otra').click(); await w(300);
+  for (const u of buenas) await jugar(u);
+  $('#cv-comprobar').click(); await w(600);
+  apunta(/conseguida|a la primera/.test($('#rep-fin')?.innerText || ''), 'Calcular: la variante buena se da por conseguida');
+  // El lápiz: editar y volver a la sesión
+  const vuelta = W.location.hash;
+  $('#rep-editar')?.click(); await w(1200);
+  const enEditor = W.location.hash === '#/ejemplo/' + conVar.e.id; $('#guardar')?.click(); await w(1500);
+  apunta(enEditor && W.location.hash === vuelta && !!$('.rep-final'), 'Lápiz: se edita y se vuelve a la sesión');
   // 5c) Técnicas: se abren y se añaden
   await ir('#/tecnicas', 1200);
   const antesT = $$('.tec').length;

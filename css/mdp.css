@@ -594,20 +594,36 @@ body.enfoque .ej-pie { margin-top: 12px; }
 .tec-cuerpo .nota { flex: 1 0 100%; display: flex; justify-content: space-between; gap: 10px; margin: 0; } .tec-editar { margin-left: auto; color: var(--acento); padding: 4px 0 4px 12px; }
 .tec-nueva { margin-top: 16px; } .tec-ocultas { margin-top: 14px; color: var(--suave); font-size: 14px; }
 .tec-ocultas .fila-btn { align-items: center; justify-content: space-between; }
-/* Cálculo mental */
+/* Cálculo de variantes: previsualizar y calcular */
 .calc-capa { position: absolute; inset: 0; z-index: 6; cursor: pointer; touch-action: none; } .calc-capa[hidden] { display: none; }
 .rep-tablero .tablero:has(> .calc-capa) { position: relative; }
 .rep-calc { background: color-mix(in srgb, var(--acento) 9%, var(--papel)); border-left: 3px solid var(--acento); border-radius: 8px; padding: 8px 12px; margin: 0 0 10px; }
-.rep-calc p { margin: 0; } .rc-jug { font-size: 16px; } .rc-jug span { font-weight: 700; white-space: nowrap; } .rc-jug .vista { opacity: .45; }
+.rep-calc p { margin: 0; } .rep-calc .rc-tit { font-size: 13px; font-weight: 600; color: var(--acento); } .rc-jug { font-size: 23px; line-height: 1.35; } .rc-jug span { font-weight: 700; white-space: nowrap; margin-right: 8px; } .rc-jug .vista { opacity: .45; }
 .rep-calc .rc-como { font-size: 13.5px; color: var(--suave); margin-top: 4px; }
-.rep-calc-elige { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 8px; } .rep-calc-elige[hidden] { display: none; }
-.rc-n { display: flex; gap: 6px; } .rc-n .btn { min-width: 48px; justify-content: center; }
+.rep-calc-elige { padding: 2px 2px 10px; } .rep-calc-elige[hidden] { display: none; }
+.rep-calc-elige p { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; } .rep-calc-elige p > span:first-child { font-weight: 600; } .rep-calc-elige small { color: var(--suave); }
+.rc-n { display: flex; gap: 6px; } .rc-n .btn { min-width: 44px; justify-content: center; padding-inline: 10px; flex: none !important; }
+.rc-n .btn.on { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 14%, var(--papel)); font-weight: 700; }
+.cv-caja { margin: 0 0 10px; } .cv-caja .rc-como { font-size: 13.5px; color: var(--suave); margin: 4px 0 0; }
+.cv-tit { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; } .cv-tit > b { font-size: 18px; } #cv-cuenta { color: var(--suave); font-variant-numeric: tabular-nums; flex: 1 1 auto; }
+.que { display: contents; } .que > summary { list-style: none; cursor: pointer; flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--linea); color: var(--acento); font-weight: 700; font-size: 14px; display: grid; place-items: center; position: relative; }
+.que > summary::-webkit-details-marker { display: none; } .que > summary::after { content: ""; position: absolute; inset: -9px; }
+.que-txt { flex: 1 0 100%; font-size: 14px; color: var(--suave); } .que-txt p { margin: 6px 0 0; } .que-txt b { color: var(--texto); }
+.aj-calc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 12px 0 8px; } .aj-calc .aj-sub { margin: 0; }
+.rep-accion .cv-ayuda { margin-bottom: 8px; gap: 6px; } .rep-accion .cv-ayuda .btn { padding-inline: 4px; font-size: 14.5px; min-width: 0; justify-content: center; }
+.cv-lineas { display: flex; gap: 8px; margin-top: 10px; } .cv-lineas .btn { flex: 1; justify-content: center; }
+.cv-lineas .on { border-color: var(--ok); color: var(--ok); font-weight: 700; } .cv-lineas .on.ko { border-color: var(--peligro); color: var(--peligro); }
+.cv-pasos .btn { margin: 0; } .cv-pasos .rm-txt { flex: 1; max-width: 340px; } .cv-caja[hidden], .rep-calc[hidden], .cv-lineas[hidden], .cv-pasos[hidden] { display: none; } .cv-pasos .rm-txt { min-height: 62px; display: flex; flex-direction: column; justify-content: center; } .cv-pasos .rm-txt b { font-size: 17px; } .cv-pasos .rm-txt b.ok { color: var(--ok); } .cv-pasos .rm-txt b.ko { color: var(--peligro); } .cv-pasos .rm-txt small { display: block; font-size: 13.5px; }
+.cv-hay { margin: 0; text-align: center; color: var(--suave); } .cv-hay b { color: var(--texto); } #f-calculo small { display: block; color: var(--suave); }
+.cv-idea { padding: 14px; } .cv-idea p { margin: 0 0 10px; }
+.cv-cifras { grid-template-columns: 1fr 1fr; } .cv-det { text-align: center; }
+.rep-enlaces .lapiz { flex: 0 0 auto; margin-left: auto; padding-inline: 14px; } .rep-enlaces .lapiz[hidden] { display: none; }
+.guia-frase { font-family: var(--serif); font-size: 18px; border-left: 3px solid var(--acento); padding-left: 12px; margin: 12px 0; }
+.ins-sin { gap: 5px; } .ins-sin .tick-c { width: 13px; height: 13px; border-width: 1.5px; } .ins-sin[data-sinrev] { cursor: pointer; position: relative; } .ins-sin[data-sinrev]::after { content: ""; position: absolute; inset: -8px -4px; }
+.rep-libre .ins-sin { font-size: 13px; padding: 3px 11px; } .rep-libre .ins-sin .tick-c { width: 15px; height: 15px; }
+.sr-caja { width: min(400px, 100%); text-align: left; } .sr-caja h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; } .modal-caja.sr-caja p { font-family: var(--sans); font-size: 15px; }
 .rep-libre { margin: -4px 0 8px; }
-.calc-t { display: flex; gap: 12px; margin-top: 14px; } .calc-t > .ico { color: var(--acento); flex: none; }
-.calc-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; } .calc-txt > small { color: var(--suave); }
-.calc-ns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-.calc-ns .btn { flex-direction: column; gap: 0; padding: 7px 4px; text-align: center; } .calc-ns b { font-size: 18px; } .calc-ns small { font-size: 12px; color: var(--suave); font-weight: 400; }
-.calc-ns .on { border-color: var(--acento); } .calc-ns [aria-disabled] { opacity: .45; pointer-events: none; }
+.calc-t .ico:first-child { color: var(--acento); }
 .ej-previas { margin-top: 10px; } .ej-previas summary { cursor: pointer; color: var(--acento); padding: 6px 0; } .ej-previas summary small { color: var(--suave); }
 @media (max-width: 430px) { #rep-ayuda:has(#rep-calculo) .btn .ico { display: none; } #rep-ayuda:has(#rep-calculo) .btn { padding-left: 4px; padding-right: 4px; font-size: 14.5px; } }
 

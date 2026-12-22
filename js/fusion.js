@@ -26,6 +26,7 @@ const CONTADORES = [
   ['ajustes', 'datos', 'estudio', 'tarjetas', '*', /^(w|r|p|mal)$/],
   ['ajustes', 'datos', 'estudioExtra', '*'],
   ['ajustes', 'datos', 'woodpecker', 'ciclo', 'curso', /^(seg|bien|regular|mal)$/],
+  ['ajustes', 'datos', 'calculoEst', /^(bien|fallos|no)$/],
   ['tarjetas', /^(aciertos|fallos)$/],
 ];
 // Listas que son conjuntos: se unen (lo añadido en cada lado se queda; lo quitado, se quita)
