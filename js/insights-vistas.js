@@ -42,8 +42,8 @@ function textoDebil(d, ver = verSan) {
   if (!d.salida) return d;
   const s = d.salida, ap = s.f.rep.apertura.nombre, j = num(s.ply, s.san, ver);
   return d.k === 'salida'
-    ? { ...d, titulo: `${ap}: no juegas tu línea`, frase: `${s.esperada ? `Tienes preparada ${num(s.kl, s.esperada, ver)} y juegas ${j}` : `Te sales con ${j}`}: ${veces(s.n)}, ${s.pct} % de los puntos.` }
-    : { ...d, titulo: `${ap}: el rival te sorprende`, frase: `Te juegan ${j} y no lo tienes preparado: ${veces(s.n)}, ${s.pct} % de los puntos.` };
+    ? { ...d, titulo: `${ap}: no juegas tu línea`, frase: `${s.esperada ? `Tienes preparada ${num(s.kl, s.esperada, ver)} y juegas ${j}` : `Te sales con ${j}`}: ${veces(s.n)}, ${s.pct} % de los puntos.`, corto: { titulo: `${ap}: no juegas tu línea`, frase: s.esperada ? `Juegas ${j} en vez de ${num(s.kl, s.esperada, ver)}` : `Te sales con ${j}` } }
+    : { ...d, titulo: `${ap}: el rival te sorprende`, frase: `Te juegan ${j} y no lo tienes preparado: ${veces(s.n)}, ${s.pct} % de los puntos.`, corto: { titulo: `${ap}: el rival te sorprende`, frase: `Te juegan ${j} y no lo tienes preparado` } };
 }
 // «Entrenarlo»: adónde lleva cada consejo
 function entrenar(d, S, volver = AQUI) {
@@ -160,7 +160,7 @@ export function montarInsights(caja) {
 // ---------------------------------------------------------------------
 export function montarConsejo(caja) {
   if (!caja) return;
-  const hoy = C.hoy(), huella = `2|${hoy}|${D.lista('partidas').length}`;
+  const hoy = C.hoy(), huella = `3|${hoy}|${D.lista('partidas').length}`;
   const poner = c => {
     caja.innerHTML = c?.titulo ? `<a class="tarjeta dia consejo" href="${esc(c.href || AQUI)}"><span class="etq">El consejo de hoy</span><h2>${esc(c.titulo)}</h2><p>${esc(c.frase)}</p><span class="mas-txt">${esc(c.href ? c.txt : 'Ver mi juego')} ${C.ico('flecha', 'peq')}</span></a>` : '';
     caja.parentElement.classList.toggle('dos', !!c?.titulo && !!caja.previousElementSibling);
@@ -173,7 +173,7 @@ export function montarConsejo(caja) {
     for (const fuente of ['lichess', 'stockfish']) {
       const S = I.resumir(C, { ...I.DE_SERIE, fuente }); if (!S.debiles.length) continue;
       const d = textoDebil(S.debiles[diaN() % S.debiles.length]), e = entrenar(d, S, '#/inicio');
-      c = { titulo: d.titulo, frase: d.frase, href: e?.href, txt: e?.txt }; break;
+      c = { ...(d.corto || { titulo: d.titulo, frase: d.frase }), href: e?.href, txt: e?.txt }; break;
     }
     // Sin consejo no se guarda nada: quizá aún están llegando tus partidas, y se mira otra vez al volver a Inicio
     if (c) try { localStorage.setItem('mdp-consejo', JSON.stringify({ huella, ...c })); } catch { /* sin almacenamiento */ }

@@ -2891,7 +2891,7 @@ main:has(.con-columna .cv-tec) { padding-bottom: calc(var(--barra) + env(safe-ar
 .par > .tarjeta, .par > #consejo > .tarjeta { margin: 0; display: flex; flex-direction: column; align-items: flex-start; height: 100%; box-sizing: border-box; }
 .par > #consejo:empty { display: none; }
 .par .mas-txt { margin-top: auto; padding-top: 6px; }
-.consejo { --c: var(--acento); } .consejo p { margin: 0; color: var(--suave); font-size: calc(15px + var(--ll)); line-height: 1.4; }
+.consejo { --c: var(--acento); } .consejo p { margin: 0; color: var(--suave); font-size: 13.3333px; line-height: 1.5; }   /* la misma que .tarjeta.wp small */
 .consejo h2 { text-wrap: balance; }
 @media (min-width: 600px) {
   .par { gap: 16px; margin-bottom: 14px; } .par.dos { grid-template-columns: repeat(2, minmax(0, 1fr)); } .par.dos h2 { font-size: 22px; line-height: 1.25; }
@@ -2899,7 +2899,7 @@ main:has(.con-columna .cv-tec) { padding-bottom: calc(var(--barra) + env(safe-ar
 @media (max-width: 599px), (max-height: 480px) {
   .par.dos .tarjeta { padding: 11px 14px 12px; } .par.dos .etq { padding-right: 92px; }
   .par.dos .mas-txt { position: absolute; top: 6px; right: 12px; margin: 0; padding: 4px 0; }
-  .par.dos h2 { font-size: 19px; line-height: 1.25; margin: 3px 0; } .par.dos blockquote { font-size: calc(16px + var(--ll)); line-height: 1.35; margin: 2px 0 0; } .consejo p { font-size: calc(14.5px + var(--ll)); line-height: 1.35; }
+  .par.dos h2 { font-size: 19px; line-height: 1.25; margin: 3px 0; } .par.dos blockquote { font-size: calc(16px + var(--ll)); line-height: 1.35; margin: 2px 0 0; }
 }
 /* 6.31.1: «Repaso de hoy» en el iPad: tres botones arriba y dos abajo */
 @media (min-width: 600px) and (max-width: 1099px) {

@@ -199,6 +199,9 @@ export const PORQUE = { vista: 'No lo vi', prisa: 'Con prisas', plan: 'No sabía
 // ---------------------------------------------------------------------
 //  TUS PUNTOS DÉBILES, del que más pesa al que menos (como mucho 5). «entrenar» dice qué abrir.
 // ---------------------------------------------------------------------
+// «corto»: título y una línea, para la tarjeta de Inicio; la explicación completa se queda en Mi progreso
+const LA_PIEZA = { P: 'el peón', N: 'el caballo', B: 'el alfil', R: 'la torre', Q: 'la dama' };
+const conEl = n => `${/^apertura/i.test(n) ? 'la' : 'el'} ${n.toLowerCase()}`;
 function puntosDebiles(S) {
   if (S.filas.length < MIN_CONSEJO) return [];
   const r = [], una = x => Math.max(2, Math.round(100 / x));
@@ -206,6 +209,7 @@ function puntosDebiles(S) {
   if (S.ventajas.length >= 4 && S.escapan.length >= 2) {
     const t = S.escapan.length / S.ventajas.length;
     if (t >= 0.25) r.push({ k: 'escapan', tema: 'rematar', peso: 10 + t * 100, titulo: `Consigues ventaja, pero ${S.escapan.length} de ${S.ventajas.length} se escapan`,
+      corto: { titulo: 'Se te escapa la ventaja', frase: `${S.escapan.length} de ${S.ventajas.length} partidas.${sueltas.length ? ' Remata una contra Stockfish.' : ''}` },
       frase: 'Ibas ganando de forma clara y no acabaste ganando. Remata una de esas posiciones contra Stockfish.', entrenar: sueltas.length ? { tipo: 'rematar', l: sueltas } : null });
   }
   const yo = S.salidas.find(x => x.quien === 'yo' && x.n >= 2 && x.pct <= 60);
@@ -213,14 +217,14 @@ function puntosDebiles(S) {
   const el = S.salidas.find(x => x.quien === 'rival' && x.n >= 2 && x.pct <= 60);
   if (el) r.push({ k: 'sorpresa', tema: 'repertorio', peso: 18 + 6 * Math.min(6, el.n) - el.pct / 5, salida: el, entrenar: { tipo: 'preparar', s: el } });
   const fase = S.fases.filter(x => x.n >= 60 && x.graves >= 3).sort((a, b) => b.pct - a.pct)[0];
-  if (fase) r.push({ k: 'fase', tema: 'fases', peso: fase.pct * 3, titulo: `Tu fase más floja: ${fase.nombre.toLowerCase()}`, frase: `Una de cada ${una(fase.pct)} jugadas tuyas ahí es un error grave.`, fase, entrenar: { tipo: 'errores', solo: 'fase:' + fase.k } });
+  if (fase) r.push({ k: 'fase', tema: 'fases', peso: fase.pct * 3, titulo: `Tu fase más floja: ${fase.nombre.toLowerCase()}`, frase: `Una de cada ${una(fase.pct)} jugadas tuyas ahí es un error grave.`, corto: { titulo: `Tu fase más floja: ${conEl(fase.nombre)}`, frase: `1 de cada ${una(fase.pct)} jugadas, error grave` }, fase, entrenar: { tipo: 'errores', solo: 'fase:' + fase.k } });
   const pz = S.piezas.find(x => x.k !== 'K' && x.n >= 40 && x.graves >= 2);
-  if (pz) r.push({ k: 'pieza', tema: 'piezas', peso: pz.caida * 6, titulo: `La pieza que más se te resiste: ${pz.nombre.toLowerCase()}`, frase: `Es con la que más pierdes por jugada: una de cada ${una(pz.pct)} es un error grave.`, pieza: pz, entrenar: { tipo: 'errores', solo: 'pieza:' + pz.k } });
+  if (pz) r.push({ k: 'pieza', tema: 'piezas', peso: pz.caida * 6, titulo: `La pieza que más se te resiste: ${pz.nombre.toLowerCase()}`, frase: `Es con la que más pierdes por jugada: una de cada ${una(pz.pct)} es un error grave.`, corto: { titulo: `Tu pieza más floja: ${LA_PIEZA[pz.k] || pz.nombre.toLowerCase()}`, frase: `1 de cada ${una(pz.pct)} jugadas, error grave` }, pieza: pz, entrenar: { tipo: 'errores', solo: 'pieza:' + pz.k } });
   const R = S.reloj;
   if (R.noGanadas.length >= 5 && R.sobra.length / R.noGanadas.length >= 0.5) r.push({ k: 'reloj', tema: 'reloj', peso: 42 * R.sobra.length / R.noGanadas.length, titulo: 'No es falta de tiempo: juegas deprisa',
-    frase: `En ${R.sobra.length} de las ${R.noGanadas.length} que no ganaste te sobraba más de un minuto.`, entrenar: R.deprisa >= 3 ? { tipo: 'errores', solo: 'deprisa' } : { tipo: 'calculo' } });
+    frase: `En ${R.sobra.length} de las ${R.noGanadas.length} que no ganaste te sobraba más de un minuto.`, corto: { titulo: 'Juegas demasiado deprisa', frase: `Te sobró tiempo en ${R.sobra.length} de ${R.noGanadas.length} sin ganar` }, entrenar: R.deprisa >= 3 ? { tipo: 'errores', solo: 'deprisa' } : { tipo: 'calculo' } });
   else if (R.graves >= 6 && R.apurado / R.graves >= 0.35) r.push({ k: 'apuros', tema: 'reloj', peso: 60 * R.apurado / R.graves, titulo: 'Los apuros de tiempo te cuestan partidas',
-    frase: `${R.apurado} de tus ${R.graves} errores graves llegan con menos de 30 segundos.`, entrenar: { tipo: 'errores', solo: 'apurado' } });
+    frase: `${R.apurado} de tus ${R.graves} errores graves llegan con menos de 30 segundos.`, corto: { titulo: 'Te apuras de tiempo', frase: `${R.apurado} de ${R.graves} errores graves, con menos de 30 s` }, entrenar: { tipo: 'errores', solo: 'apurado' } });
   return r.sort((a, b) => b.peso - a.peso).slice(0, 5);
 }
 
