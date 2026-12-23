@@ -113,15 +113,25 @@ const baseQuitar = (t, id) => idb('_base', 'readwrite', s => s.delete(t + ':' + 
 // ---------------------------------------------------------------------
 //  Memoria: todo se carga al abrir la app (son textos, ocupan poco)
 // ---------------------------------------------------------------------
-const mem = Object.fromEntries(TABLAS.map(t => [t, new Map()]));
+// Cada tabla recuerda su lista de filas vivas hasta que algo cambia: con miles de ejercicios, rehacerla
+// en cada consulta frenaba las pantallas
+class Tabla extends Map {
+  set(k, f) { this.vivas = null; return super.set(k, f); }
+  delete(k) { this.vivas = null; return super.delete(k); }
+  clear() { this.vivas = null; super.clear(); }
+  lista() { return (this.vivas ||= [...this.values()].filter(f => !f.borrado_en)).slice(); }
+}
+const mem = Object.fromEntries(TABLAS.map(t => [t, new Tabla()]));
 const oyentes = new Set();
 export const alCambiar = fn => { oyentes.add(fn); return () => oyentes.delete(fn); };
-const avisar = motivo => oyentes.forEach(fn => { try { fn(motivo); } catch (e) { console.error(e); } });
+let nCambios = 0;
+export const cambios = () => nCambios;   // sube con cada cambio: lo que se calcula una vez vale hasta el siguiente
+const avisar = motivo => { nCambios++; oyentes.forEach(fn => { try { fn(motivo); } catch (e) { console.error(e); } }); };
 
 export async function cargarLocal() {
   for (const t of TABLAS) {
     const filas = await idb(t, 'readonly', s => s.getAll());
-    mem[t] = new Map((filas || []).map(f => [f[clave(t)], f]));
+    mem[t] = new Tabla((filas || []).map(f => [f[clave(t)], f]));
   }
 }
 
@@ -130,7 +140,7 @@ export async function borrarTodoLocal() {
   for (const t of TABLAS) mem[t].clear();
 }
 
-export const lista = t => [...mem[t].values()].filter(f => !f.borrado_en);
+export const lista = t => mem[t].lista();
 export const obtener = (t, id) => { const f = mem[t].get(id); return f && !f.borrado_en ? f : null; };
 export const obtenerAunBorrado = (t, id) => mem[t].get(id) || null;
 export const buscarFila = (t, fn) => [...mem[t].values()].find(fn) || null;
@@ -165,10 +175,31 @@ export async function guardar(t, fila) {
   return fila;
 }
 
+// Muchas filas de golpe (tarjetas nuevas, por ejemplo): una sola escritura en el dispositivo
+export async function guardarVarios(t, filas) {
+  const ahora = new Date().toISOString();
+  for (const f of filas) {
+    if (!f[clave(t)]) f[clave(t)] = nuevoId();
+    const previo = mem[t].get(f[clave(t)]);
+    if (previo && !previo._pendiente && !f._pendiente) {
+      const enDisco = await idb(t, 'readonly', s => s.get(f[clave(t)]));
+      if (enDisco && !enDisco._pendiente) await basePoner(t, f[clave(t)], enDisco);
+    }
+    if (CON_CREADO.has(t) && !f.creado_en && !previo) f.creado_en = ahora;
+    if (usuarioId) f.user_id = usuarioId;
+    f.editado_en = ahora; f._pendiente = 1;
+    mem[t].set(f[clave(t)], f);
+  }
+  await idb(t, 'readwrite', s => { for (const f of filas) s.put(f); });
+  avisar('local');
+  programarSubida();
+}
+
 export async function borrar(t, id) {
   const f = mem[t].get(id);
   if (!f) return;
   f.borrado_en = new Date().toISOString();
+  mem[t].vivas = null;
   await guardar(t, f);
 }
 
@@ -407,7 +438,7 @@ async function vaciarLocal(salvoDesde = null) {
   for (const t of DATOS) {
     const guardar = salvoDesde ? [...mem[t].values()].filter(f => f._pendiente && f.editado_en > salvoDesde) : [];
     await idb(t, 'readwrite', s => { s.clear(); for (const f of guardar) s.put(f); });
-    mem[t] = new Map(guardar.map(f => [f[clave(t)], f]));
+    mem[t] = new Tabla(guardar.map(f => [f[clave(t)], f]));
   }
   for (const t of TABLAS) await metaPoner('cursor_' + t, null);
   await idb('_base', 'readwrite', s => s.clear());
@@ -469,7 +500,7 @@ export async function restaurarCopia(copia, { solo = null, filtro = null, cambia
   let n = 0;
   for (const t of TABLAS) {
     if (solo && !solo.includes(t)) continue;
-    const filas = Array.isArray(datos[t]) ? datos[t] : [];
+    const filas = Array.isArray(datos[t]) ? datos[t] : [], poner = [];
     for (const f of filas) {
       if (filtro && !filtro(t, f)) continue;
       const fila = Object.fromEntries(Object.entries(f).filter(([k]) => !k.startsWith('_') && k !== 'actualizado_en'));
@@ -480,10 +511,12 @@ export async function restaurarCopia(copia, { solo = null, filtro = null, cambia
       sinNulos(t, fila);                 // sin null en columnas obligatorias
       fila.editado_en = ahora;           // la copia manda sobre lo que haya ahora
       fila._pendiente = 1; fila._sinFusion = 1;
-      mem[t].set(fila[clave(t)], fila);
-      await idb(t, 'readwrite', s => s.put(fila));
+      poner.push(fila);
       n++;
     }
+    if (!poner.length) continue;
+    await idb(t, 'readwrite', s => { for (const f of poner) s.put(f); });   // de una vez: con miles de filas, segundos en vez de minutos
+    for (const f of poner) mem[t].set(f[clave(t)], f);
   }
   avisar('datos');
   sincronizar().catch(() => {});

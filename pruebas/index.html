@@ -241,6 +241,37 @@ async function pruebas() {
   apunta(/Practicar aquí/.test($('.tec[open]')?.innerText || ''), 'Técnicas: se abren y se pueden practicar aquí');
   await ir('#/tecnica/nueva', 700); $('[name=titulo]').value = 'Técnica de prueba'; $('#f-tec').requestSubmit(); await w(1200);
   apunta($$('.tec').length === antesT + 1 && /Técnica de prueba/.test($('.tec[open]')?.innerText || ''), 'Técnicas: se puede añadir una');
+  // (6.32.0) El repaso, con todo o solo con lo que lleva tick; y el tick no toca el progreso
+  {
+    const nuevos = () => parseInt(/(\d+) nuevos?/.exec($('.repaso-hoy small')?.innerText || '')?.[1] || 0);
+    const pon = async si => { await ir('#/ajustes', 900); if ($('[name=soloTick]').checked !== si) $('[name=soloTick]').click(); await w(300); await ir('#/inicio', 1500); };
+    await ir('#/ajustes', 900); const deSerie = $('[name=soloTick]').checked;
+    await pon(false); const todo = nuevos(); await pon(true); const solo = nuevos();
+    apunta(!deSerie && todo > 20 && solo < todo, `Repaso: de serie sale todo (${todo} nuevos); con «solo con tick», ${solo}`);
+    const sinTick = D.lista('ejemplos').filter(e => e.es_ejercicio && !e.revisada_en && D.lista('tarjetas').some(t => t.ref_id === e.id));
+    const prueba = async e => {
+      const t = D.lista('tarjetas').find(t => t.ref_id === e.id);
+      await D.guardar('tarjetas', { ...t, ultimo_resultado: 'bien', repeticiones: 3, intervalo_dias: 9, proxima: '2099-01-01' });
+      await ir('#/ej/' + e.id, 1200); $(`[data-rev="marcar"][data-rid="${e.id}"]`)?.click(); await w(600);
+      return D.obtener('ejemplos', e.id).revisada_en ? D.obtener('tarjetas', t.id).intervalo_dias : null;
+    };
+    const conSolo = await prueba(sinTick[0]); await pon(false); const conTodo = await prueba(sinTick[1]);
+    apunta(conTodo === 9 && conSolo === 0, 'El tick no borra el progreso; con «solo con tick», entra como nuevo');
+    await ir('#/repaso?n=10', 2500); apunta(!!$('.rep-tarjeta') && !!$('cg-board, .rep-notas, .rep-ficha, .rep-tarjeta'), 'Repasar 10 empieza');
+    await ir('#/inicio', 600);
+    // El contenido nuevo del regalo: llega solo, sin tocar lo tuyo ni devolver lo borrado
+    const RG = await imp('regalo.js'), uno = D.lista('ejemplos').find(e => e.es_ejercicio), f0 = D.obtener('conceptos', uno.concepto_id), u = () => crypto.randomUUID();
+    const mia = await D.guardar('conceptos', { id: u(), titulo: 'Mi ficha gemela', bloque_id: f0.bloque_id, estado: 'nuevo', origen: 'propio' });
+    const quitado = { ...uno, id: u() }, fichaQ = { ...f0, id: u(), titulo: 'Ficha que borro' };
+    await D.guardar('ejemplos', { ...quitado }); await D.borrar('ejemplos', quitado.id); await D.guardar('conceptos', { ...fichaQ }); await D.borrar('conceptos', fichaQ.id);
+    await D.guardar('ejemplos', { ...uno, titulo: 'Lo cambié yo' });
+    const gem = { ...f0, id: u(), titulo: 'MI FICHA GEMELA' }, nf = { ...f0, id: u(), titulo: 'Ficha nueva de serie' };
+    const e = (concepto_id, x = {}) => ({ ...uno, id: u(), concepto_id, titulo: 'Nuevo', ...x }), eN = e(nf.id), eG = e(gem.id), eQ = e(fichaQ.id), eV = e(f0.id);
+    const pack = { bloques: D.lista('bloques'), conceptos: [f0, gem, nf, fichaQ], ejemplos: [uno, quitado, eN, eG, eQ, eV] };
+    const n1 = await RG.traerNuevo(pack), n2 = await RG.traerNuevo(pack);
+    apunta(n1 === 3 && n2 === 0 && !!D.obtener('conceptos', nf.id) && !D.obtener('conceptos', gem.id) && D.obtener('ejemplos', eG.id)?.concepto_id === mia.id, 'Contenido nuevo: llega una vez, y a tu ficha si ya la tenías');
+    apunta(!D.obtener('ejemplos', quitado.id) && !D.obtener('conceptos', fichaQ.id) && !D.obtener('ejemplos', eQ.id) && D.obtener('ejemplos', uno.id).titulo === 'Lo cambié yo', 'Contenido nuevo: lo borrado no vuelve y lo tuyo no se toca');
+  }
   // 6) Copia, empezar de cero y restaurar
   const idF = crypto.randomUUID(); await D.guardar('conceptos', { id: idF, titulo: 'Ficha de prueba', bloque_id: id('bloques'), estado: 'nuevo' });
   await D.guardarTextoLibro(lib.id, 'CAPÍTULO 1\nTexto de prueba.\n');

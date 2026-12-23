@@ -1069,7 +1069,7 @@ function pintarFin() {
         ${j.tipo === 'partida' ? `${j.freestyle ? `<a class="btn" href="#/jugar?pos960=${j.freestyle.n}&otra=${Date.now()}">Revancha en esta posición</a>` : ''}<a class="btn" href="#/jugar?repetir=1&otra=${Date.now()}">${j.freestyle ? 'Otra' : 'Otra igual'}</a><a class="btn" href="#/jugar">Cambiar</a>`
           : `${j.misLineas ? `<a class="btn" href="#/jugar?de=apertura&ap=${j.misLineas.ap}">Jugar otra vez</a>` : ''}${j.fuente?.href ? `<a class="btn" href="${esc(j.fuente.href)}">Volver a ${j.fuente.de === 'linea' ? 'la línea' : j.fuente.de === 'apertura' ? 'la apertura' : j.fuente.de === 'ejemplo' ? 'el ejercicio' : 'la partida'}</a>` : ''}`}
       </div>
-      ${an && porConvertir.length ? '<p class="nota">Pasan a ejercicios con la jugada buena de Stockfish, sin tick: revísalos y ponles el tick tú.</p>' : ''}
+      ${an && porConvertir.length ? '<p class="nota">Pasan a ejercicios con la jugada buena de Stockfish, sin tick: ponlo tú al revisarlos.</p>' : ''}
     </div>`;
   // Tu salida, peor que tu línea: ejercicio de apertura (sin tick), con la jugada de tu línea como solución
   v.querySelectorAll('[data-ml-ej]').forEach(b => b.addEventListener('click', async () => {

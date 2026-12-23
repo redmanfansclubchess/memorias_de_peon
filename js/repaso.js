@@ -151,7 +151,8 @@ export const resultadoBD = r => (r === 'regular' ? 'dudoso' : r);
 //    siguiente, aunque aún no «toquen» (nunca dentro de la misma tanda).
 //  · Consolidación: las que tocan hoy (las más atrasadas antes). Si faltan,
 //    se adelantan las que antes tocarían. Si aun así faltan, la tanda es
-//    más corta (y la app lo dice); nunca se repite una tarjeta.
+//    completa con más nuevas y, si tampoco quedan, es más corta (y la app lo
+//    dice); nunca se repite una tarjeta.
 //  · Variedad: se reparte entre aperturas y fichas, y no se repite lo de
 //    la tanda anterior salvo lo fallado.
 // =====================================================================
@@ -222,6 +223,9 @@ export function seleccionarTanda(tarjetas, n, { hoy = hoyISO(), azar = Math.rand
     const adelantar = vistas.filter(t => !usadas.has(t)).sort((a, b) => (recientes.has(a.id) - recientes.has(b.id)) || porFecha(a, b));
     C = C.concat(repartir(adelantar, resto - F.length - C.length, grupo));
   }
+  // Quien empieza aún no tiene qué repasar: la tanda se completa con más nuevas
+  const huecos = resto - F.length - C.length;
+  if (huecos > 0) nuevas.push(...repartir(nuevasDisp.filter(t => !nuevas.includes(t)), huecos, grupo));
   const sesion = intercalar(F, C, nuevas, grupo);
   if (ficha) sesion.splice(Math.max(1, Math.floor(sesion.length / 2)), 0, ficha);   // nunca la primera
   const nNuevas = nuevas.length + (ficha && esNueva(ficha) ? 1 : 0);

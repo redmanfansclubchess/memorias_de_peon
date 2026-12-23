@@ -12,6 +12,7 @@ Incluye:
 - chess.js (BSD-2): https://github.com/jhlywa/chess.js
 - supabase-js (MIT), solo en la versión con nube: https://github.com/supabase/supabase-js
 - Nombres de aperturas de Lichess (dominio público, CC0): https://github.com/lichess-org/chess-openings
+- Ejercicios de la base de puzzles de Lichess (dominio público, CC0): https://database.lichess.org/#puzzles
 
 ==============================================================================
 

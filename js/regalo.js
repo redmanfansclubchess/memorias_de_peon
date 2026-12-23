@@ -57,26 +57,65 @@ export async function cargarPaquete() {
   return C.D.restaurarCopia(await r.json());
 }
 
-// Los ejercicios de serie, al día: con cada versión nueva, los comentarios mejorados llegan solos.
+// Lo de serie, al día: con cada versión nueva, los comentarios mejorados y el contenido nuevo llegan solos.
 // «antes» trae la huella de los textos que se publicaron: si el tuyo no es uno de ellos es que lo has
 // editado, y no se toca. Los que llevan tu tick, tampoco. Solo cambia el texto; tu progreso no.
 const huella = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
 export async function ponerAlDia(version) {
   if (C.ajustes().regaloDatos === version) return 0;
+  let mejor = 0;
   const r = await fetch('./datos-regalo.json');
   if (!r.ok) return 0;
   const p = await r.json();
   if (p.version !== version) return 0;   // aún no ha llegado el archivo de esta versión: la próxima vez
-  let n = 0;
   for (const nuevo of p.datos.ejemplos) {
     const antes = p.antes?.[nuevo.id]; if (!antes) continue;
     const mio = C.D.obtener('ejemplos', nuevo.id);
     if (!mio || mio.borrado_en || !mio.de_serie || mio.revisada_en || mio.pgn === nuevo.pgn) continue;
     if (!antes.includes(await huella(mio.pgn))) continue;
-    await C.D.guardar('ejemplos', { ...mio, pgn: nuevo.pgn }); n++;
+    await C.D.guardar('ejemplos', { ...mio, pgn: nuevo.pgn }); mejor++;
   }
+  const nuevos = await traerNuevo(p.datos);
   await C.guardarAjustes({ regaloDatos: version });
-  return n;
+  return mejor || nuevos ? { mejor, nuevos } : 0;
+}
+
+// LO NUEVO LLEGA SOLO: lo que trae esta versión y aquí no ha estado nunca (fichas, ejercicios, clases,
+// partidas modelo…). Lo tuyo no se toca; lo que borraste no vuelve, ni los ejercicios de una ficha que
+// borraste. Si ya tienes tu propia ficha con ese nombre, sus ejercicios van a la tuya.
+export async function traerNuevo(datos) {
+  const D = C.D, ahora = new Date().toISOString(), igual = new Map(), fuera = new Set(), entra = {};
+  const suyo = id => igual.get(id) || id;
+  const mirar = (t, sirve, gemela = null) => {
+    entra[t] = [];
+    for (const f of datos[t] || []) {
+      const mio = D.obtenerAunBorrado(t, f.id);
+      if (mio) { if (mio.borrado_en) fuera.add(f.id); continue; }
+      const x = sirve({ ...f });
+      if (!x) { fuera.add(f.id); continue; }
+      const g = gemela?.(x);
+      if (g) { igual.set(f.id, g.id); continue; }
+      if (['conceptos', 'ejemplos', 'clases', 'partidas'].includes(t)) x.creado_en = ahora;   // «Nuevo» en el Cuaderno
+      entra[t].push(x);
+    }
+  };
+  const mismo = (a, b) => sinAcentos(a) === sinAcentos(b);
+  const enSuBloque = x => { if (fuera.has(x.bloque_id)) return null; x.bloque_id = suyo(x.bloque_id); return x; };
+  datos = { ...datos, bloques: [...(datos.bloques || [])].sort((a, b) => (a.padre_id ? 1 : 0) - (b.padre_id ? 1 : 0)) };
+  const bloques = D.lista('bloques'), fichas = D.lista('conceptos'), tecnicas = D.lista('tecnicas');
+  mirar('bloques', x => { if (x.padre_id) { if (fuera.has(x.padre_id)) return null; x.padre_id = suyo(x.padre_id); } return x; },
+    x => bloques.find(b => mismo(b.nombre, x.nombre) && (b.padre_id || null) === (x.padre_id || null)));
+  mirar('conceptos', enSuBloque, x => fichas.find(c => mismo(c.titulo, x.titulo)));
+  mirar('ejemplos', x => {
+    if (fuera.has(x.concepto_id)) return null;
+    x.concepto_id = suyo(x.concepto_id);
+    if (x.otras_fichas) x.otras_fichas = x.otras_fichas.filter(id => !fuera.has(id)).map(suyo);
+    return x;
+  });
+  for (const t of ['clases', 'partidas', 'libros']) mirar(t, x => x);
+  mirar('tecnicas', x => x, x => tecnicas.find(y => mismo(y.titulo || y.nombre, x.titulo || x.nombre)));
+  if (Object.values(entra).some(l => l.length)) await D.restaurarCopia({ datos: entra });
+  return entra.ejemplos.length;
 }
 
 // bienvenidas.txt: «=== nombre» y, debajo, su mensaje
@@ -167,7 +206,8 @@ export function htmlParaEmpezar() {
     <details open><summary>💡 La idea de MdP</summary>
       <p>MdP es <b>tu cuaderno</b> de ajedrez: la idea es que crees tú las fichas y los ejemplos con lo que aprendes en clase, en Lichess, en libros, en vídeos de YouTube o en otras apps. Escribirlo con tus palabras y montarlo en el tablero es lo que hace que se quede.</p>
       <p>Para no empezar en blanco, la app trae <b>fichas con ejemplos de serie</b>: salen con la etiqueta «Ejemplos de serie». Úsalos como quieras: bórralos, cámbialos o añade los tuyos. Si uno te vale tal cual, ponle el <b>tick</b>.</p>
-      <p>Una ficha pasa a <b>Trabajada</b> (en verde) cuando tiene un ejemplo tuyo o un ejemplo de serie con tu tick. Solo lo que lleva tick entra en tu repaso diario.</p></details>
+      <p>Una ficha pasa a <b>Trabajada</b> (en verde) cuando tiene un ejemplo tuyo o un ejemplo de serie con tu tick. En tu repaso diario salen todos los ejercicios, los nuevos poco a poco; si prefieres repasar solo los que llevan tu tick, actívalo en Ajustes → Entrenamiento.</p>
+      <p>Con cada actualización pueden llegar <b>ejercicios y fichas nuevos</b>: aparecen solos, sin tocar lo tuyo ni devolverte lo que hayas borrado.</p></details>
     <details><summary>🛟 Tus copias, lo primero</summary>
       <p>Todo se guarda en este dispositivo, sin cuentas ni nube. Haz una copia cada semana (la app te lo recuerda; también con el botón «Copia» de arriba).</p>${textoCopias(d)}
       <p class="nota">Para pasar tus cosas a otro dispositivo, haz una copia en uno y restáurala en el otro.</p></details>
