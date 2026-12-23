@@ -79,18 +79,26 @@ function abrir() {
       if (!d.objectStoreNames.contains('_meta')) d.createObjectStore('_meta');
       if (!d.objectStoreNames.contains('_base')) d.createObjectStore('_base');
     };
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => mal(r.error);
+    r.onsuccess = () => { r.result.onclose = () => { dbp = null; }; ok(r.result); };
+    r.onerror = () => { dbp = null; mal(r.error); };
   });
   return dbp;
 }
-async function idb(tienda, modo, fn) {
+// Safari puede cerrar la base por su cuenta (al volver de segundo plano, por ejemplo): se abre otra vez y se repite, sin perder nada
+async function idb(tienda, modo, fn, repetir = true) {
   const d = await abrir();
+  try { return await enBase(d, tienda, modo, fn); } catch (e) {
+    if (!repetir || !['InvalidStateError', 'AbortError', 'UnknownError'].includes(e?.name)) throw e;
+    dbp = null; return idb(tienda, modo, fn, false);
+  }
+}
+function enBase(d, tienda, modo, fn) {
   return new Promise((ok, mal) => {
     const tx = d.transaction(tienda, modo);
     const res = fn(tx.objectStore(tienda));
     tx.oncomplete = () => ok(res && 'result' in res ? res.result : undefined);
     tx.onerror = () => mal(tx.error);
+    tx.onabort = () => mal(tx.error || new DOMException('Cerrada', 'AbortError'));
   });
 }
 const metaLeer = k => idb('_meta', 'readonly', s => s.get(k));

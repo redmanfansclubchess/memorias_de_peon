@@ -41,7 +41,7 @@ async function pruebas() {
   // 1) Bienvenida
   await cargar('/app/?para=ana');
   apunta(!!await hasta(() => $('.rg-msg')?.innerText.includes('Ana')), 'Bienvenida con el mensaje de Ana');
-  $('[data-sig]').click(); await w(300);
+  await w(500); $('[data-sig]').click(); await hasta(() => $('#rg-nombre'), 3000);
   apunta($('#rg-nombre')?.value === 'Ana', 'El nombre sale relleno');
   $('[data-sig]').click(); await w(300);
   apunta($$('[data-disp]').length === 5, 'Pregunta el dispositivo (5 opciones)');
@@ -183,6 +183,7 @@ async function pruebas() {
     await ir('#/progreso?tab=partidas', 1500);
     apunta(/Tu juego/i.test($('#insights')?.innerText || '') && !$('.ins-temas'), 'Tu juego: sin partidas, lo explica y no falla');
     await D.guardar('repertorio', { id: crypto.randomUUID(), nombre: 'Philidor de prueba', color: 'white', orden: 1, lineas: [{ id: 'l1', nombre: 'Philidor', tipo: 'principal', pgn: '1. e4 e5 2. Nf3 d6 3. d4 exd4 4. Nxd4 Nf6 5. Nc3 *' }] });
+    await ir('#/inicio', 1500); apunta(!$('.par.dos') && !$('#consejo .tarjeta'), 'Inicio: sin partidas no hay consejo, y el concepto ocupa todo el ancho'); await ir('#/entrenar', 700);
     const mias = [];
     for (let i = 0; i < 12; i++) {
       const res = i < 8 ? '0-1' : '1-0';
@@ -193,6 +194,7 @@ async function pruebas() {
     }
     await ir('#/inicio', 1500);
     apunta(/consejo de hoy/i.test($('#consejo')?.innerText || '') && !!$('#consejo a[href*="#/"]'), 'Inicio: el consejo del día, con «Entrenarlo»');
+    apunta(!!$('.par.dos > .dia') && !!$('.par.dos .consejo'), 'Inicio: el concepto y el consejo, en pareja');
     await ir('#/progreso?tab=partidas', 1500);
     const tj = $('#insights').innerText;
     apunta($$('.ins-tema').length === 5 && /33 %/.test(tj) && /8 de 12 se escapan/.test(tj), 'Tu juego: los cinco temas y el punto más flojo');
@@ -203,6 +205,7 @@ async function pruebas() {
     await ir('#/datos', 1200); const filas = () => $$('.dt tbody tr').length, primera = () => $('.dt tbody tr').innerText;
     const f0 = filas(), p0 = primera(), th = $$('.dt thead th')[3]; th.querySelector('button').click(); await w(200); $$('.dt thead th')[3].querySelector('button').click(); await w(300);
     apunta(f0 === 12 && filas() === 12 && primera() !== p0, 'Tabla de datos: las 12 partidas, y se ordena por precisión');
+    apunta(W.document.documentElement.scrollHeight - W.innerHeight <= 1 || $('.dt-caja').offsetHeight <= 260, 'Tabla de datos: se mueve la tabla, no la página');
     W.__descarga = null; $('#dt-excel').click(); const xl = await hasta(() => W.__descarga, 5000);
     const xt = xl ? await (await fetch(xl.href)).text() : '';
     apunta(xt.startsWith('PK') && /\.xlsx$/.test(xl.download) && xt.includes('Rival 11') && xt.includes('sheet3.xml'), 'Descargar Excel: un archivo con sus tres hojas');
@@ -218,7 +221,14 @@ async function pruebas() {
   apunta(V.aVoz('Tras 12.Cf3 Cc6 ataca f7 [B14, cap. 3]') === 'Tras caballo efe tres, caballo ce seis ataca efe siete' && V.sanAVoz('Rxe8+') === 'torre por e ocho, jaque', 'Voz: lee la notación en español');
   await ir('#/partida/' + mod.id, 1500);
   apunta(/Escuchar partida|Seguir/.test($('.voz')?.innerText || ''), 'Partida modelo: botón «Escuchar partida»');
-  await ir('#/ajustes', 1200); const letra = () => parseFloat(W.getComputedStyle($('.aj-muestra')).fontSize), n0 = letra();
+  { const cortados = []; for (const ruta of ['#/partida/' + mod.id, '#/ej/' + ej.id, '#/analisis', '#/repaso?ficha=' + ej.concepto_id + '&todos=1']) {
+      W.scrollTo(0, 0); await ir(ruta, 1600); const b = $('cg-board')?.getBoundingClientRect(), menu = $('.barra')?.offsetHeight ? $('.barra').getBoundingClientRect().top : W.innerHeight;
+      if (!b || b.top < 0 || b.bottom > menu + 1) cortados.push(ruta.slice(2, 10)); }
+    apunta(!cortados.length, 'El tablero se ve entero al abrir' + (cortados.length ? ': no en ' + cortados.join(', ') : '')); }
+  await ir('#/ajustes', 1200); { const t = q => parseFloat(W.getComputedStyle($(q)).fontSize), mide = k => { $(`[name=letra][value=${k}]`).click(); return [t('main .nota'), t('main .btn'), t('main h1')]; };
+    const n = mide('normal'), g = mide('grande'), p = mide('pequena'); mide('normal');
+    apunta(g[0] === n[0] + 1 && p[0] === n[0] - 1 && g[1] === n[1] && g[2] === n[2], 'Letra de lectura: cambia 1 punto lo que se lee; botones y títulos, no'); }
+  const letra = () => parseFloat(W.getComputedStyle($('.aj-muestra')).fontSize), n0 = letra();
   $('[name=letra][value=grande]').click(); await w(100); const n1 = letra(); $('[name=letra][value=normal]').click();
   apunta(n1 > n0, 'Ajustes: la letra de los comentarios crece');
   await ir('#/progreso?tab=estudio', 1200);

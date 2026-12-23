@@ -261,12 +261,15 @@ const formasDe = (ej, ply) => (ply === 0 ? ej.formas0 : ej.jugadas[ply - 1].form
 // el ordenador la altura. «ajuste.abajo()» dice cuánto ocupa lo que va justo debajo
 // (flechas, botones). Lo de arriba cuenta como mucho 240 px: en una lista de ejemplos,
 // cada tablero cabe cuando llegas a él.
-// Pantalla ancha y apaisada (portátil, iPad en horizontal): tablero a la izquierda y, a la
+// (6.31.1) Si es el único tablero de la pantalla, cuenta lo que de verdad tiene encima: sale entero nada más abrir.
+// Con el móvil girado no hay alto para la cabecera: la página se coloca sola con el tablero a la vista.
+// Pantalla ancha y apaisada (portátil, iPad o móvil en horizontal): tablero a la izquierda y, a la
 // derecha, una columna con las jugadas, como en Lichess. En vertical, todo en una columna.
-export const PANTALLA_ANCHA = '(orientation: landscape) and (min-width: 900px)';
+export const PANTALLA_ANCHA = '(orientation: landscape) and (min-width: 640px)';
 export const ANCHO_LATERAL = 620;    // ancho mínimo de la caja para poner la columna al lado
 const COLUMNA = 300;                 // lo que se reserva para la columna (con el hueco)
-export const conColumna = caja => matchMedia(PANTALLA_ANCHA).matches && caja.clientWidth >= ANCHO_LATERAL;
+export const conColumna = caja => matchMedia(PANTALLA_ANCHA).matches && caja.clientWidth >= (window.innerHeight < 480 ? 520 : ANCHO_LATERAL);
+const cabFina = () => { const c = document.querySelector('.cab'); return !c?.offsetHeight ? 0 : c.classList.contains('compacta') ? c.offsetHeight : c.offsetHeight - 14; };   // la cabecera, ya encogida
 function encajarAlto(el, ajuste) {
   let pend = 0, bajar = null, primera = true;
   const hacer = () => {
@@ -275,8 +278,11 @@ function encajarAlto(el, ajuste) {
       if (!el.isConnected || !el.parentElement) return;
       const alto = window.visualViewport ? window.visualViewport.height : window.innerHeight;
       const barra = document.body.classList.contains('enfoque') ? 0 : (document.querySelector('.barra')?.offsetHeight || 0);
-      const arriba = Math.min(el.getBoundingClientRect().top + window.scrollY, 240, ajuste.arriba?.() ?? 240);
+      const y0 = el.getBoundingClientRect().top + window.scrollY, tarj = el.closest('.visor-caja, .rep-tarjeta, .jg-tarjeta, .an-tarjeta') || el;
+      const unico = document.querySelectorAll('#vista .tablero').length === 1, bajo = unico && alto < 480 && innerWidth > innerHeight, solo = bajo || (unico && y0 < alto * .8);
+      const borde = y0 - tarj.getBoundingClientRect().top - window.scrollY;   // lo que hay dentro de la tarjeta, encima del tablero
       const lateral = !!ajuste.caja && conColumna(ajuste.caja);
+      const arriba = bajo ? Math.min(borde, 48) + 6 : Math.min(y0, solo ? Infinity : 240, (!lateral && ajuste.arriba?.()) || Infinity);
       const ancho = lateral ? ajuste.caja.clientWidth - COLUMNA : el.parentElement.clientWidth;
       const fx = ajuste.flex?.();
       let lado;
@@ -302,7 +308,17 @@ function encajarAlto(el, ajuste) {
         primera = false;
       } else {
         if (fx) fx.style.height = '';
-        lado = Math.floor(Math.max(ajuste.arriba ? 220 : 260, Math.min(ancho, alto - arriba - (lateral ? (ajuste.abajoLateral?.() || 0) : ajuste.abajo()) - barra - 12)));
+        // En un móvil bajo (Safari con sus barras), la tarjeta sube hasta la cabecera para que el tablero no encoja
+        const abajoY = alto - ajuste.abajo() - barra - 12, sube = solo && !bajo && !lateral && !ajuste.arriba && tarj !== el && (innerWidth < 600 || tarj.classList.contains('rep-tarjeta')) && abajoY - arriba < ancho * .88 ? Math.max(0, y0 - borde - cabFina() - 8) : 0;
+        // Dos veces: al bajar, la cabecera se encoge y mueve la página
+        if (sube && primera) requestAnimationFrame(() => { if (window.scrollY > 5) return; window.scrollTo({ top: sube });
+          setTimeout(() => { const d = tarj.getBoundingClientRect().top - cabFina() - 8; if (tarj.isConnected && Math.abs(d) < 60) window.scrollBy({ top: d }); }, 120); });
+        const espacio = alto - (arriba - sube) - (lateral ? (ajuste.abajoLateral?.() || 0) : ajuste.abajo()) - barra - 12;
+        // Con poco sitio, antes que encoger mucho el tablero, los botones de avanzar quedan justo debajo
+        const justo = solo && !lateral && ajuste.abajoMin ? Math.min(ancho * .85, alto - (arriba - sube) - ajuste.abajoMin() - barra - 8) : 0;
+        lado = Math.floor(Math.max(solo ? 180 : ajuste.arriba ? 220 : 260, Math.min(ancho, Math.max(espacio, justo))));
+        if (bajo && primera) requestAnimationFrame(() => { const t = el.getBoundingClientRect().top - Math.min(borde, 48) - 6; if (window.scrollY < 5 && t > 0) window.scrollTo({ top: t }); });
+        primera = false;
       }
       el.style.width = lado + 'px';
       ajuste.alAjustar?.(lado, lateral);
@@ -586,7 +602,7 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', material: co
   const altoMat = () => [...contenedor.querySelectorAll('.v-mat')].reduce((s, x) => s + x.offsetHeight, 0);
   const { api, cerrar } = montar(contenedor.querySelector('.tablero'), {
     viewOnly: true, orientation: orientacion, fen: ej.fen0,
-  }, { caja: contenedor, abajo: () => nav.offsetHeight + 14 + altoMat() / 2, abajoLateral: () => altoMat() / 2, alAjustar: (lado, lateral) => {
+  }, { caja: contenedor, abajoMin: () => altoMat() / 2, abajo: () => nav.offsetHeight + 14 + altoMat() / 2, abajoLateral: () => altoMat() / 2, alAjustar: (lado, lateral) => {
     if (contenedor.classList.contains('con-columna') !== lateral || !alColumna?.hecho) { contenedor.classList.toggle('con-columna', lateral); if (alColumna) { alColumna(lateral); alColumna.hecho = true; } }
     nav.style.width = lateral ? '' : lado + 'px';
     ladoCol.style.height = lateral ? lado + altoMat() + 'px' : '';
@@ -849,7 +865,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
 
   // El tablero se ajusta para caber entero en la pantalla (móvil, iPad u ordenador)
   const caja = $('.ed-tablero'), interior = $('.ed-tablero-in');
-  let pendiente = 0;
+  let pendiente = 0, colocado = false;
   function ajustar() {
     cancelAnimationFrame(pendiente);
     pendiente = requestAnimationFrame(() => {
@@ -857,9 +873,11 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
       const enfoque = document.body.classList.contains('enfoque');
       const barra = enfoque ? 0 : (document.querySelector('.barra')?.offsetHeight || 0);
       const arriba = caja.getBoundingClientRect().top + window.scrollY;
-      const nav = $('.nav-jug').offsetHeight + 14;
-      const lado = Math.floor(Math.max(240, Math.min(caja.clientWidth, alto - arriba - nav - barra - 10)));
+      const nav = $('.nav-jug').offsetHeight + 14, bajo = alto < 480 && innerWidth > innerHeight;   // móvil girado: el tablero, a todo el alto
+      const lado = Math.floor(Math.max(bajo ? 180 : 240, Math.min(caja.clientWidth, bajo ? alto - barra - 20 : alto - arriba - nav - barra - 10)));
       if (interior.style.width !== lado + 'px') interior.style.width = lado + 'px';
+      if (bajo && !colocado) requestAnimationFrame(() => { if (window.scrollY < 5) window.scrollTo({ top: caja.getBoundingClientRect().top - 8 }); });
+      colocado = true;
     });
   }
   window.addEventListener('resize', ajustar);

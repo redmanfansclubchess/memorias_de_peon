@@ -160,21 +160,25 @@ export function montarInsights(caja) {
 // ---------------------------------------------------------------------
 export function montarConsejo(caja) {
   if (!caja) return;
-  const hoy = C.hoy(), huella = `${hoy}|${D.lista('partidas').length}`;
-  const poner = c => { caja.innerHTML = c?.titulo ? `<div class="tarjeta ins-consejo"><span class="pd-etq">El consejo de hoy</span><b>${esc(c.titulo)}</b><p>${esc(c.frase)}</p><div class="fila-btn">${c.href ? `<a class="btn primario peq" href="${esc(c.href)}">${esc(c.txt)}</a>` : ''}<a class="btn peq" href="${AQUI}">Ver mi juego</a></div></div>` : ''; };
+  const hoy = C.hoy(), huella = `2|${hoy}|${D.lista('partidas').length}`;
+  const poner = c => {
+    caja.innerHTML = c?.titulo ? `<a class="tarjeta dia consejo" href="${esc(c.href || AQUI)}"><span class="etq">El consejo de hoy</span><h2>${esc(c.titulo)}</h2><p>${esc(c.frase)}</p><span class="mas-txt">${esc(c.href ? c.txt : 'Ver mi juego')} ${C.ico('flecha', 'peq')}</span></a>` : '';
+    caja.parentElement.classList.toggle('dos', !!c?.titulo && !!caja.previousElementSibling);
+  };
   let g = null; try { g = JSON.parse(localStorage.getItem('mdp-consejo') || 'null'); } catch { /* se vuelve a calcular */ }
-  if (g?.huella === huella) return poner(g);
+  if (g?.huella === huella && g.titulo) return poner(g);
   const t = setTimeout(() => {
     if (!caja.isConnected) return;
-    let c = {};
+    let c = null;
     for (const fuente of ['lichess', 'stockfish']) {
       const S = I.resumir(C, { ...I.DE_SERIE, fuente }); if (!S.debiles.length) continue;
       const d = textoDebil(S.debiles[diaN() % S.debiles.length]), e = entrenar(d, S, '#/inicio');
       c = { titulo: d.titulo, frase: d.frase, href: e?.href, txt: e?.txt }; break;
     }
-    try { localStorage.setItem('mdp-consejo', JSON.stringify({ huella, ...c })); } catch { /* sin almacenamiento */ }
+    // Sin consejo no se guarda nada: quizá aún están llegando tus partidas, y se mira otra vez al volver a Inicio
+    if (c) try { localStorage.setItem('mdp-consejo', JSON.stringify({ huella, ...c })); } catch { /* sin almacenamiento */ }
     poner(c);
-  }, 400);
+  }, 300);
   C.limpieza(() => clearTimeout(t));
 }
 
@@ -217,10 +221,13 @@ export function vDatos(v, _id, q) {
     ${chip ? `<p class="dt-chip"><span>${esc(chip)}</span><a href="#/datos" id="dt-todas" aria-label="Quitar este filtro y ver todas">Ver todas</a></p>` : ''}
     ${base.length ? `<div class="dt-filtros"><select id="dt-ap" aria-label="Apertura"><option value="">Todas las aperturas</option>${opc(aps, tabla.ap)}</select><select id="dt-color" aria-label="Color">${opc([['', 'Los dos colores'], ['b', 'Con blancas'], ['n', 'Con negras']], tabla.color)}</select>${ritmos.length > 1 ? `<select id="dt-ritmo" aria-label="Ritmo"><option value="">Todos los ritmos</option>${opc(ritmos.map(r => [r, r]), tabla.ritmo)}</select>` : ''}</div>
     <p class="nota dt-cuantas" aria-live="polite"></p>
-    <div class="dt-caja"><table class="dt"><thead><tr></tr></thead><tbody></tbody></table></div><button type="button" class="btn dt-mas" hidden>Ver más</button>
-    <p class="nota">Toca el título de una columna para ordenar, o una partida para abrirla. En el móvil, desliza la tabla hacia el lado o gíralo.</p>` : '<p class="nada">Aún no hay partidas analizadas para esta tabla.</p>'}`;
+    <div class="dt-caja"><table class="dt"><thead><tr></tr></thead><tbody></tbody></table><button type="button" class="btn dt-mas" hidden>Ver más</button></div>` : '<p class="nada">Aún no hay partidas analizadas para esta tabla.</p>'}`;
   if (!base.length) return;
   const cab = v.querySelector('.dt thead tr'), cuerpo = v.querySelector('.dt tbody'), mas = v.querySelector('.dt-mas');
+  // La tabla ocupa el alto que queda libre: se mueve ella, no la página (con muy poca altura, como el móvil girado, también la página)
+  const caja = v.querySelector('.dt-caja'), pie = v.closest('main') || v;
+  const medir = () => { const alto = innerHeight - (caja.getBoundingClientRect().top + scrollY) - parseFloat(getComputedStyle(pie).paddingBottom) - 2; caja.style.maxHeight = Math.max(260, Math.floor(alto)) + 'px'; };
+  addEventListener('resize', medir); C.limpieza(() => removeEventListener('resize', medir));
   let filas = [];
   const fila = f => `<tr data-id="${f.p.id}">${COLS.map((c, i) => `<td class="${c.n ? 'n' : ''}${c.w ? ' w' : ''}">${i === 1 ? `<a href="#/partida/${f.p.id}">${c.h(f)}</a>` : c.h(f)}</td>`).join('')}</tr>`;
   const pintar = () => {
@@ -235,13 +242,13 @@ export function vDatos(v, _id, q) {
     v.querySelector('#dt-excel').disabled = !filas.length;
   };
   const verMas = () => { const n = tabla.vistas; tabla.vistas += 40; cuerpo.insertAdjacentHTML('beforeend', filas.slice(n, tabla.vistas).map(fila).join('')); mas.hidden = filas.length <= tabla.vistas; };
-  pintar();
+  pintar(); medir(); requestAnimationFrame(medir);
   cab.addEventListener('click', e => { const b = e.target.closest('[data-ord]'); if (!b) return; const c = COLS.find(x => x.k === b.dataset.ord);
     if (tabla.orden === c.k) tabla.baja = !tabla.baja; else { tabla.orden = c.k; tabla.baja = !!c.baja; } pintar(); cab.querySelector(`[data-ord="${c.k}"]`).focus({ preventScroll: true }); });
   cuerpo.addEventListener('click', e => { if (e.target.closest('a')) return; const t = e.target.closest('tr'); if (t) C.ir('#/partida/' + t.dataset.id); });
   mas.addEventListener('click', verMas);
   for (const [id, k] of [['dt-ap', 'ap'], ['dt-color', 'color'], ['dt-ritmo', 'ritmo']]) v.querySelector('#' + id)?.addEventListener('change', e => { tabla[k] = e.target.value; tabla.vistas = 40; pintar(); });
-  if ('IntersectionObserver' in window) { const o = new IntersectionObserver(l => { if (l.some(x => x.isIntersecting) && !mas.hidden) verMas(); }, { rootMargin: '400px' }); o.observe(mas); C.limpieza(() => o.disconnect()); }
+  if ('IntersectionObserver' in window) { const o = new IntersectionObserver(l => { if (l.some(x => x.isIntersecting) && !mas.hidden) verMas(); }, { root: caja, rootMargin: '400px' }); o.observe(mas); C.limpieza(() => o.disconnect()); }
   v.querySelector('#dt-excel').addEventListener('click', () => {
     const filtro = [chip, tabla.ap && aps.find(([k]) => k === tabla.ap)?.[1], tabla.color && (tabla.color === 'b' ? 'con blancas' : 'con negras'), tabla.ritmo].filter(Boolean).join(' · ');
     entregar(hacerExcel(I.analizar({ sel }, filas), filtro), `MdP-tabla-de-datos-${C.hoy()}.xlsx`);
