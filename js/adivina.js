@@ -9,7 +9,7 @@
 import * as D from './datos.js';
 import * as M from './motor.js';
 import { reglas } from './freestyle.js';
-import { crearTableroJuego, verSan, escapar as esc } from './tablero.js';
+import { crearTableroJuego, verSan, signoEn, escapar as esc } from './tablero.js';
 
 let C = null;
 export function iniciar(ctx) { C = ctx; }
@@ -88,7 +88,7 @@ export function vAdivina(v, id) {
     const buena = ej.jugadas[k], fen = fenDe(k), tk = ++token;
     if (uci === buena.uci) {
       cuenta.exacta++; marcador();
-      tab.poner({ fen: fenDe(k + 1), ultima: uci }); tab.sonar(buena.san);
+      tab.poner({ fen: fenDe(k + 1), ultima: uci, formas: [signoEn(uci.slice(2, 4), 'ok')] }); tab.sonar(buena.san);
       decir(`✓ <b>${esc(etq(k))}</b>: ¡eso jugó!`, 'ok'); msg.dataset.fijo = '1';
       k++; return seguir();
     }
@@ -100,7 +100,7 @@ export function vAdivina(v, id) {
     if (tk !== token) return;
     const igual = eT != null && eM != null && eT >= eM - 15;   // hasta 0,15 peones por debajo: igual de buena
     if (igual) cuenta.buena++; else cuenta.fallo++;
-    marcador();
+    marcador(); tab.formas([signoEn(uci.slice(2, 4), igual ? 'ok' : 'mal')]);
     decir(`${igual ? '≈ Igual de buena' : '✗ No'}: jugaste <b>${esc(verSan(mv?.san || uci))}</b>${eT != null ? ` (${evTxt(eT)})` : ''}; ${esc(nombre)} jugó <b>${esc(etq(k))}</b>${eM != null ? ` (${evTxt(eM)})` : ''}.`, igual ? 'buena' : 'ko');
     msg.dataset.fijo = '1';
     await pausa(1400); if (tk !== token) return;

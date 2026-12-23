@@ -69,7 +69,7 @@ export function vAnalisis(v) {
       </div>
       <div class="jg-der">
         <div class="an-lineas" id="an-lineas"><p class="nota">Stockfish está pensando…</p></div>
-        <div class="jg-jugadas an-jugadas" id="an-jugadas"></div>
+        <div class="lista-jug an-jugadas" id="an-jugadas"></div>
         <div class="fila-btn an-botones">
           <button type="button" class="btn peq" id="an-girar">⇅ Girar</button>
           <button type="button" class="btn peq" id="an-flecha" aria-pressed="true">➚ Flecha</button>
@@ -112,15 +112,27 @@ export function vAnalisis(v) {
   // Etiqueta con número: «12.Cf3» / «12…Cf6»
   const etq = (k, conNum) => { const f = A.n[A.n[k].p].f.split(' '), num = f[5], b = f[1] === 'b';
     return `${conNum || !b ? `${num}.${b ? '..' : ''}` : ''}${verSan(A.n[k].s)}`; };
-  // La lista: línea principal y variantes entre paréntesis, como en Lichess
-  function lista(k, conNum) {
-    let html = '', primero = true;
+  // La lista, como en los estudios de Lichess: la línea principal en dos columnas (blancas y negras) y,
+  // entre medias, cada variante entre paréntesis, a todo lo ancho
+  function variante(k, conNum) {
+    let html = '';
     while (A.n[k].h.length) {
       const [pri, ...otras] = A.n[k].h;
-      html += `<button type="button" class="an-j${pri === A.act ? ' act' : ''}" data-k="${pri}">${esc(etq(pri, conNum || primero))}</button> `;
-      for (const o of otras) html += `<span class="an-var">(<button type="button" class="an-j${o === A.act ? ' act' : ''}" data-k="${o}">${esc(etq(o, true))}</button>${lista(o, false) ? ' ' + lista(o, false).trim() : ''})</span> `;
-      conNum = otras.length > 0; primero = false;
-      k = pri;
+      html += ` <button type="button" class="an-j${pri === A.act ? ' act' : ''}" data-k="${pri}">${esc(etq(pri, conNum))}</button>`;
+      for (const o of otras) html += ' ' + entreParentesis(o);
+      conNum = otras.length > 0; k = pri;
+    }
+    return html;
+  }
+  const entreParentesis = o => `(<button type="button" class="an-j${o === A.act ? ' act' : ''}" data-k="${o}">${esc(etq(o, true))}</button>${variante(o, false)})`;
+  function lista() {
+    let html = '', k = 0, falta = true;   // falta: la jugada de negras abre fila (empiezan ellas, o tras una variante)
+    while (A.n[k].h.length) {
+      const [pri, ...otras] = A.n[k].h, f = A.n[k].f.split(' '), negras = f[1] === 'b';
+      if (!negras || falta) html += `<span class="jnum">${f[5]}${negras ? '…' : '.'}</span>${negras ? '<span class="jhueco"></span>' : ''}`;
+      html += `<button type="button" class="jug${pri === A.act ? ' on' : ''}" data-k="${pri}">${esc(verSan(A.n[pri].s))}</button>`;
+      for (const o of otras) html += `<span class="lj-alt">${entreParentesis(o)}</span>`;
+      falta = otras.length > 0; k = pri;
     }
     return html;
   }
@@ -136,8 +148,9 @@ export function vAnalisis(v) {
     tab.poner({ fen: nodo.f, ultima: nodo.u, mio: !reglas(nodo.f).isGameOver(), formas });
     pintarMaterial();
     const caja = v.querySelector('#an-jugadas');
-    caja.innerHTML = lista(0, true) || '<p class="nota">Mueve una pieza para empezar.</p>';
-    caja.querySelector('.act')?.scrollIntoView({ block: 'nearest' });
+    caja.innerHTML = lista() || '<p class="nota">Mueve una pieza para empezar.</p>';
+    const act = caja.querySelector('.act, .on');   // la jugada actual a la vista, sin mover la página
+    if (act) caja.scrollTop += act.getBoundingClientRect().top - caja.getBoundingClientRect().top - caja.clientHeight / 2 + 14;
     v.querySelector('#an-borrar').disabled = !A.act || A.n[A.n[A.act].p].h[0] === A.act && !esVariante(A.act);
   }
   const esVariante = k => { while (k > 0) { const p = A.n[k].p; if (A.n[p].h[0] !== k) return true; k = p; } return false; };

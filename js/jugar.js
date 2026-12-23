@@ -679,6 +679,8 @@ async function terminar(res, motivo, irA = true) {
       ayudas: g.ayudas, cuenta, amistosa: !!g.amistosa, eloAntes: antes, eloDespues: despues, temporada: g.temporada, salida: g.rep.salida, motivo,
       inicio: g.inicio, fin: new Date().toISOString(), bn: g.fen0.split(' ')[1] === 'b', fuente: g.fuente, previas: g.jug.filter(j => j.q === 'p').length,
       ...(g.freestyle ? { freestyle: g.freestyle } : {}),
+      // Los segundos que le quedaban a quien acababa de mover, jugada a jugada (6.30.0)
+      ...(g.jug.some(j => j.r) ? { rel: g.jug.map(j => (j.r && j.r[j.q] != null ? Math.round(j.r[j.q] / 1000) : null)) } : {}),
       ...(g.ml ? { misLineas: { ap: g.ml.ap, prueba: g.ml.prueba, lineas: g.ml.lineas, nombre: g.ml.nombre, teoria: g.ml.teoria, lichess: g.ml.lichess || null,
         salidas: g.ml.salidas.map(({ fenAntes, ...x }) => ({ ...x, fen: fenAntes })) } } : {}) },
   };
@@ -700,7 +702,8 @@ export async function analizar(id) {
   try {
     const a = await M.analizarPartida(ej.fen0, ej.jugadas.map(j => j.uci), p.color || 'white', { progreso: (h, t) => { est.hechas = h; est.total = t; avisarVista(); } });
     const q = D.obtener('partidas', id); if (!q || !a) return;
-    q.analisis = a; q.analizada = true;
+    // Si ya tenía análisis (de antes de la 6.30.0), solo se le añade la ventaja de cada jugada para la gráfica
+    q.analisis = q.analisis?.e ? { ...q.analisis, cp: a.cp } : a; q.analizada = true;
     await D.guardar('partidas', q);
     est.listo = true;
   } catch (e) { console.error(e); est.error = 'No se ha podido analizar en este dispositivo.'; }

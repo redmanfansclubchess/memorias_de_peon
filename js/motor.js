@@ -211,7 +211,7 @@ export async function evaluar(fen) {
 
 // ---------------------------------------------------------------------
 //  ANÁLISIS DE UNA PARTIDA, sin red, con el formato del de Lichess:
-//  { fecha, e: [{ ply, t: 'b'|'m'|'i', mejor, ev, linea }], prec: { yo, rival } }
+//  { fecha, e: [{ ply, t: 'b'|'m'|'i', mejor, ev, linea }], cp: [centipeones], prec: { yo, rival } }
 //  Imprecisión, error y error grave: la probabilidad de ganar cae 5, 10 y 15 puntos.
 //  fen0: la posición de partida · ucis: las jugadas · color: el tuyo
 //  progreso(hechas, total) · cancelado(): si devuelve true, se para
@@ -243,7 +243,8 @@ export async function analizarPartida(fen0, ucis, color, { progreso = () => {}, 
     e.push({ ply: i, t, mejor: linea[0], ev: `${evTxt(cpB[i])} → ${evTxt(cpB[i + 1])}`, linea });
   }
   const rival = color === 'white' ? 'black' : 'white';
-  return { fecha: hoy || new Date().toISOString().slice(0, 10), e, prec: { yo: precisionPartida(wins, color, blancaEmpieza), rival: precisionPartida(wins, rival, blancaEmpieza) }, motor: 'stockfish' };
+  // cp: la ventaja tras cada jugada, para la gráfica (el mismo formato que las de Lichess)
+  return { fecha: hoy || new Date().toISOString().slice(0, 10), e, cp: cpB.slice(1).map(Math.round), prec: { yo: precisionPartida(wins, color, blancaEmpieza), rival: precisionPartida(wins, rival, blancaEmpieza) }, motor: 'stockfish' };
 }
 
 // ---------------------------------------------------------------------

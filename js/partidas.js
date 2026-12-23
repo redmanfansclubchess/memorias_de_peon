@@ -85,9 +85,9 @@ export function filaDeLichess(g, yo) {
   // Si Lichess manda el análisis del ordenador (comentarios y variantes en el PGN), la partida
   // se guarda limpia (solo las jugadas) y el análisis va aparte, en «analisisL», para leerlo
   const cuerpo = g.pgn ? leerUna(g.pgn).cuerpo : '';
-  const conAnalisis = /[{(]/.test(cuerpo);
-  const pgn = cuerpo && !conAnalisis ? cuerpo : jugadasAPgn(g.moves, resultado);
-  const yoA = color && g.players?.[color]?.analysis, elA = color && g.players?.[color === 'white' ? 'black' : 'white']?.analysis;
+  // (los relojes también vienen como comentarios, haya o no análisis: lo que lo dice es %eval)
+  const conAnalisis = /\[%eval/.test(g.pgn || '');
+  const pgn = cuerpo && !/[{(]/.test(cuerpo) ? cuerpo : jugadasAPgn(g.moves, resultado);
   return {
     origen: 'lichess', lichess_id: g.id, pgn,
     fecha: g.createdAt ? new Date(g.createdAt).toISOString().slice(0, 10) : null,
@@ -99,7 +99,17 @@ export function filaDeLichess(g, yo) {
     elo_rival: color ? g.players[color === 'white' ? 'black' : 'white']?.rating || null : null,
     rated: !!g.rated,
     jugadas: (g.moves || '').split(' ').filter(Boolean).length,
-    analisisL: conAnalisis ? { texto: g.pgn, prec: yoA?.accuracy != null ? { yo: yoA.accuracy, rival: elA?.accuracy ?? null } : null } : null,
+    analisisL: conAnalisis ? { texto: g.pgn, ...extrasLichess(g, color) } : null,
+  };
+}
+// Lo que Lichess da de la partida entera: tu precisión y la del rival, dónde empiezan el medio juego y
+// el final (en medias jugadas) y tu precisión en cada fase
+export function extrasLichess(g, color) {
+  const yo = color && g.players?.[color]?.analysis, el = color && g.players?.[color === 'white' ? 'black' : 'white']?.analysis;
+  const f = yo?.phases, d = g.division;
+  return {
+    prec: yo?.accuracy != null ? { yo: yo.accuracy, rival: el?.accuracy ?? null } : null,
+    extra: { div: d && d.middle != null ? [d.middle, d.end ?? null] : null, fases: f ? [f.opening ?? null, f.middlegame ?? null, f.endgame ?? null] : null },
   };
 }
 const jugadasAPgn = (moves, res) => (moves || '').split(' ').filter(Boolean).map((m, i) => (i % 2 ? m : `${i / 2 + 1}. ${m}`)).join(' ') + ' ' + (res || '*');

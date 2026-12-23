@@ -365,20 +365,33 @@ export function lineaDe(ej, vari) {
   return v ? { ...ej, jugadas: [...ej.jugadas.slice(0, vari.k), ...v] } : ej;
 }
 //  vari (opcional): la otra jugada buena que se está viendo; actual es entonces el ply en esa línea.
-//  Las otras jugadas buenas salen entre paréntesis, como en Lichess, y se pueden tocar.
+//  Como en los estudios de Lichess (6.30.0): dos columnas, blancas y negras, y entre medias, a todo lo ancho,
+//  las otras jugadas buenas (entre paréntesis, se pueden tocar) y los comentarios: aquí, sus dos primeras
+//  líneas; entero, en su caja al tocarlo.
+const comLista = (texto, ply) => {
+  const x = String(texto || '').replace(/\[%[^\]]*\]/g, '').replace(/^\s*\[(?:Basado|Síntesis|Recreado)[^\]]*\]/, '').replace(/\s+/g, ' ').trim();
+  return x ? `<button type="button" class="lj-com" data-ply="${ply}">${esc(x)}</button>` : '';
+};
+// Que la jugada actual se vea en la lista, sin mover la página
+function centrarEn(lj) {
+  const on = lj?.querySelector('.jug.on');
+  if (on && lj.scrollHeight > lj.clientHeight) lj.scrollTop = Math.max(0, on.getBoundingClientRect().top - lj.getBoundingClientRect().top + lj.scrollTop - lj.clientHeight / 2 + 14);
+}
 function listaJugadas(ej, actual, marcas = null, errores = null, vari = null) {
   if (!ej.jugadas.length) return '';
   const p = ej.fen0.split(' ');
-  let turno = p[1], num = parseInt(p[5], 10) || 1, html = '';
+  let turno = p[1], num = parseInt(p[5], 10) || 1, html = comLista(ej.comentario0, 0);
   ej.jugadas.forEach((j, i) => {
     if (turno === 'w') html += `<span class="jnum">${num}.</span>`;
     else if (i === 0) html += `<span class="jnum">${num}…</span><span class="jhueco"></span>`;
     const preg = (marcas && marcas.pregunta === i) || (!marcas && i > 0 && RE_CRITICO.test(ej.jugadas[i - 1].comentario || '')) || (!marcas && i === 0 && RE_CRITICO.test(ej.comentario0 || ''));
     const previa = marcas?.previas && i < marcas.pregunta;
     const ev = errores?.[i], rival = ev?.[0] === 'r', grav = rival ? ev.slice(1) : ev;
-    html += `<button class="jug${!vari && actual === i + 1 ? ' on' : ''}${preg ? ' preg' : ''}${previa ? ' previa' : ''}${ev ? (rival ? ' ev-r' : ' ev-' + ev) : ''}" data-ply="${i + 1}"${preg ? ` title="${marcas ? 'La pregunta del ejercicio' : 'Momento crítico'}"` : ev ? ` title="${rival ? 'Error de tu rival: tu oportunidad' : NOMBRE_ERROR[grav]} (Lichess)"` : ''}>${preg ? '<i>?</i>' : ''}${verSan(j.san)}${ev ? `<sup>${SIGNO_ERROR[grav]}</sup>` : ''}</button>`;
+    html += `<button class="jug${!vari && actual === i + 1 ? ' on' : ''}${preg ? ' preg' : ''}${previa ? ' previa' : ''}${ev ? (rival ? ' ev-r' : ' ev-' + ev) : ''}" data-ply="${i + 1}"${preg ? ` title="${marcas ? 'La pregunta del ejercicio' : 'Momento crítico'}"` : ev ? ` title="${rival ? 'Error de tu rival: tu oportunidad' : NOMBRE_ERROR[grav]} (Lichess)"` : ''}>${preg ? '<i>?</i>' : ''}${verSan(j.san)}${ev ? `<sup>${SIGNO_ERROR[grav]}</sup>` : j.marca ? `<sup>${esc(j.marca)}</sup>` : ''}</button>`;
     // Otras jugadas buenas, como en Lichess: (8… Rxd8 9. Dxb4 Cxb4)
     let hay = false;
+    const com = comLista(j.comentario, i + 1);
+    if (com) { hay = true; html += com; }
     (j.alt || []).forEach((v, n) => {
       const esta = vari && vari.k === i && vari.n === n;
       if (!v.length && !esta) return;
@@ -553,6 +566,7 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', material: co
     ${conMaterial ? `<div class="v-izq">${filaMat(deArriba)}<div class="tablero"></div>${filaMat(deAbajo)}</div>` : '<div class="tablero"></div>'}
     <div class="v-lado">
       ${navJugadas()}
+      <div class="v-graf" hidden></div>
       <div class="v-motor" hidden></div>
       <div class="comentario-jug"></div>
       <div class="lista-jug"></div>
@@ -562,7 +576,7 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', material: co
   let ply = Math.max(0, Math.min(plyInicial, ej.jugadas.length));
   let vari = null;   // viendo otra jugada buena ({ k, n }), al tocarla en la lista
   // viendo la línea de Stockfish de un error: { k: índice de la jugada fallada, jug: la línea, volver: ply }
-  let motor = null;
+  let motor = null, graf = null;
   // Plegable (tarjetas de ejercicio): recogido, solo el tablero en la pregunta, sin flechas
   // (son la pista); tocar el tablero despliega las jugadas y volver a tocarlo las recoge
   let recogido = plegable;
@@ -580,10 +594,7 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', material: co
     requestAnimationFrame(centrarLista);   // con la columna ya montada, la jugada actual a la vista
   } });
   // Que la jugada actual se vea en la lista, sin mover la página
-  function centrarLista() {
-    const lj = contenedor.querySelector('.lista-jug'), on = lj?.querySelector('.jug.on');
-    if (on && lj.scrollHeight > lj.clientHeight) lj.scrollTop = Math.max(0, on.offsetTop - lj.offsetTop - lj.clientHeight / 2);
-  }
+  function centrarLista() { centrarEn(contenedor.querySelector('.lista-jug')); }
   function pintar() {
     const l = L(), fen = fenDe(l, ply);
     const j = ply ? l.jugadas[ply - 1] : null;
@@ -591,7 +602,9 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', material: co
     const det = !vari && !motor && ply ? detalles?.[ply - 1] : null;
     let mejor = null;
     if (det?.mejor) { try { const m = reglas(fenDe(l, ply - 1)).move(det.mejor); if (m) mejor = { orig: m.from, dest: m.to, brush: 'paleGrey' }; } catch (e) { /* jugada que no cuadra: sin flecha */ } }
-    api.setAutoShapes(recogido ? [] : [...formasDe(l, ply), ...(mejor ? [mejor] : [])]);
+    const gravedad = !vari && !motor && ply ? (errores?.[ply - 1] || '').slice(-1) : '';
+    const signo = SIGNO_ERROR[gravedad] || j?.marca;
+    api.setAutoShapes(recogido ? [] : [...formasDe(l, ply), ...(mejor ? [mejor] : []), ...(SIGNO_COLOR[signo] ? [signoEn(j.uci.slice(2, 4), signo)] : [])]);
     const txt = (vari ? 'Otra buena · ' : motor && ply > motor.k ? 'Stockfish · ' : '') + (ply ? etiquetaJugada(l, ply) : (ej.jugadas.length ? 'Posición inicial' : ''));
     // La línea de Stockfish de este error: se ve en el tablero, a tu ritmo, y vuelves a la partida
     const vm = contenedor.querySelector('.v-motor');
@@ -617,6 +630,7 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', material: co
     contenedor.querySelector('.nav-jug').hidden = !ej.jugadas.length;
     centrarLista();
     if (conMaterial) { const m = material(fen); contenedor.querySelectorAll('.v-mat').forEach(x => { x.lastElementChild.innerHTML = m[x.dataset.mat]; }); }
+    graf?.ir(motor ? motor.volver : ply);
     alMover(motor ? motor.volver : ply);
   }
   contenedor.addEventListener('click', e => {
@@ -656,6 +670,12 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', material: co
   pintar();
   return { cerrar: () => { soltarTeclas(); cerrar(); }, ply: () => (motor ? motor.volver : ply), ir(n) { vari = null; motor = null; ply = Math.max(0, Math.min(n, ej.jugadas.length)); pintar(); },
     marcarErrores(m, d = null) { errores = m; detalles = d; pintar(); },
+    // La gráfica de la ventaja (6.30.0): poner(caja, ir) la dibuja y devuelve { ir(ply) }; null la quita
+    grafica(poner) {
+      const g = contenedor.querySelector('.v-graf'); g.innerHTML = ''; g.hidden = !poner;
+      graf = poner ? poner(g, k => { vari = null; motor = null; ply = Math.max(0, Math.min(k, ej.jugadas.length)); pintar(); }) || null : null;
+      graf?.ir(motor ? motor.volver : ply); requestAnimationFrame(centrarLista);
+    },
     extra: contenedor.querySelector('.v-extra'),
     abrirLichess: () => abrirEnLichess(vari ? L() : ej, ply, { pgn: vari ? null : pgnLichess, id: vari ? null : idLichess, color: orientacion }) };
 }
@@ -959,7 +979,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     $('.campo-com').hidden = modo === 'posicion' || (vari && ply <= vari.k);
     const bs = $('[data-acc="sugerir"]');
     if (bs) { sugerencia = modo === 'jugar' && ply ? textoSugerido() : ''; bs.hidden = !sugerencia || (j.comentario || '').includes(sugerencia); }
-    $('.lista-jug').innerHTML = listaJugadas(ej, ply, marcas(), null, vari, true);
+    $('.lista-jug').innerHTML = listaJugadas(ej, ply, marcas(), null, vari); centrarEn($('.lista-jug'));
     $('.nav-jug').querySelectorAll('[data-ir]').forEach(b => (b.disabled = modo === 'posicion'));
     $('[data-acc="cortar"]').hidden = modo === 'posicion' || ply >= l.jugadas.length;
     pintarAlternativas();
@@ -1149,7 +1169,7 @@ export function crearEditor(contenedor, ej, { orientacion = 'white', alCambiar =
     const l = L();
     if (vari && ply <= vari.k) return;
     if (ply) l.jugadas[ply - 1].comentario = e.target.value; else ej.comentario0 = e.target.value;
-    $('.lista-jug').innerHTML = listaJugadas(ej, ply, marcas(), null, vari, true);
+    $('.lista-jug').innerHTML = listaJugadas(ej, ply, marcas(), null, vari); centrarEn($('.lista-jug'));
     cambio();
   });
 
@@ -1197,20 +1217,42 @@ function contexto() {
 // iOS solo deja sonar si el audio se ha «despertado» con un toque
 if (typeof window !== 'undefined') window.addEventListener('pointerdown', () => { if (efectos.sonido) contexto(); }, { capture: true, passive: true });
 const TONOS = {   // [frecuencia, duración, retardo, volumen, forma]
-  mover: [[520, .05, 0, .18, 'triangle']],
-  capturar: [[300, .07, 0, .25, 'square'], [220, .06, .03, .18, 'triangle']],
   mal: [[200, .18, 0, .22, 'sawtooth']],
   apuntada: [[587, .06, 0, .13, 'sine'], [784, .09, .06, .13, 'sine']],   // al calcular: «apuntada, sigue» (igual sea buena o mala)
   imposible: [[165, .06, 0, .3, 'triangle'], [165, .08, .12, .3, 'triangle']],   // «toc, toc»: esa no se puede; no es un fallo
   fin: [[660, .1, 0, .2, 'sine'], [880, .16, .1, .2, 'sine']],
 };
+// Los de mover, de madera (6.30.0): un golpe de pieza sobre el tablero. Son un chasquido muy corto (el roce)
+// más el cuerpo de la madera, que se apaga enseguida; al capturar suenan dos piezas, más seco y más fuerte.
+// Hechos aquí, sin archivos: [retardo, tono del cuerpo, duración, volumen, brillo del chasquido]
+const GOLPES = {
+  mover: [[0, 210, .085, .5, 1500]],
+  capturar: [[0, 330, .05, .45, 2900], [.034, 185, .095, .6, 2000]],
+};
+let roce = null;
+function golpe(ac, t, tono, dura, vol, brillo) {
+  if (!roce || roce.sampleRate !== ac.sampleRate) {
+    roce = ac.createBuffer(1, Math.ceil(ac.sampleRate * .05), ac.sampleRate);
+    const d = roce.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+  }
+  const suena = (nodo, v, s) => { const g = ac.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + s); nodo.connect(g).connect(ac.destination); };
+  for (const [veces, v, s] of [[1, 1, dura], [2.72, .32, dura * .45]]) {   // el cuerpo: dos modos que no son armónicos, como en la madera
+    const o = ac.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(tono * veces * 1.18, t); o.frequency.exponentialRampToValueAtTime(tono * veces, t + .018);
+    suena(o, vol * v, s); o.start(t); o.stop(t + s + .02);
+  }
+  const r = ac.createBufferSource(), f = ac.createBiquadFilter(); r.buffer = roce;
+  f.type = 'bandpass'; f.frequency.value = brillo; f.Q.value = .9;
+  r.connect(f); suena(f, vol * .9, .022); r.start(t); r.stop(t + .045);
+}
 const VIBRAR = { mal: [60, 40, 60], fin: 30 };
 export function efecto(tipo) {
   if (efectos.vibrar && VIBRAR[tipo] && navigator.vibrate) { try { navigator.vibrate(VIBRAR[tipo]); } catch {} }
-  if (!efectos.sonido || !TONOS[tipo]) return;
+  if (!efectos.sonido || !(TONOS[tipo] || GOLPES[tipo])) return;
   const ac = contexto(); if (!ac) return;
   const t0 = ac.currentTime + .01;
-  for (const [f, d, r, vol, forma] of TONOS[tipo]) {
+  for (const [r, tono, dura, vol, brillo] of GOLPES[tipo] || []) golpe(ac, t0 + r, tono, dura, vol, brillo);
+  for (const [f, d, r, vol, forma] of TONOS[tipo] || []) {
     const o = ac.createOscillator(), g = ac.createGain();
     o.type = forma; o.frequency.value = f;
     g.gain.setValueAtTime(vol, t0 + r); g.gain.exponentialRampToValueAtTime(.001, t0 + r + d);
@@ -1229,6 +1271,14 @@ export function leyendaFlechas() {
 
 // Pista: el círculo de la app (marrón, parpadeando) en la pieza que hay que mover
 const circuloPista = sq => ({ orig: sq, brush: 'green', customSvg: { html: '<circle cx="50" cy="50" r="44" fill="none" stroke="#9a6b3c" stroke-width="7"><animate attributeName="opacity" values="1;.3;1" dur="1.6s" repeatCount="indefinite"/></circle>' } });
+
+// El signo de una jugada en la esquina de su casilla, como en Lichess (6.30.0): ?? ? ?! en una partida
+// analizada (o los que lleve escritos el PGN: ! !! !?) y, al practicar, el tick verde o la cruz roja.
+const SIGNO_COLOR = { '??': '#df5353', '?': '#e6782a', '?!': '#d9a514', '!': '#3f9a4a', '!!': '#1d8f84', '!?': '#b45fc0', ok: '#3f9a4a', mal: '#df5353' };
+const SIGNO_TRAZO = { ok: 'M66 22 l8 9 l15 -18', mal: 'M69 13 l18 18 M87 13 l-18 18' };
+export const signoEn = (sq, tipo) => ({ orig: sq, customSvg: { html: `<g class="signo-jug" data-signo="${tipo}"><circle cx="78" cy="22" r="20" fill="${SIGNO_COLOR[tipo] || '#777'}" stroke="#fff" stroke-width="3"/>${SIGNO_TRAZO[tipo]
+  ? `<path d="${SIGNO_TRAZO[tipo]}" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>`
+  : `<text x="78" y="32" text-anchor="middle" font-family="system-ui, -apple-system, Roboto, sans-serif" font-weight="800" font-size="${tipo.length > 1 ? 25 : 30}" fill="#fff">${tipo}</text>`}</g>` } });
 
 // Una capa sobre el tablero que recoge los toques cuando las piezas no se ven donde de verdad están
 // (previsualizar y calcular): casilla de salida y casilla de llegada, tocando o arrastrando.
@@ -1378,13 +1428,14 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   // Al entrenar, los dibujos de tu posición son tu pista: no se ven mientras piensas (salvo si la
   // pides) y, una vez movido, ya no salen. Mientras piensa el rival se ven los dibujos de su
   // posición, y al mover él se quitan. Aprendiendo, siempre a la vista.
-  let ideas = [];
+  let ideas = [], acertada = -1;   // acertada: el ply al que has llegado con una buena (para su tick)
+  const tick = () => (ply > 0 && acertada === ply ? [signoEn(ej.jugadas[ply - 1].uci.slice(2, 4), 'ok')] : []);
   // Si empieza con la jugada del rival (ejercicio que arranca en su pregunta), primero se ve la
   // posición quieta un momento y después la jugada, delante de ti: así sabes qué acaba de pasar
   const plyInicio = ply;
   function avanzar() {
     if (ply >= ultima) {
-      terminado = true; ponerPosicion(ideas);
+      terminado = true; ponerPosicion([...ideas, ...tick()]);
       if (!perdidas) setTimeout(() => efecto('fin'), 250);
       alTerminar({ errores, perdidas });
       return;
@@ -1395,7 +1446,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     }
     if (turnoEn(ply) !== color) {        // juega el rival (si acabas de acertar y hay flechas, da tiempo a verlas)
       const pausa = ideas.length ? 1600 : ply === plyInicio ? pausaInicio : 550;
-      ponerPosicion(ideas); ideas = [];
+      ponerPosicion([...ideas, ...tick()]); ideas = [];
       espera = setTimeout(() => { espera = null; ply++; const jr = ej.jugadas[ply - 1]; ponerPosicion(aprender ? jr.formas || [] : []); alRival(etiquetaJugada(ej, ply), explicar(ply - 1)); avanzar(); }, pausa);
       return;
     }
@@ -1425,18 +1476,18 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
       ej = { ...ej, jugadas: [...ej.jugadas.slice(0, k), ...otra] };   // a partir de aquí, la línea de la otra
       ultima = ej.jugadas.length; desviado = true;
       if (!aprender) ideas = otra[0].formas || [];   // ya moviste: la pista se va; solo los dibujos del rival
-      ply++;
+      acertada = ++ply;
       pistasLinea = null;
       alJugada({ ok: true, alternativa: true, ply, sigue: otra.length > 1, comentario: explicar(k) });
-      ponerPosicion(ideas);
+      ponerPosicion([...ideas, ...tick()]);
       avanzar();
       return;
     }
     if (es(sol.uci)) {
       if (!aprender) ideas = sol.formas || [];   // ya moviste: la pista se va; mientras piensa el rival, sus dibujos
-      ply++;
+      acertada = ++ply;
       alJugada({ ok: true, ply, comentario: explicar(ply - 1) });
-      ponerPosicion(ideas);
+      ponerPosicion([...ideas, ...tick()]);
       avanzar();
       return;
     }
@@ -1451,7 +1502,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     if (juez && !aprender) return juzgarJugada(orig, dest, promotion);
     efecto('mal');
     if (aprender) {   // aprendiendo no se falla: se vuelve a enseñar la flecha
-      ponerPosicion([{ orig: dest, brush: 'red' }, flechaBuena()]);
+      ponerPosicion([signoEn(dest, 'mal'), flechaBuena()]);
       alJugada({ ok: false, otraVez: true, ply, aprender: true });
       return;
     }
@@ -1460,7 +1511,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   function fallar(dest) {
     errores++;
     if (intentos < maxIntentos) {
-      ponerPosicion([{ orig: dest, brush: 'red' }]);
+      ponerPosicion([signoEn(dest, 'mal')]);
       alJugada({ ok: false, otraVez: true, ply });
       return;
     }
@@ -1499,7 +1550,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     errores++;
     const ultimo = intentos >= maxIntentos;
     if (castigoAparte && !ultimo) {   // con reloj: sigues al momento y, si quieres, pides verlo
-      ocupado = false; ponerPosicion([{ orig: dest, brush: 'red' }]);
+      ocupado = false; ponerPosicion([signoEn(dest, 'mal')]);
       return alJugada({ ok: false, otraVez: true, ply, juicio: j, mia, aparte: true });
     }
     alJugada({ ok: false, otraVez: true, castigo: true, ultimo, ply, juicio: j, mia });
@@ -1511,7 +1562,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     volverDeMirar();
     const vez = x.vez = (x.vez || 0) + 1, sigue = () => !cerrado && juicio === x && x.vez === vez;
     ocupado = true;
-    ensenaJugada(x.mia, [{ orig: x.dest, brush: 'red' }]);
+    ensenaJugada(x.mia, [signoEn(x.dest, 'mal')]);
     for (const [n, y] of x.j.castigo.slice(0, 3).entries()) {
       await espacio(n ? 1300 : 900); if (!sigue()) return;
       ensenaJugada(y, n % 2 ? [] : [{ orig: y.uci.slice(0, 2), dest: y.uci.slice(2, 4), brush: 'red' }]);
@@ -1522,7 +1573,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     const x = juicio; if (!x || cerrado) return;
     juicio = null; ocupado = false;
     if (intentos >= maxIntentos) return ensenar();
-    ponerPosicion([{ orig: x.dest, brush: 'red' }]);
+    ponerPosicion([signoEn(x.dest, 'mal')]);
   }
   // Segundo fallo o «No lo sé»: se enseña la jugada buena y se continúa
   async function ensenar() {
@@ -1585,7 +1636,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     if (k === ply) return volverDeMirar();
     mirando = k;
     const fen = fenDe(ej, k), j = k ? ej.jugadas[k - 1] : null;
-    api.set({ fen, turnColor: colorDe(fen), lastMove: j ? [j.uci.slice(0, 2), j.uci.slice(2, 4)] : undefined, check: false,
+    api.set({ fen, turnColor: colorDe(fen), lastMove: j ? [j.uci.slice(0, 2), j.uci.slice(2, 4)]  : undefined, check: reglas(fen).inCheck() ? colorDe(fen) : false,
       movable: { color: undefined, dests: new Map() } });
     api.setAutoShapes([]); tocada = null; marcar(null);
     if (j && paso > 0) sonidoDe(j.san);
