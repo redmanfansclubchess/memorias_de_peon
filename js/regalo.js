@@ -57,6 +57,28 @@ export async function cargarPaquete() {
   return C.D.restaurarCopia(await r.json());
 }
 
+// Los ejercicios de serie, al día: con cada versión nueva, los comentarios mejorados llegan solos.
+// «antes» trae la huella de los textos que se publicaron: si el tuyo no es uno de ellos es que lo has
+// editado, y no se toca. Los que llevan tu tick, tampoco. Solo cambia el texto; tu progreso no.
+const huella = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
+export async function ponerAlDia(version) {
+  if (C.ajustes().regaloDatos === version) return 0;
+  const r = await fetch('./datos-regalo.json');
+  if (!r.ok) return 0;
+  const p = await r.json();
+  if (p.version !== version) return 0;   // aún no ha llegado el archivo de esta versión: la próxima vez
+  let n = 0;
+  for (const nuevo of p.datos.ejemplos) {
+    const antes = p.antes?.[nuevo.id]; if (!antes) continue;
+    const mio = C.D.obtener('ejemplos', nuevo.id);
+    if (!mio || mio.borrado_en || !mio.de_serie || mio.revisada_en || mio.pgn === nuevo.pgn) continue;
+    if (!antes.includes(await huella(mio.pgn))) continue;
+    await C.D.guardar('ejemplos', { ...mio, pgn: nuevo.pgn }); n++;
+  }
+  await C.guardarAjustes({ regaloDatos: version });
+  return n;
+}
+
 // bienvenidas.txt: «=== nombre» y, debajo, su mensaje
 const sinAcentos = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 async function mensajeDe(para) {

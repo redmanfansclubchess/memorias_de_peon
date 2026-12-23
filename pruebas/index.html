@@ -124,6 +124,46 @@ async function pruebas() {
   $('#rep-editar')?.click(); await w(1200);
   const enEditor = W.location.hash === '#/ejemplo/' + conVar.e.id; $('#guardar')?.click(); await w(1500);
   apunta(enEditor && W.location.hash === vuelta && !!$('.rep-final'), 'Lápiz: se edita y se vuelve a la sesión');
+  // 5b quater) (6.29.0) Stockfish juzga la jugada que no es la buscada
+  {
+    const C = await imp('calculo.js'), mueve = u => {
+      const b = $('.rep-tablero cg-board'), r = b.getBoundingClientRect(), negras = !!$('.rep-tablero .orientation-black');
+      for (const q of [u.slice(0, 2), u.slice(2, 4)]) {
+        let x = 'abcdefgh'.indexOf(q[0]), y = 8 - q[1]; if (negras) { x = 7 - x; y = 7 - y; }
+        const en = { bubbles: true, cancelable: true, button: 0, clientX: r.left + (x + .5) * r.width / 8, clientY: r.top + (y + .5) * r.height / 8 };
+        b.dispatchEvent(new W.MouseEvent('mousedown', { ...en, buttons: 1 })); W.document.dispatchEvent(new W.MouseEvent('mouseup', en));
+      }
+    };
+    const caso = {};
+    for (const e of D.lista('ejemplos').filter(e => e.es_ejercicio)) {
+      if (caso.igual && caso.mal) break;
+      const x = T.dePgn(e.pgn), k = e.ply_pregunta || 0, s = x.jugadas[k]; if (!s || s.alt?.length) continue;
+      for (const m of FS.reglas(T.fenDe(x, k)).moves({ verbose: true }).filter(m => !m.promotion && m.from + m.to !== s.uci.slice(0, 4)).slice(0, 6)) {
+        const d = FS.reglas(T.fenDe(x, k)); d.move(m); const j = await C.juzgar(s.fen, d.fen());
+        if (!caso[j.nivel] && (j.nivel !== 'mal' || j.castigo.length)) caso[j.nivel] = { id: e.id, uci: m.from + m.to };
+      }
+    }
+    const juicio = () => ($('#rep-juicio')?.offsetParent ? $('#rep-juicio').innerText : '');
+    await ir('#/repaso?ejemplo=' + caso.igual.id + '&practica=1', 2500); mueve(caso.igual.uci);
+    apunta(!!await hasta(() => /Buena, pero no es/.test(juicio()), 15000), 'Otra jugada buena no es un fallo');
+    $('.ju-dejar')?.click(); await w(600);
+    apunta(/Sin contar/.test($('#rep-fin')?.innerText || ''), 'Se puede dejar sin contar');
+    await ir('#/inicio', 500); await ir('#/repaso?ejemplo=' + caso.mal.id + '&practica=1', 2500); mueve(caso.mal.uci);
+    apunta(!!await hasta(() => /No es esa/.test(juicio()) && $('#rep-castigo')?.offsetParent, 15000), 'Una jugada mala: Stockfish enseña el castigo');
+    $('[data-castigo="seguir"]')?.click(); await w(1200);
+    apunta(!juicio() && !!$('#rep-ayuda')?.offsetParent, 'Después del castigo, segundo intento');
+  }
+  // (6.29.0) Voz, letra y Mi progreso
+  const V = await imp('voz.js');
+  apunta(V.aVoz('Tras 12.Cf3 Cc6 ataca f7 [B14, cap. 3]') === 'Tras caballo efe tres, caballo ce seis ataca efe siete' && V.sanAVoz('Rxe8+') === 'torre por e ocho, jaque', 'Voz: lee la notación en español');
+  await ir('#/partida/' + mod.id, 1500);
+  apunta(/Escuchar partida|Seguir/.test($('.voz')?.innerText || ''), 'Partida modelo: botón «Escuchar partida»');
+  await ir('#/ajustes', 1200); const letra = () => parseFloat(W.getComputedStyle($('.aj-muestra')).fontSize), n0 = letra();
+  $('[name=letra][value=grande]').click(); await w(100); const n1 = letra(); $('[name=letra][value=normal]').click();
+  apunta(n1 > n0, 'Ajustes: la letra de los comentarios crece');
+  await ir('#/progreso?tab=estudio', 1200);
+  const cal = $$('.est-reparto > div');
+  apunta(cal.length === 6 && cal[1].innerText.includes('Cálculo') && parseInt(cal[1].innerText) > 0, 'Mi progreso: el cálculo cuenta en Estudio');
   // 5c) Técnicas: se abren y se añaden
   await ir('#/tecnicas', 1200);
   const antesT = $$('.tec').length;

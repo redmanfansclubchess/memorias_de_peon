@@ -317,7 +317,7 @@ function encajarAlto(el, ajuste) {
 function montar(el, config, ajuste = null) {
   el.innerHTML = '<div class="cg-caja"></div>';
   const quitarAjuste = ajuste ? encajarAlto(el, ajuste) : () => {};
-  const api = Chessground(el.firstChild, Object.assign({ coordinates: true, blockTouchScroll: true, animation: { duration: 180 } }, config));
+  const api = Chessground(el.firstChild, Object.assign({ coordinates: true, blockTouchScroll: true, animation: { duration: 180 }, trustAllEvents: location.hostname === '127.0.0.1' }, config));   // en local, las pruebas automáticas mueven las piezas
   // Redibujar solo si el tamaño cambia de verdad (en píxeles enteros) y, como
   // mucho, una vez por fotograma. Sin esto, Safari puede entrar en un bucle:
   // redibujar mueve medio píxel, eso avisa de otro cambio, y vuelta a empezar.
@@ -1280,7 +1280,7 @@ function destinoFino(c, o, d, cerca) {
   const l = cerca.filter(x => legales.includes(x));
   return l.length === 1 ? l[0] : d;
 }
-export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pausaInicio = 550, pedirPromocion, pistas = null, explicarAuto = false, cajaVer = null, otraLinea = null, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {}, mirarAtras = false, alMirar = () => {}, calculo = 0 } = {}) {
+export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pausaInicio = 550, pedirPromocion, pistas = null, explicarAuto = false, cajaVer = null, otraLinea = null, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {}, mirarAtras = false, alMirar = () => {}, calculo = 0, juez = null, maxIntentos = 2, castigoAparte = false } = {}) {
   contenedor.innerHTML = `<div class="tablero"></div>`;
   const turnoEn = ply => colorDe(fenDe(ej, ply));
   let ultima = Math.min(fin, ej.jugadas.length);   // hasta dónde se entrena
@@ -1296,7 +1296,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   // desde la posición que imaginas: casilla de salida y casilla de llegada, aunque la pieza se vea en otro
   // sitio. Una capa encima recoge los toques, porque el tablero no sabe mover lo que aún no está ahí.
   const plyPreg = ply;
-  let vis = calculo ? Math.max(0, ply - calculo) : ply, ocupado = false, cerrado = false;
+  let vis = calculo ? Math.max(0, ply - calculo) : ply, ocupado = false, cerrado = false, juicio = null, desviado = false;
   const imaginando = () => vis < plyPreg && ply === plyPreg && !terminado;
   const toques = calculo ? capaToques(contenedor.querySelector('.tablero'), api, color, {
     libre: () => !ocupado,
@@ -1408,14 +1408,14 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     }
   }
   async function mover(orig, dest) {
-    if (terminado || ply >= ultima || ply < ver) return;
+    if (ocupado || terminado || ply >= ultima || ply < ver) return;
     const sol = ej.jugadas[ply];
     if (turnoEn(ply) !== color) return;
     const pieza = reglas(fenDe(ej, ply)).get(orig);
     let promotion;
     if (pieza && pieza.type === 'p' && (dest[1] === '8' || dest[1] === '1'))
       promotion = sol.uci.length > 4 ? sol.uci[4] : (pedirPromocion ? await pedirPromocion(color) : 'q');
-    intentos++;
+    intentos++; juicio = null;
     const es = uci => orig + dest + (promotion || '') === uci || (!promotion && orig + dest === uci.slice(0, 4));
     // ¿Otra jugada buena? Cuenta igual, y el ejercicio sigue por su continuación
     const otra = !es(sol.uci) && (sol.alt || []).find(v => es(v[0].uci));
@@ -1423,7 +1423,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     if (otra) {
  const k = ply;
       ej = { ...ej, jugadas: [...ej.jugadas.slice(0, k), ...otra] };   // a partir de aquí, la línea de la otra
-      ultima = ej.jugadas.length;
+      ultima = ej.jugadas.length; desviado = true;
       if (!aprender) ideas = otra[0].formas || [];   // ya moviste: la pista se va; solo los dibujos del rival
       ply++;
       pistasLinea = null;
@@ -1448,19 +1448,81 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
       alJugada({ ok: false, otraLinea: deOtra, ply });
       return;
     }
+    if (juez && !aprender) return juzgarJugada(orig, dest, promotion);
     efecto('mal');
     if (aprender) {   // aprendiendo no se falla: se vuelve a enseñar la flecha
       ponerPosicion([{ orig: dest, brush: 'red' }, flechaBuena()]);
       alJugada({ ok: false, otraVez: true, ply, aprender: true });
       return;
     }
+    fallar(dest);
+  }
+  function fallar(dest) {
     errores++;
-    if (intentos < 2) {
+    if (intentos < maxIntentos) {
       ponerPosicion([{ orig: dest, brush: 'red' }]);
       alJugada({ ok: false, otraVez: true, ply });
       return;
     }
     ensenar();
+  }
+  // STOCKFISH JUZGA una jugada que no es la buscada (juez, lo pone la app): si es buena o no estropea
+  // nada, no es un fallo y se sigue buscando; si es mala, la castiga en el tablero. Mientras tanto,
+  // el tablero no se toca. Sin Stockfish, como siempre: dos intentos.
+  const ensenaJugada = (x, formas) => {
+    const t = colorDe(x.fen);
+    api.set({ fen: x.fen, turnColor: t, lastMove: [x.uci.slice(0, 2), x.uci.slice(2, 4)], check: reglas(x.fen).inCheck() ? t : false, movable: { color: undefined, dests: new Map() } });
+    tocada = null; marcar(null); api.setAutoShapes(formas); sonidoDe(x.san);
+  };
+  const espacio = ms => new Promise(r => setTimeout(r, ms));
+  async function juzgarJugada(orig, dest, promotion) {
+    const k = ply, c = reglas(fenDe(ej, k)), oculta = imaginando();
+    let m = null; try { m = c.move({ from: orig, to: dest, promotion }); } catch { /* no cuadra */ }
+    if (!m) { efecto('mal'); return fallar(dest); }
+    const mia = { k, uci: orig + dest + (promotion || ''), san: m.san, fen: c.fen(), jugada: etiquetaJugada({ ...ej, jugadas: [...ej.jugadas.slice(0, k), { san: m.san }] }, k + 1) };
+    ocupado = true;
+    if (!oculta) ensenaJugada(mia, []);
+    alJugada({ ok: false, juzgando: true, ply });
+    let j = null;
+    try { j = await Promise.race([juez(ej.jugadas[k].fen, mia.fen), espacio(12000)]); } catch { /* sin Stockfish */ }
+    if (cerrado || terminado) return;
+    if (!j) { ocupado = false; efecto('mal'); return fallar(dest); }
+    if (j.nivel !== 'mal') {   // ni acierto ni fallo: vuelve a tu posición y busca la buena
+      if (!oculta) await espacio(500);
+      if (cerrado) return;
+      intentos--; ocupado = false; ponerPosicion([]);
+      return alJugada({ ok: false, sinFallo: true, ply, juicio: j, mia, principal: !desviado, errores });
+    }
+    efecto('mal');
+    juicio = { j, mia, dest };
+    if (oculta) { ocupado = false; if (intentos < maxIntentos) { errores++; ponerPosicion([]); return alJugada({ ok: false, otraVez: true, ply, juicio: j, mia }); } return fallar(dest); }
+    errores++;
+    const ultimo = intentos >= maxIntentos;
+    if (castigoAparte && !ultimo) {   // con reloj: sigues al momento y, si quieres, pides verlo
+      ocupado = false; ponerPosicion([{ orig: dest, brush: 'red' }]);
+      return alJugada({ ok: false, otraVez: true, ply, juicio: j, mia, aparte: true });
+    }
+    alJugada({ ok: false, otraVez: true, castigo: true, ultimo, ply, juicio: j, mia });
+    await castigar();
+  }
+  // Tu jugada y cómo te castiga: dos del rival, con tu mejor respuesta en medio
+  async function castigar() {
+    const x = juicio; if (!x) return;
+    volverDeMirar();
+    const vez = x.vez = (x.vez || 0) + 1, sigue = () => !cerrado && juicio === x && x.vez === vez;
+    ocupado = true;
+    ensenaJugada(x.mia, [{ orig: x.dest, brush: 'red' }]);
+    for (const [n, y] of x.j.castigo.slice(0, 3).entries()) {
+      await espacio(n ? 1300 : 900); if (!sigue()) return;
+      ensenaJugada(y, n % 2 ? [] : [{ orig: y.uci.slice(0, 2), dest: y.uci.slice(2, 4), brush: 'red' }]);
+    }
+  }
+  // Después del castigo: tu segundo intento o, si era el último, la buena
+  function trasCastigo() {
+    const x = juicio; if (!x || cerrado) return;
+    juicio = null; ocupado = false;
+    if (intentos >= maxIntentos) return ensenar();
+    ponerPosicion([{ orig: x.dest, brush: 'red' }]);
   }
   // Segundo fallo o «No lo sé»: se enseña la jugada buena y se continúa
   async function ensenar() {
@@ -1478,7 +1540,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   // jugada con el color de sus reglas (rojo, ataca sin defensa; amarillo, defendida; verde, nada)
   function pistaTablero(nivel) {
     volverDeMirar();
-    if (terminado || ply >= ultima || ply < ver || turnoEn(ply) !== color) return 0;
+    if (ocupado || terminado || ply >= ultima || ply < ver || turnoEn(ply) !== color) return 0;
     const s = ej.jugadas[ply], pieza = circuloPista(s.uci.slice(0, 2)), tuyas = formasEn(ply);
     if (nivel <= 1) { api.setAutoShapes([pieza]); return 1; }
     let brush = 'green'; try { brush = colorFlecha(fenDe(ej, ply), s.uci); } catch { /* verde */ }
@@ -1536,7 +1598,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   }
   const tecla = e => {
     if (!contenedor.isConnected) return document.removeEventListener('keydown', tecla);
-    if (terminado || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (terminado || ocupado || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
     if (mirarAtras && ply >= ver && (mirando !== null || puedeMirar()) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       if (e.key === 'ArrowRight' && mirando === null) return;
       e.preventDefault(); mirar(e.key === 'ArrowLeft' ? -1 : 1); return;
@@ -1555,9 +1617,15 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     verSiguiente, verHastaPregunta, verAnterior, puedeAtras,
     mirar, volverDeMirar, puedeMirar, mirando: () => mirando,
     viendo: () => ply < ver && !terminado,
-    pista, pistaTablero,
+    pista, pistaTablero, castigar, trasCastigo,
     ply: () => ply,
     total: () => ultima,
+    // Dejarlo sin contar: ni acierto ni fallo. Se queda la posición, con la buena marcada
+    dejar() {
+      volverDeMirar(); if (ocupado || terminado) return false;
+      clearTimeout(espera); vis = ply; terminado = true;
+      ponerPosicion([flechaBuena()]); return true;
+    },
     noLoSe() {
       volverDeMirar();
       if (ocupado || terminado || aprender || ply >= ultima || ply < ver || turnoEn(ply) !== color) return;

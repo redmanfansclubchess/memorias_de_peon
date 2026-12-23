@@ -2122,7 +2122,7 @@ a.volver .ico { width: 18px; height: 18px; stroke-width: 2.4; }
 .rv-volver { font: inherit; font-size: 13px; font-weight: 600; padding: 3px 11px; border-radius: 999px; border: 1px solid var(--linea); background: var(--papel); color: var(--texto); cursor: pointer; }
 .rep-ver #rep-ver-ant { flex: 0 0 64px; }
 .rep-ver #rep-ver-ant:disabled { opacity: .4; }
-.rep-tarjeta.con-columna .rep-viendo { height: auto !important; max-height: 16em; }
+.rep-tarjeta.con-columna .rep-viendo { height: auto !important; max-height: 224px; }
 #rep-ayuda .btn { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
 /* 6.12.1 · destello al tocar el tablero para pasar */
 .rep-tablero { position: relative; }
@@ -2376,7 +2376,8 @@ details[open] > summary > .cu-fl { transform: rotate(225deg); margin-bottom: -4p
 .rv-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; position: sticky; top: 60px; z-index: 5; background: var(--fondo); padding: 6px 0; }
 .rv-pos { font-size: 13.5px; font-weight: 600; color: var(--suave); text-align: center; }
 #rv-uno > .cab-vista { display: none; }
-.est-reparto { grid-template-columns: repeat(5, 1fr); }
+.est-reparto { grid-template-columns: repeat(3, 1fr); }
+@media (min-width: 600px) { .est-reparto { grid-template-columns: repeat(6, 1fr); } }
 .est-reparto span { font-size: 11px; }
 .d-crono { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
 .d-crono input { margin-top: 3px; flex: none; width: 20px; height: 20px; }
@@ -2741,3 +2742,49 @@ main:has(.con-columna .cv-tec) { padding-bottom: calc(var(--barra) + env(safe-ar
   #cv-pensar:has(.cv-tec:not([hidden])) .cv-ayuda { display: contents; } #cv-pensar:has(.cv-tec:not([hidden])) .btn { font-size: 13px; padding: 0 6px; min-height: 40px; height: 40px; margin: 0; width: auto; min-width: 0; justify-content: center; }
 }
 @media (max-width: 389px) { #cv-pensar:has(.cv-tec:not([hidden])) { gap: 5px; grid-template-columns: repeat(4, auto) 1.2fr; } #cv-pensar:has(.cv-tec:not([hidden])) .btn { font-size: 12px; padding: 0 4px; letter-spacing: -.1px; } }
+
+/* ---------- 6.29.0: Stockfish juzga tu jugada al practicar ---------- */
+.juicio { margin: 0 0 8px; padding: 8px 12px; background: color-mix(in srgb, var(--bien) 9%, var(--papel)); max-height: 34vh; overflow-y: auto; } .juicio[hidden] { display: none; }
+.juicio p { margin: 0; line-height: 1.35; } .juicio .ju-tit { font-family: var(--sans, inherit); font-weight: 700; font-size: 15px; } .ju-tit.mal { color: var(--mal); }
+.juicio.idea { background: color-mix(in srgb, var(--bien) 9%, var(--papel)); }
+.juicio.ko { background: color-mix(in srgb, var(--mal) 9%, var(--papel)); border-left: 3px solid var(--mal); }
+.ju-acc { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.ju-lapiz { width: 38px; height: 38px; border: 1px solid var(--linea); border-radius: 10px; background: var(--papel); }
+.ju-porque { margin-top: 2px; }
+#rep-castigo { margin-top: 12px; } #rep-castigo .btn { flex: 1; justify-content: center; }
+.rep-resultado.nada { color: var(--suave); }
+
+/* ---------- 6.29.0: letra de los comentarios (Ajustes; de cada dispositivo). En iPad y Mac, un punto más ----------
+   Crece la letra, no su caja: si no cabe, se desliza dentro. */
+:root { --lc: 1; } :root[data-letra="pequena"] { --lc: .93; } :root[data-letra="grande"] { --lc: 1.12; }
+@media (min-width: 700px) { :root { --lc: 1.13; } :root[data-letra="pequena"] { --lc: 1; } :root[data-letra="grande"] { --lc: 1.27; } }
+.comentario-jug, .pista-rep { font-size: calc(16px * var(--lc)); }
+.visor-caja.con-columna .comentario-jug { font-size: calc(15px * var(--lc)); }
+.rep-viendo { font-size: calc(14px * var(--lc)); }
+.rep-linea-txt { font-size: calc(15px * var(--lc)); }
+.cv-pasos .rm-txt small { font-size: calc(13.5px * var(--lc)); }
+.aj-muestra { margin-top: 10px; }
+
+/* 6.29.0: «Repaso de hoy» en el móvil, en dos filas */
+@media (max-width: 599px) {
+  .rh-btn { display: grid; grid-template-columns: repeat(6, 1fr); width: 100%; }
+  .rh-btn .btn { grid-column: span 2; justify-content: center; white-space: nowrap; padding-left: 4px; padding-right: 4px; font-size: 14.5px; }
+  .rh-btn .btn:nth-child(-n+2) { grid-column: span 3; font-size: 15.5px; }
+}
+
+/* 6.29.0: un tramo de apertura no se confunde con un ejercicio: su etiqueta, crema o negra según tu color */
+.etq-tramo { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 14px; border-radius: 10px; font-size: 14px; border: 1px solid transparent; }
+.etq-tramo b { font-size: 17px; }
+.etq-tramo.b { background: #f3e3c0; color: #3a2a14; border-color: #d9bd86; }
+.etq-tramo.n { background: #2b2622; color: #f6efe2; border-color: #57493c; }
+.rv-turno > span { font-size: 17px; }
+
+/* 6.29.0: «Escuchar partida» */
+.voz { margin: 8px 0; } .voz-fila { display: flex; align-items: center; gap: 8px; } .voz-fila .btn { flex: 1; justify-content: center; }
+.voz-fila .btn-ico { border: 1px solid var(--linea); background: var(--papel); } .voz-q { font-weight: 700; color: var(--acento); }
+.voz-panel { margin: 8px 0 0; } .voz-panel[hidden] { display: none; }
+.voz-panel label { display: flex; align-items: center; gap: 8px; font-size: 14px; } .voz-panel select { flex: 1; min-width: 0; font-size: 16px; padding: 8px; }
+.voz-vel { margin-top: 8px; display: flex; } .voz-vel button { flex: 1; }
+.visor-caja.con-columna .voz { order: 5; flex: none; margin: 0; }
+.aj-sub { display: block; margin: 16px 0 8px; font-weight: 600; } .aj-sub small { font-weight: 400; color: var(--suave); }
+@media (max-width: 480px) { .aj-sub + .opciones { flex-wrap: nowrap; gap: 6px; } .aj-sub + .opciones .opcion { padding-left: 8px; padding-right: 8px; flex: 1; justify-content: center; } }
