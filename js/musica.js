@@ -6,6 +6,7 @@
 //    nivel(2) (rojo): un latido constante y la melodía bajita, con notas a medio tono. nivel(0): vuelven todos.
 //  Encendida o apagada, se recuerda en cada dispositivo (mdp-sinred-musica).
 // =====================================================================
+import { sonoro } from './audio.js';
 import { PARTIDA, ENTRADA, VICTORIA, GUAN, CAIDA } from './musica-notas.js';
 
 let ac = null, salida = null, vias = null, reloj = 0, latidos = 0, tension = 0, libre = 0, estado = 0, cerca = 0, paso = 0, llegado = 0, vivas = new Set();
@@ -15,15 +16,15 @@ export function encender(si) { localStorage.setItem(CLAVE, si ? '1' : '0'); if (
 
 function abrir() {
   if (!encendida()) return false;
-  if (!ac) {
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-    ac = new AC();
+  return !!contexto();
+}
+// Se llama la primera vez y también si el iPhone deja el sonido parado y hay que abrir otro (ver audio.js): la partida sigue
+const contexto = sonoro(nuevo => {
+    ac = nuevo; libre = 0; vivas = new Set();
     const comp = ac.createDynamicsCompressor(); salida = ac.createGain(); salida.gain.value = .85; salida.connect(comp).connect(ac.destination);
     vias = {}; for (const k of ['melodia', 'compas', 'ritmo', 'pulso', 'peligro', 'suelta']) { vias[k] = ac.createGain(); vias[k].connect(salida); }
-  }
-  if (ac.state === 'suspended') ac.resume().catch(() => {});
-  return true;
-}
+    mezclar(.05);
+});
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 const anotar = o => { vivas.add(o); o.onended = () => vivas.delete(o); };
 

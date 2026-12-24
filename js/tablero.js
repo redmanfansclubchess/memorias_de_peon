@@ -7,6 +7,7 @@
 import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.2.1/+esm';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
 import { reglas, es960 } from './freestyle.js';
+import { sonoro } from './audio.js';
 import { conFuentes } from './fuentes.js';
 import { sugerirComentario, colorFlecha } from './comentar.js';
 
@@ -1226,13 +1227,8 @@ export const sirveDeEjercicio = ej => ej.jugadas.length > 0;
 //  cortos con Web Audio. La vibración solo existe en Android (Safari no la permite).
 // ---------------------------------------------------------------------
 const efectos = { sonido: true, vibrar: true, casillas: false };
-let audio = null;
+const contexto = sonoro();
 export function ponerEfectos(cfg) { Object.assign(efectos, cfg); }
-function contexto() {
-  if (!audio) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; audio = new AC(); }
-  if (audio.state === 'suspended') audio.resume().catch(() => {});
-  return audio;
-}
 // iOS solo deja sonar si el audio se ha «despertado» con un toque
 if (typeof window !== 'undefined') window.addEventListener('pointerdown', () => { if (efectos.sonido) contexto(); }, { capture: true, passive: true });
 const TONOS = {   // [frecuencia, duración, retardo, volumen, forma]
@@ -1554,7 +1550,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     if (!oculta) ensenaJugada(mia, []);
     alJugada({ ok: false, juzgando: true, ply });
     let j = null;
-    try { j = await Promise.race([juez(ej.jugadas[k].fen, mia.fen), espacio(12000)]); } catch { /* sin Stockfish */ }
+    try { j = await Promise.race([juez(ej.jugadas[k].fen, mia.fen, fenDe(ej, k)), espacio(12000)]); } catch { /* sin Stockfish */ }
     if (cerrado || terminado) return;
     if (!j) { ocupado = false; efecto('mal'); return fallar(dest); }
     if (todasBuenas && j.nivel !== 'mal') {   // en «¡Peligro!» basta con no caer: vale cualquiera que no estropee nada, y ahí acaba

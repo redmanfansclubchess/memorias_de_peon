@@ -153,6 +153,8 @@ export const resultadoBD = r => (r === 'regular' ? 'dudoso' : r);
 //    se adelantan las que antes tocarían. Si aun así faltan, la tanda es
 //    completa con más nuevas y, si tampoco quedan, es más corta (y la app lo
 //    dice); nunca se repite una tarjeta.
+//  · Por nivel (6.35.0), si se sabe tu Elo: Repasar 10 = 2 fáciles, 6 de tu nivel y 2 difíciles; Repasar 5 = 1, 3 y 1.
+//    Lo fallado que toca sale siempre, sea del nivel que sea. Ver js/niveles.js
 //  · Variedad: se reparte entre aperturas y fichas, y no se repite lo de
 //    la tanda anterior salvo lo fallado.
 // =====================================================================
@@ -195,7 +197,7 @@ function intercalar(a, b, nuevas, grupo) {
 
 // Una tanda de repaso. conFicha: reserva un hueco para una ficha (la tarjeta de leerla y
 // decir si te la sabes), que si no casi nunca sale entre tantas líneas y ejercicios.
-export function seleccionarTanda(tarjetas, n, { hoy = hoyISO(), azar = Math.random, grupo = t => t.tipo, recientes = new Set(), conFicha = false } = {}) {
+export function seleccionarTanda(tarjetas, n, { hoy = hoyISO(), azar = Math.random, grupo = t => t.tipo, recientes = new Set(), conFicha = false, nivel = null } = {}) {
   let vivas = tarjetas.filter(t => !t.borrado_en);
   const porFecha = (a, b) => String(a.proxima || hoy).localeCompare(String(b.proxima || hoy)) || azar() - 0.5;
   // La ficha reservada: la fallada o la que toca antes; si no, una nueva; si no, la más próxima
@@ -213,6 +215,7 @@ export function seleccionarTanda(tarjetas, n, { hoy = hoyISO(), azar = Math.rand
   const falladas = barajar(vistas.filter(t => t.ultimo_resultado === 'mal' && tocaHoy(t, hoy)), azar).sort(porFecha);
   const tocan = vistas.filter(t => t.ultimo_resultado !== 'mal' && (t.proxima || hoy) <= hoy);
   const consolidar = [...barajar(tocan.filter(t => !recientes.has(t.id)), azar).sort(porFecha), ...tocan.filter(t => recientes.has(t.id))];
+  if (nivel) return porNivel();
   const nuevas = repartir(nuevasDisp, kNuevas, grupo);
   const resto = n - nuevas.length;
   let F = repartir(falladas, Math.min(nKFall, resto), grupo);
@@ -230,6 +233,27 @@ export function seleccionarTanda(tarjetas, n, { hoy = hoyISO(), azar = Math.rand
   if (ficha) sesion.splice(Math.max(1, Math.floor(sesion.length / 2)), 0, ficha);   // nunca la primera
   const nNuevas = nuevas.length + (ficha && esNueva(ficha) ? 1 : 0);
   return { sesion, nuevas: nNuevas, faltanNuevas: Math.max(0, kNuevas + (ficha && esNueva(ficha) ? 1 : 0) - nNuevas), conFicha: !!ficha };
+
+  // La tanda por niveles. Primero, lo fallado que toca; después se llenan los cupos: con lo nuevo (sus 2 o 1), lo que toca,
+  // lo que tocaría antes y, si a un cupo no le queda nada visto, más nuevas. Los huecos que sobren, con lo más cercano a tu nivel.
+  function porNivel() {
+    const total = n + (ficha ? 1 : 0), borde = Math.max(1, Math.round(total / 5)), cupo = { f: borde, d: borde, s: Math.max(0, n - 2 * borde) };
+    const elegidas = [], usadas = new Set(); let conNuevas = 0;
+    const mete = t => { elegidas.push(t); usadas.add(t); const k = nivel(t); if (cupo[k] > 0) cupo[k]--; if (esNueva(t)) conNuevas++; };
+    const llena = (lista, tope, vale) => { for (const t of repartir(lista.filter(x => !usadas.has(x)), lista.length, grupo)) { if (elegidas.length >= n || tope <= 0) return; if (vale(t)) { mete(t); tope--; } } };
+    const hay = t => cupo[nivel(t)] > 0, cerca = t => nivel(t) !== 'x', todo = () => true;
+    llena(falladas, nKFall, todo);
+    const vistasOrden = [...consolidar, ...vistas.filter(t => t.ultimo_resultado !== 'mal' && !tocan.includes(t)).sort((a, b) => (recientes.has(a.id) - recientes.has(b.id)) || porFecha(a, b))];
+    // Lo nuevo, primero donde menos hay visto: así los cupos se llenan sin pasarse de nuevas
+    const vistasDe = { f: 0, s: 0, d: 0, x: 0 }; for (const t of vistasOrden) vistasDe[nivel(t)]++;
+    llena([...nuevasDisp].sort((a, b) => (vistasDe[nivel(a)] > 0) - (vistasDe[nivel(b)] > 0)), kNuevas, hay);
+    llena(vistasOrden, n, hay); llena(nuevasDisp, n, hay);
+    llena(falladas, n, todo); llena(vistasOrden, n, cerca); llena(nuevasDisp, n, cerca); llena([...vistasOrden, ...nuevasDisp], n, todo);
+    const F = elegidas.filter(t => !esNueva(t) && t.ultimo_resultado === 'mal'), C = elegidas.filter(t => !esNueva(t) && t.ultimo_resultado !== 'mal'), N = elegidas.filter(esNueva);
+    const sesion = intercalar(F, C, N, grupo); if (ficha) sesion.splice(Math.max(1, Math.floor(sesion.length / 2)), 0, ficha);
+    const nn = conNuevas + (ficha && esNueva(ficha) ? 1 : 0);
+    return { sesion, nuevas: nn, faltanNuevas: Math.max(0, kNuevas + (ficha && esNueva(ficha) ? 1 : 0) - nn), conFicha: !!ficha };
+  }
 }
 
 export function seleccionarExplorar(tarjetas, n = 3, { azar = Math.random, grupo = t => t.tipo } = {}) {

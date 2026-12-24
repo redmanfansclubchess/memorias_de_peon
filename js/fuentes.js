@@ -3,7 +3,7 @@
 //  En los comentarios de las líneas se pueden poner tres etiquetas:
 //    [Basado en C21, cap. 1]   → idea sacada de un libro de tu bibliografía
 //    [Síntesis] o [Síntesis: C21, S21] → idea que reúne varios libros
-//    [Recreado]                → explicación propia, sin un libro concreto
+//    [Recreado]                → ya no se enseña (6.35.0): lo que no lleva etiqueta es explicación propia
 //    [Propia · Stockfish]      → línea tuya, comprobada con el motor (no sale de un libro)
 //  La app las enseña como pastillas; al tocarlas se abre la ficha del libro.
 //  El código (C21) es el que pones a cada libro en «Libros».
@@ -37,6 +37,7 @@ export function apellido(l) {
 export const refLibro = l => [l.autor, l.titulo && `«${l.titulo}»`, l.editorial, l.anio].filter(Boolean).join(', ');
 
 function pastilla(e) {
+  if (e.tipo === 'recreado') return '';
   if (e.tipo === 'libro') {
     const l = libroPorCodigo(e.codigo);
     const nombre = l ? apellido(l) : e.codigo;
@@ -47,7 +48,7 @@ function pastilla(e) {
     return `<button type="button" class="fuente sintesis" data-fuente="sintesis" data-codigos="${esc(e.codigos.join(','))}">📚 Síntesis${nombres.length ? ' · ' + esc(nombres.join(', ')) : ' de varios libros'}</button>`;
   }
   if (e.tipo === 'propia') return `<button type="button" class="fuente propia" data-fuente="propia" title="${e.motor ? 'Revisada con Stockfish' : 'Línea propia'}">♟ ${e.motor ? 'rev. Stockfish' : 'Propia'}</button>`;
-  return `<button type="button" class="fuente recreado" data-fuente="recreado">✎ Recreado</button>`;
+  return '';
 }
 
 // Texto de un comentario, ya escapado, con las etiquetas convertidas en pastillas

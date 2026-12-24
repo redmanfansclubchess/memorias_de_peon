@@ -23,6 +23,7 @@ function vigilar() {
   W.addEventListener('error', e => errores.push(W.location.hash + ': ' + e.message));
   W.addEventListener('unhandledrejection', e => errores.push(W.location.hash + ': ' + (e.reason?.message || e.reason)));
   const ce = W.console.error; W.console.error = (...a) => { const t = a.map(String).join(' '); if (!/fetching the script|ServiceWorker/i.test(t)) errores.push(W.location.hash + ': ' + t.slice(0, 160)); ce.apply(W.console, a); };
+  W.requestAnimationFrame = f => W.setTimeout(() => f(W.performance.now()), 16);   // con la ventana tapada, el navegador deja de dibujar y salían rojos falsos
   W.open = () => null;   // el análisis se abre aquí mismo, no en otra pestaña
   W.confirm = () => true; W.alert = m => errores.push('Aviso: ' + m);
   W.HTMLAnchorElement.prototype.click = function () { if (this.download) { W.__descarga = this; return; } W.location.href = this.href; };
@@ -316,10 +317,18 @@ async function pruebas() {
     let bien = 0;
     for (const u of ['e2e4', 'd2d4']) { await hasta(tocaYa, 8000); await w(250); const n = num(); await mueve(u); if (await hasta(() => num() !== n && tocaYa(), 15000)) bien++; }
     apunta(bien === 2 && !!$('#sr-nombre b')?.textContent, 'Sin red: juega, responde y dice la apertura');
-    await w(250); const malas = (await MO.buscar({ fen: fenTab('w'), depth: 6, multipv: 40 })).lineas; await mueve(malas.at(-1).pv[0]);
-    apunta(!!await hasta(() => $('[data-sr=volver]'), 20000) && !!$('.jg-vbar.on'), 'Sin red: al fallar se acaba, con el castigo y la barra');
-    $('[data-sr=volver]')?.click(); await w(600); apunta(!$('.jg-vbar.on') && tocaYa(), 'Sin red: se vuelve a la jugada del fallo');
-    $('[data-sr=terminar]')?.click(); await w(900); apunta(!!$('[data-sr=otra]'), 'Sin red: termina y enseña el resultado');
+    const falla = async () => { await w(250); const malas = (await MO.buscar({ fen: fenTab('w'), depth: 6, multipv: 40 })).lineas; await mueve(malas.at(-1).pv[0]); };
+    apunta(!!$('.sr-reserva') && !$('.jg-vbar.on'), 'Sin red: el peón de reserva espera, y la barra no sale al jugar');
+    await falla(); apunta(!!await hasta(() => $('[data-sr=volver]'), 20000) && !!await hasta(() => $('.jg-vbar.on'), 6000), 'Sin red: al fallar, el castigo y la barra');
+    $('[data-sr=volver]')?.click(); await w(1200); apunta(!$('.jg-vbar.on') && !$('.sr-reserva') && !!await hasta(() => /toca|cuidado|milagro|recuperado|queda/i.test($('#sr-msg b')?.textContent || ''), 4000), 'Sin red: sigue el segundo peón, desde donde iba bien');
+    await falla(); apunta(!!await hasta(() => $('[data-sr=otra]'), 20000) && /precisión/.test($('.sr-marcas')?.innerText || '') && !!$('.sr-que:not([open])'), 'Sin red: al segundo fallo termina, con la precisión y «Qué ha pasado» cerrado');
+    await w(6000); apunta(!!$('.jg-vbar.on'), 'Sin red: al terminar, la barra se queda puesta');
+    if ($('.sr-que')) { $('.sr-que').open = true; await w(900); apunta($$('.sr-jugadas button').length > 3, 'Sin red: «Qué ha pasado» enseña las jugadas'); }
+    const lb = D.obtener('repertorio', mia.id).lineas.find(l => /Bb5/.test(l.pgn) && !l.peligro), sg = () => $('#sg-msg')?.innerText || '';
+    await ir('#/sin-red/seguir?ap=' + mia.id + '&l=' + lb.id + '&ply=4&san=Bc4', 1500); await hasta(() => /Te toca/.test(sg()), 15000); await w(300); await mueve('c4a6');
+    const cae2 = await hasta(() => $('[data-sg=otra]'), 15000); $('[data-sg=otra]')?.click(); await w(500); $('[data-sg=fin]')?.click(); await w(800);
+    apunta(!!cae2 && /1 fallo corregido/.test(sg()), 'Seguir por aquí: castiga, se corrige y termina');
+    await ir('#/juego', 1000); apunta(/Juego/.test($('main h1')?.textContent || '') && $$('.jue').length > 1, 'Mi progreso → Juego: las estadísticas');
     await ir('#/repertorio', 800);
   }
   // 6) Copia, empezar de cero y restaurar
