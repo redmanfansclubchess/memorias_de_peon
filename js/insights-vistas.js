@@ -8,6 +8,7 @@
 import * as D from './datos.js';
 import * as I from './insights.js';
 import * as PA from './partidas.js';
+import { juzgarSalida } from './calculo.js';
 import { libroExcel } from './excel.js';
 import { Hojas } from './informe.js';
 import { evCorta, reloj } from './grafica.js';
@@ -37,12 +38,41 @@ const RES = { 1: 'Ganada', 0.5: 'Tablas', 0: 'Perdida' }, CLASE = { 1: 'bien', 0
 const enc = encodeURIComponent, AQUI = '#/progreso?tab=partidas';
 const diaN = () => Math.floor(new Date(C.hoy() + 'T12:00:00').getTime() / 864e5);
 
+// ---------------------------------------------------------------------
+//  (6.33.0) TE SALES DE TU LÍNEA: ¿te cuesta algo? Stockfish lo mira aquí mismo, una vez por salida, y se
+//  recuerda en el dispositivo. Tres respuestas: solo otro orden · vale, incorpórala · te cuesta
+// ---------------------------------------------------------------------
+const CLAVE_V = 'mdp-salidas', claveV = s => `${s.clave}|${s.esperada || ''}`;
+const leerV = () => { try { return JSON.parse(localStorage.getItem(CLAVE_V) || '{}'); } catch { return {}; } };
+let vistos = null;
+const veredicto = s => { if (!s || s.quien === 'rival') return null; const r = (vistos ||= leerV())[claveV(s)];
+  return r ? { ...r, tipo: r.cuesta ? 'cuesta' : s.quien === 'orden' ? 'orden' : 'vale' } : null; };
+async function mirarSalida(s) {
+  const r = await juzgarSalida(s.fen, s.san, s.esperada);
+  vistos = { ...leerV(), [claveV(s)]: r };
+  const k = Object.keys(vistos); for (const x of k.slice(0, Math.max(0, k.length - 200))) delete vistos[x];
+  try { localStorage.setItem(CLAVE_V, JSON.stringify(vistos)); } catch { /* sin almacenamiento: vale para esta vez */ }
+}
+const peones = cp => (cp >= 950 ? 'la partida' : `${dec(cp / 100)} ${cp >= 95 && cp < 105 ? 'peón' : 'peones'}`);
+const txtV = (s, r) => (r.tipo === 'cuesta' ? `<b>Te cuesta ${peones(r.cuesta)}.</b> ${r.esLinea ? 'Mejor, tu línea' : 'La buena'}: ${esc(num(s.ply, r.buena))}`
+  : r.tipo === 'orden' ? '<b>Solo otro orden:</b> no pierdes nada' : '<b>Vale, incorpórala:</b> tan buena como tu línea');
+const lineaV = s => { const r = veredicto(s); return `<small class="ins-v ${r?.tipo || ''}" data-v="${esc(claveV(s))}">${r ? txtV(s, r) : 'Stockfish la está mirando…'}</small>`; };
+// Añadirla a tu repertorio: desde tu partida, hasta antes de tu siguiente jugada floja (como mucho, 5 jugadas tuyas)
+function incorporar(s, volver = AQUI) {
+  const f = s.f, mala = f.jug?.find(j => j.ply > s.ply && j.t)?.ply ?? Infinity;
+  let hasta = Math.min(s.ply + 9, mala, f.ej.jugadas.length); if ((hasta - s.ply) % 2 === 0) hasta--;   // acaba en jugada tuya
+  return `#/editar-linea/${f.rep.apertura.id}?l=nueva&tipo=secundaria&partida=${f.p.id}&desde=${s.ply}&hasta=${hasta}&volver=${enc(volver)}`;
+}
+
 // Título y frase de un punto débil (los del repertorio se escriben aquí: llevan jugadas)
 function textoDebil(d, ver = verSan) {
   if (!d.salida) return d;
   const s = d.salida, ap = s.f.rep.apertura.nombre, j = num(s.ply, s.san, ver);
+  const r = veredicto(s);
+  if (d.k === 'salida' && r?.tipo === 'vale') return { ...d, titulo: `${ap}: juegas otra, y también vale`, frase: `Juegas ${j}${s.esperada ? ` en vez de ${num(s.kl, s.esperada, ver)}` : ''}: ${veces(s.n)}, ${s.pct} % de los puntos. Stockfish la ve igual de buena: añádela a tu repertorio y prepárala.`,
+    corto: { titulo: `${ap}: prepara tu otra jugada`, frase: `Juegas ${j} y es buena: añádela` } };
   return d.k === 'salida'
-    ? { ...d, titulo: `${ap}: no juegas tu línea`, frase: `${s.esperada ? `Tienes preparada ${num(s.kl, s.esperada, ver)} y juegas ${j}` : `Te sales con ${j}`}: ${veces(s.n)}, ${s.pct} % de los puntos.`, corto: { titulo: `${ap}: no juegas tu línea`, frase: s.esperada ? `Juegas ${j} en vez de ${num(s.kl, s.esperada, ver)}` : `Te sales con ${j}` } }
+    ? { ...d, titulo: `${ap}: no juegas tu línea`, frase: `${s.esperada ? `Tienes preparada ${num(s.kl, s.esperada, ver)} y juegas ${j}` : `Te sales con ${j}`}: ${veces(s.n)}, ${s.pct} % de los puntos.${r?.tipo === 'cuesta' ? ` Te cuesta ${peones(r.cuesta)}.` : ''}`, corto: { titulo: `${ap}: no juegas tu línea`, frase: s.esperada ? `Juegas ${j} en vez de ${num(s.kl, s.esperada, ver)}` : `Te sales con ${j}` } }
     : { ...d, titulo: `${ap}: el rival te sorprende`, frase: `Te juegan ${j} y no lo tienes preparado: ${veces(s.n)}, ${s.pct} % de los puntos.`, corto: { titulo: `${ap}: el rival te sorprende`, frase: `Te juegan ${j} y no lo tienes preparado` } };
 }
 // «Entrenarlo»: adónde lleva cada consejo
@@ -50,11 +80,12 @@ function entrenar(d, S, volver = AQUI) {
   const e = d.entrenar, v = '&volver=' + enc(volver); if (!e) return null;
   if (e.tipo === 'rematar') { const f = e.l[diaN() % e.l.length];
     return { href: `#/jugar?de=partida&id=${f.p.id}&ply=${f.suelta.ply}`, txt: 'Entrenarlo', nota: `Hoy, contra ${rivalDe(f.p)}: ibas ${venta(f.suelta.antes)}. Remátala contra Stockfish.` }; }
+  if (e.tipo === 'linea' && veredicto(e.s)?.tipo === 'vale') return { href: incorporar(e.s, volver), txt: 'Añadirla' };
   if (e.tipo === 'linea') { const { apertura: a, linea: l } = e.s.f.rep; if (!l) return { href: `#/apertura/${a.id}`, txt: 'Ver mi apertura' };
     const tr = C.tramosConTarjeta(a, l).find(t => e.s.kl >= t.desde - 1 && e.s.kl < t.hasta);
     if (tr?.t) return { href: `#/repaso?linea=${tr.t.id}&practica=1${v}`, txt: 'Entrenarlo', nota: `El tramo de «${l.nombre || a.nombre}».` };
     return C.lineaEntrenable(a, C.leerRO(l.pgn), l) ? { href: `#/repaso?entera=${l.id}${v}`, txt: 'Entrenarlo', nota: `La línea «${l.nombre || a.nombre}».` } : { href: `#/linea/${a.id}?l=${l.id}`, txt: 'Ver mi línea' }; }
-  if (e.tipo === 'preparar') { const f = e.s.f, k = f.salida.ply; return { href: `#/editar-linea/${f.rep.apertura.id}?l=nueva&tipo=secundaria&partida=${f.p.id}&desde=${k}&hasta=${Math.min(k + 8, f.ej.jugadas.length)}`, txt: 'Preparar la respuesta' }; }
+  if (e.tipo === 'preparar') { const f = e.s.f, k = f.salida.ply; return { href: `#/editar-linea/${f.rep.apertura.id}?l=nueva&tipo=secundaria&partida=${f.p.id}&desde=${k}&hasta=${Math.min(k + 8, f.ej.jugadas.length)}${v}`, txt: 'Preparar la respuesta' }; }
   if (e.tipo === 'errores') { const n = I.erroresDe(S, e.solo).size; return n ? { href: `#/repaso?errores=${S.sel.fuente}&solo=${enc(e.solo)}&de=${S.sel.n}.${enc(S.sel.ritmo)}${v}`, txt: 'Entrenarlo', nota: `${n} ${n === 1 ? 'posición tuya' : 'posiciones tuyas'}, de 10 en 10.` } : null; }
   return { href: '#/calculo', txt: 'Entrenarlo', nota: 'Con el cálculo de variantes: mirar antes de mover.' };
 }
@@ -83,7 +114,9 @@ function temas(S) {
     h: `<p>De media sigues tu repertorio <b>${dec(S.aguanta)} jugadas</b>. Te sales tú en ${parts(S.quien.yo)}; el rival, en ${S.quien.rival}.${S.quien.orden ? ` En ${S.quien.orden} fue solo otro orden de jugadas.` : ''}</p>
       ${salidas.length ? `<div class="ins-sal">${salidas.map((s, i) => { const e = entrenar({ entrenar: { tipo: s.quien === 'yo' ? 'linea' : 'preparar', s } }, S);
         return `<div><span><b>${esc(num(s.ply, s.san))}</b> ${s.quien === 'yo' ? `<small>te sales tú${s.esperada ? ` · tu línea: ${esc(num(s.kl, s.esperada))}` : ''}</small>` : '<small>lo juega el rival · sin preparar</small>'}<small>${esc(s.f.rep.apertura.nombre)}</small></span>
-          <a class="ins-dato" href="${verP('salida:' + i)}">${veces(s.n)}<small>${s.pct} %</small></a>${e ? `<a class="btn peq" href="${esc(e.href)}">${s.quien === 'yo' ? 'Repasar' : 'Preparar'}</a>` : ''}</div>`; }).join('')}</div>` : ''}
+          <a class="ins-dato" href="${verP('salida:' + i)}">${veces(s.n)}<small>${s.pct} %</small></a>${e ? `<a class="btn peq" href="${esc(e.href)}">${s.quien !== 'yo' ? 'Preparar' : veredicto(s)?.tipo === 'vale' ? 'Añadirla' : 'Repasar'}</a>` : ''}${s.quien === 'yo' ? lineaV(s) : ''}</div>`; }).join('')}</div>` : ''}
+      ${S.ordenes.length ? `<h4>Otro orden de jugadas</h4><div class="ins-sal">${S.ordenes.slice(0, 4).map((s, i) => `<div><span><b>${esc(num(s.ply, s.san))}</b> <small>antes de tiempo${s.esperada ? ` · tu línea: ${esc(num(s.kl, s.esperada))}` : ''}</small><small>${esc(s.f.rep.apertura.nombre)}</small></span>
+          <a class="ins-dato" href="${verP('orden:' + i)}">${veces(s.n)}<small>${s.pct} %</small></a>${lineaV(s)}</div>`).join('')}</div>` : ''}
       <h4>Tus aperturas</h4><div class="ins-aps">${S.aperturas.slice(0, 6).map(a => `<a href="${verP('ap:' + a.a.id)}"><span>${a.a.color === 'white' ? '♔' : '♚'} ${esc(a.a.nombre)}</span><small>${a.n}</small><b class="${a.pct >= 60 ? 'ok' : a.pct < 40 ? 'ko' : ''}">${a.pct} %</b></a>`).join('')}</div>
       <p class="nota">Partidas y puntos de cada una.</p>`, e: null });
   r.push({ k: 'fases', ico: 'reloj', i2: 'partidas', t: 'Fases', d: fMal ? `${fMal.nombre.toLowerCase()}, la más floja` : '–',
@@ -152,6 +185,25 @@ export function montarInsights(caja) {
   let t = null; const llega = () => { clearTimeout(t); t = setTimeout(() => { if (caja.isConnected) pintar(); }, 1200); };
   addEventListener('mdp-ventaja', llega); C.limpieza(() => { clearTimeout(t); removeEventListener('mdp-ventaja', llega); });
   C.completarVentajas().catch(e => console.warn('Ventajas', e));
+  // Stockfish mira tus salidas de una en una: el consejo de arriba y, al abrir «Repertorio», las de la lista
+  let mirando = false;
+  const mirar = async () => {
+    if (mirando) return; mirando = true;
+    const S = I.resumir(C, leerSel()), top = S.debiles[0]?.salida, vio = new Set();
+    try {
+      for (;;) {
+        if (!caja.isConnected) return;
+        const s = [...(top?.quien === 'yo' ? [top] : []), ...(abiertos.has('repertorio') ? [...S.salidas.slice(0, 5).filter(x => x.quien === 'yo'), ...S.ordenes.slice(0, 4)] : [])].find(x => !veredicto(x) && !vio.has(claveV(x)));
+        if (!s) break;
+        vio.add(claveV(s));
+        try { await mirarSalida(s); } catch (e) { console.warn('Salida', e); caja.querySelectorAll('[data-v]').forEach(x => { if (x.dataset.v === claveV(s)) x.textContent = 'Stockfish no ha podido mirarla'; }); continue; }
+        if (caja.isConnected) pintar();
+      }
+    } finally { mirando = false; }
+  };
+  const luego = setTimeout(mirar, 600); C.limpieza(() => clearTimeout(luego));
+  caja.addEventListener('toggle', e => { if (e.target.dataset?.tema === 'repertorio' && e.target.open) mirar(); }, true);
+  caja.addEventListener('click', e => { if (e.target.closest('[data-ins]')) mirar(); });
 }
 
 // ---------------------------------------------------------------------
@@ -207,7 +259,7 @@ const COLS = [
 ];
 const tabla = { orden: 'fecha', baja: true, ap: '', color: '', ritmo: '', vistas: 40 };   // se recuerda mientras la app está abierta
 const VER = { escapan: () => 'Ventajas que se escapan', sobra: () => 'No ganadas, con más de un minuto de sobra', deprisa: () => 'Con errores graves por ir deprisa', apurado: () => 'Con errores en apuros',
-  ap: (S, v) => S.aperturas.find(x => x.a.id === v)?.a.nombre, salida: (S, v) => S.salidas[+v] && `${num(S.salidas[+v].ply, S.salidas[+v].san)}, ${S.salidas[+v].f.rep.apertura.nombre}`, fase: (S, v) => `Con errores graves en: ${(I.FASES[v] || '').toLowerCase()}`, pieza: (S, v) => `Con errores graves de ${(I.PIEZAS[v] || '').toLowerCase()}` };
+  ap: (S, v) => S.aperturas.find(x => x.a.id === v)?.a.nombre, salida: (S, v) => S.salidas[+v] && `${num(S.salidas[+v].ply, S.salidas[+v].san)}, ${S.salidas[+v].f.rep.apertura.nombre}`, orden: (S, v) => S.ordenes[+v] && `Otro orden: ${num(S.ordenes[+v].ply, S.ordenes[+v].san)}, ${S.ordenes[+v].f.rep.apertura.nombre}`, fase: (S, v) => `Con errores graves en: ${(I.FASES[v] || '').toLowerCase()}`, pieza: (S, v) => `Con errores graves de ${(I.PIEZAS[v] || '').toLowerCase()}` };
 
 export function vDatos(v, _id, q) {
   const sel = leerSel(), S = I.resumir(C, sel), ver = q?.get('ver') || '', [vk, ...vr] = ver.split(':');

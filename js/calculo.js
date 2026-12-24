@@ -4,6 +4,7 @@
 //    El acierto lo decide SIEMPRE el ejercicio, nunca Stockfish.
 //  · juzgar(): Stockfish solo explica tu primera jugada mala (cómo te castiga el rival),
 //    o avisa de que era igual de buena que la del ejercicio.
+//  · juzgarSalida(): te sales de tu línea en la apertura, ¿te cuesta algo o vale para tu repertorio? (6.33.0)
 // =====================================================================
 import { reglas } from './freestyle.js';
 import { buscar, cpDe, probGanar } from './motor.js';
@@ -69,4 +70,25 @@ export async function juzgar(fenBuena, fenMia) {
     : b.cp > -50 ? `Se te escapa la ventaja: queda igualado${ev}.`
     : b.cp > -300 ? `Quedas peor${ev}.` : `Quedas casi perdido${ev}.`;
   return { nivel, igual, texto, castigo };
+}
+
+// (6.33.0) Te sales de tu línea: tu jugada contra la que tenías preparada, en la misma posición y con la misma
+// profundidad. Si Stockfish ve una bastante mejor que las dos, se compara con esa.
+//  → { cuesta: centipeones que pierdes (0 = nada), buena: san de la mejor, esLinea: si la buena es la tuya }
+export const VALE = 30;          // menos de 0,3 peones: igual de buena
+export async function juzgarSalida(fen, mia, linea) {
+  const tras = san => { const c = reglas(fen), m = san && c.move(san); return m ? { san: m.san, fen: c.fen() } : null; };
+  const ver = async f => { const c = reglas(f); if (c.isCheckmate()) return 10000; if (c.isDraw() || c.isStalemate()) return 0;
+    const x = (await buscar({ fen: f, depth: 15 })).lineas[0]; if (!x) throw new Error('sin análisis'); return Math.max(-1000, Math.min(1000, -cpDe(x))); };
+  const a = tras(mia); if (!a) throw new Error('jugada imposible');
+  let b = null; try { b = tras(linea); } catch { /* tu línea no cuadra aquí: solo cuenta la mejor de Stockfish */ }
+  const yo = await ver(a.fen);
+  let ref = b ? { san: b.san, cp: await ver(b.fen), esLinea: true } : null;
+  const u = (await buscar({ fen, depth: 15 })).best;
+  if (u) {
+    const c = reglas(fen), m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+    if (m.san !== a.san && m.san !== ref?.san) { const cp = await ver(c.fen()); if (!ref || cp - ref.cp > 60) ref = { san: m.san, cp, esLinea: false }; }
+  }
+  const pierde = ref ? ref.cp - yo : 0;
+  return { cuesta: pierde > VALE ? Math.round(pierde) : 0, buena: ref?.san || a.san, esLinea: !!ref?.esLinea };
 }

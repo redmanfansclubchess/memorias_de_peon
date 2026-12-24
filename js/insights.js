@@ -121,7 +121,7 @@ export function medir(C, p) {
       // ¿Solo otro orden? Jugaste antes una jugada que tu línea hace enseguida (con negras, dentro de tu planteamiento)
       const lim = x => String(x || '').replace(/[+#]/g, ''), yo = lim(sanes[rep.ply]);
       const orden = rep.estado === 'yo' && (ln?.jugadas || []).some((j, k) => k > kl && (k - kl) % 2 === 0 && k <= (f.blancas ? kl + 2 : 9) && lim(j.san) === yo);
-      f.salida = { quien: orden ? 'orden' : rep.estado, ply: rep.ply, san: sanes[rep.ply], esperada: ln?.jugadas[kl]?.san || null, kl,
+      f.salida = { quien: orden ? 'orden' : rep.estado, ply: rep.ply, san: sanes[rep.ply], esperada: ln?.jugadas[kl]?.san || null, kl, fen: rep.ply ? fens[rep.ply - 1] : ej.fen0,
         clave: (rep.ply ? fens[rep.ply - 1] : ej.fen0).split(' ').slice(0, 4).join(' ') + '|' + sanes[rep.ply] };
     }
   }
@@ -157,7 +157,7 @@ export function resumir(C, sel) {
 // Las cuentas de un grupo de partidas ya medidas (la tabla de datos la usa también con sus filtros)
 export function analizar(base, F, conD = F) {
   const S = { ...base, filas: F, tot: resultado(F) };
-  if (!F.length) return { ...S, debiles: [], ventajas: [], escapan: [], salidas: [], aperturas: [], fases: [], piezas: [] };
+  if (!F.length) return { ...S, debiles: [], ventajas: [], escapan: [], salidas: [], ordenes: [], aperturas: [], fases: [], piezas: [] };
   const J = F.flatMap(f => f.jug.filter(j => !j.ahogado));
   S.jugadas = J.length;
   S.color = { blancas: resultado(F.filter(f => f.blancas)), negras: resultado(F.filter(f => !f.blancas)) };
@@ -171,9 +171,12 @@ export function analizar(base, F, conD = F) {
   S.aperturas = [...aps.values()].map(x => ({ a: x.a, l: x.l, ...resultado(x.l), aguanta: media(x.l.map(f => f.aguanta).filter(v => v != null)) })).sort((a, b) => b.n - a.n);
   S.aguanta = media(F.map(f => f.aguanta).filter(v => v != null));
   S.quien = { yo: 0, rival: 0, orden: 0 }; for (const f of F) if (f.salida) S.quien[f.salida.quien]++;
-  const sal = new Map();
-  for (const f of F) if (f.salida && f.salida.quien !== 'orden') { const x = sal.get(f.salida.clave) || { ...f.salida, f, l: [] }; x.l.push(f); sal.set(f.salida.clave, x); }
-  S.salidas = [...sal.values()].map(x => ({ ...x, ...resultado(x.l) })).sort((a, b) => b.n - a.n || a.pct - b.pct);
+  // Iguales, juntas: las salidas de verdad y, aparte, las que son solo otro orden de jugadas
+  const juntas = l => { const m = new Map();
+    for (const f of l) { const x = m.get(f.salida.clave) || { ...f.salida, f, l: [] }; x.l.push(f); m.set(f.salida.clave, x); }
+    return [...m.values()].map(x => ({ ...x, ...resultado(x.l) })).sort((a, b) => b.n - a.n || a.pct - b.pct); };
+  S.salidas = juntas(F.filter(f => f.salida && f.salida.quien !== 'orden'));
+  S.ordenes = juntas(F.filter(f => f.salida?.quien === 'orden'));
   // Rematar ventajas
   S.ventajas = F.filter(f => f.max >= GANANDO); S.escapan = S.ventajas.filter(f => f.pt < 1);
   // Reloj
@@ -243,6 +246,7 @@ export function partidasDe(S, ver) {
     case 'sobra': return S.reloj?.sobra || [];
     case 'ap': return S.aperturas.find(x => x.a.id === v)?.l || [];
     case 'salida': return S.salidas[+v]?.l || [];
+    case 'orden': return S.ordenes[+v]?.l || [];
     case 'fase': return S.filas.filter(f => f.jug.some(j => j.t === 'b' && j.fase === v));
     case 'pieza': return S.filas.filter(f => f.jug.some(j => j.t === 'b' && j.pieza === v));
     case 'deprisa': case 'apurado': { const e = erroresDe(S, que); return S.filas.filter(f => f.jug.some(j => e.has(`${f.p.id}:${j.ply}`))); }

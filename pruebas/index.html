@@ -199,6 +199,11 @@ async function pruebas() {
     const tj = $('#insights').innerText;
     apunta($$('.ins-tema').length === 5 && /33 %/.test(tj) && /8 de 12 se escapan/.test(tj), 'Tu juego: los cinco temas y el punto más flojo');
     const linea = $('#insights a[href*="linea="]')?.getAttribute('href');
+    // (6.33.0) te sales de tu línea: Stockfish dice si cuesta, si vale o si es solo otro orden
+    const rep = $('.ins-tema[data-tema="repertorio"]'); if (rep) rep.open = true;
+    const vd = await hasta(() => /Te cuesta \d|Vale, incorpórala|Solo otro orden/.test($('.ins-tema[data-tema="repertorio"] .ins-v')?.textContent || ''), 30000);
+    const vt = $('.ins-tema[data-tema="repertorio"] .ins-v')?.className || '', vb = $('.ins-tema[data-tema="repertorio"] .ins-sal .btn')?.innerText || '';
+    apunta(!!vd && (/vale/.test(vt) ? /Añadirla/ : /Repasar/).test(vb), 'Te sales de tu línea: el veredicto de Stockfish y su botón');
     await ir(linea || '#/inicio', 2000); apunta(!!linea && !!$('cg-board'), '«Entrenarlo» abre el tramo de tu línea');
     await ir('#/repaso?errores=lichess&solo=' + encodeURIComponent('pieza:B') + '&de=50.todas', 2500);
     apunta(!!$('cg-board') && /de 10/.test($('main').innerText), '«Entrenarlo» abre tus errores de una pieza, de 10 en 10');
