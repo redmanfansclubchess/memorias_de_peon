@@ -30,6 +30,21 @@ function vigilar() {
 const imp = m => W.eval(`import('/app/js/${m}')`);
 const ir = async (h, ms = 900) => { W.location.hash = h; await w(ms); };
 
+// Mover en cualquier tablero, y leer la posición que se ve
+const mueve = async u => {
+  const b = $('cg-board'), r = b.getBoundingClientRect(), neg = !!b.closest('.orientation-black');
+  const en = s => { let x = s.charCodeAt(0) - 97, y = 8 - +s[1]; if (neg) { x = 7 - x; y = 7 - y; } return { clientX: r.left + (x + .5) * r.width / 8, clientY: r.top + (y + .5) * r.height / 8, bubbles: true, cancelable: true, button: 0, view: W }; };
+  for (const s of [u.slice(0, 2), u.slice(2, 4)]) { b.dispatchEvent(new W.MouseEvent('mousedown', en(s))); W.document.dispatchEvent(new W.MouseEvent('mouseup', en(s))); await w(80); }
+};
+const fenTab = turno => {
+  const g = Array.from({ length: 8 }, () => Array(8).fill('')), P = { pawn: 'p', knight: 'n', bishop: 'b', rook: 'r', queen: 'q', king: 'k' };
+  for (const e of $('cg-board').querySelectorAll('piece')) {
+    if (!e.cgKey || /ghost|fading/.test(e.className)) continue;
+    const t = P[Object.keys(P).find(k => e.classList.contains(k))]; g[8 - +e.cgKey[1]][e.cgKey.charCodeAt(0) - 97] = e.classList.contains('white') ? t.toUpperCase() : t;
+  }
+  return g.map(f => f.map(x => x || '1').join('').replace(/1+/g, m => m.length)).join('/') + ` ${turno} - - 0 1`;
+};
+
 async function pruebas() {
   lista.innerHTML = ''; fallos = 0; errores = [];
   // 0) Desde cero: sin datos ni copias guardadas del regalo
@@ -276,6 +291,36 @@ async function pruebas() {
     const n1 = await RG.traerNuevo(pack), n2 = await RG.traerNuevo(pack);
     apunta(n1 === 3 && n2 === 0 && !!D.obtener('conceptos', nf.id) && !D.obtener('conceptos', gem.id) && D.obtener('ejemplos', eG.id)?.concepto_id === mia.id, 'Contenido nuevo: llega una vez, y a tu ficha si ya la tenías');
     apunta(!D.obtener('ejemplos', quitado.id) && !D.obtener('conceptos', fichaQ.id) && !D.obtener('ejemplos', eQ.id) && D.obtener('ejemplos', uno.id).titulo === 'Lo cambié yo', 'Contenido nuevo: lo borrado no vuelve y lo tuyo no se toca');
+  }
+  // 5d) (6.34.0) Importar en su sitio, celadas y «Abriendo sin red»
+  {
+    const J = x => T.pgnARamas(x + ' *')[0], mia = { id: crypto.randomUUID(), nombre: 'Española', color: 'white', rol: 'principal', tronco: T.aPgn(J('1. e4 e5 2. Nf3 Nc6 3. Bb5')), lineas: [{ id: crypto.randomUUID(), tipo: 'principal', nombre: 'Vieja', pgn: T.aPgn(J('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4')) }] };
+    await D.guardar('repertorio', mia); await ir('#/importar-repertorio', 1200);
+    $('#imp-txt').value = ['[ChapterName "La nueva"]', '[Apertura "Española"]', '[Sustituye "Vieja"]', '', '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O *', '',
+      '[ChapterName "Bird envenenado"]', '[Apertura "Española"]', '[Celada "peligro"]', '', '1. e4 e5 2. Nf3 Nc6 3. Bb5 Nd4 4. Nxd4 ( 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# ) 4... exd4 5. O-O c6 6. Bc4 *', '',
+      '[ChapterName "Berlín"]', '', '1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. d3 *', '', '1. e4 e5 2. Nf3 Nc6 3. Bb5 Bc5 4. c3 *'].join('\n');
+    $('#imp-ver').click(); await hasta(() => $('#imp-todo'), 6000); const vistas = $$('.imp-fila').length; $('#imp-todo').click(); await w(1500);
+    const L = D.obtener('repertorio', mia.id).lineas, pel = L.find(l => l.peligro);
+    apunta(vistas === 4 && L.length === 4 && !L.some(l => l.nombre === 'Vieja') && L.find(l => l.nombre === 'La nueva')?.tipo === 'principal' && !!pel?.caida, `Importar: cada línea en su apertura, con sus correcciones (${vistas} leídas)`);
+    await ir('#/apertura/' + mia.id, 1500); apunta(/Mis celadas/i.test($('main').innerText) && /¡Peligro! Celada a la vista/i.test($('main').innerText), 'Apertura: las celadas, en dos grupos');
+    await ir('#/repaso?cuantos=5', 1500);   // aquí se crean las tarjetas de lo nuevo
+    await ir('#/linea/' + mia.id + '?l=' + pel.id, 1500); const h = $('a.tramo-l[href*=repaso]')?.getAttribute('href');
+    if (h) {
+      await ir(h, 1800); $$('button').find(x => /Empezar/.test(x.textContent))?.click(); await w(3500); await mueve('f3e5');
+      const jui = () => $('#rep-juicio')?.innerText || '', cae = await hasta(() => /[DQ♛]g5/.test(jui()), 15000); apunta(!!cae, 'Celada: si caes, ves el castigo preparado' + (cae ? '' : ': ' + jui().slice(0, 160)));
+      apunta(!!await hasta(() => $('.jg-vbar.on'), 6000), 'El castigo lleva la barra al lado');
+    } else apunta(false, 'Celada: su tarjeta no se creó');
+    await ir('#/repertorio', 1200); apunta(!!$('a[href="#/sin-red"]'), 'Repertorio: «Abriendo sin red», arriba');
+    await ir('#/sin-red/blancas', 3500);
+    const MO = await imp('motor.js'), tocaYa = () => /toca|cuidado|milagro|recuperado/i.test($('#sr-msg b')?.textContent || ''), num = () => $('#sr-camino')?.getAttribute('aria-label') || '';
+    let bien = 0;
+    for (const u of ['e2e4', 'd2d4']) { await hasta(tocaYa, 8000); await w(250); const n = num(); await mueve(u); if (await hasta(() => num() !== n && tocaYa(), 15000)) bien++; }
+    apunta(bien === 2 && !!$('#sr-nombre b')?.textContent, 'Sin red: juega, responde y dice la apertura');
+    await w(250); const malas = (await MO.buscar({ fen: fenTab('w'), depth: 6, multipv: 40 })).lineas; await mueve(malas.at(-1).pv[0]);
+    apunta(!!await hasta(() => $('[data-sr=volver]'), 20000) && !!$('.jg-vbar.on'), 'Sin red: al fallar se acaba, con el castigo y la barra');
+    $('[data-sr=volver]')?.click(); await w(600); apunta(!$('.jg-vbar.on') && tocaYa(), 'Sin red: se vuelve a la jugada del fallo');
+    $('[data-sr=terminar]')?.click(); await w(900); apunta(!!$('[data-sr=otra]'), 'Sin red: termina y enseña el resultado');
+    await ir('#/repertorio', 800);
   }
   // 6) Copia, empezar de cero y restaurar
   const idF = crypto.randomUUID(); await D.guardar('conceptos', { id: idF, titulo: 'Ficha de prueba', bloque_id: id('bloques'), estado: 'nuevo' });

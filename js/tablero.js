@@ -271,7 +271,7 @@ const COLUMNA = 300;                 // lo que se reserva para la columna (con e
 export const conColumna = caja => matchMedia(PANTALLA_ANCHA).matches && caja.clientWidth >= (window.innerHeight < 480 ? 520 : ANCHO_LATERAL);
 const cabFina = () => { const c = document.querySelector('.cab'); return !c?.offsetHeight ? 0 : c.classList.contains('compacta') ? c.offsetHeight : c.offsetHeight - 14; };   // la cabecera, ya encogida
 function encajarAlto(el, ajuste) {
-  let pend = 0, bajar = null, primera = true;
+  let pend = 0, bajar = null, primera = true, eraLateral = false;
   const hacer = () => {
     cancelAnimationFrame(pend);
     pend = requestAnimationFrame(() => {
@@ -322,6 +322,7 @@ function encajarAlto(el, ajuste) {
       }
       el.style.width = lado + 'px';
       ajuste.alAjustar?.(lado, lateral);
+      if (lateral !== eraLateral) { eraLateral = lateral; hacer(); }   // al girar, la columna cambia de sitio: se mide otra vez
     });
   };
   hacer();
@@ -1348,7 +1349,7 @@ function destinoFino(c, o, d, cerca) {
   const l = cerca.filter(x => legales.includes(x));
   return l.length === 1 ? l[0] : d;
 }
-export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pausaInicio = 550, pedirPromocion, pistas = null, explicarAuto = false, cajaVer = null, otraLinea = null, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {}, mirarAtras = false, alMirar = () => {}, calculo = 0, juez = null, maxIntentos = 2, castigoAparte = false } = {}) {
+export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0, fin = Infinity, ver = 0, aprender = false, verIdeas = false, pausaInicio = 550, pedirPromocion, pistas = null, explicarAuto = false, cajaVer = null, otraLinea = null, alJugada = () => {}, alRival = () => {}, alVer = () => {}, alTurno = () => {}, alTerminar = () => {}, mirarAtras = false, alMirar = () => {}, calculo = 0, juez = null, medir = null, todasBuenas = false, maxIntentos = 2, castigoAparte = false } = {}) {
   contenedor.innerHTML = `<div class="tablero"></div>`;
   const turnoEn = ply => colorDe(fenDe(ej, ply));
   let ultima = Math.min(fin, ej.jugadas.length);   // hasta dónde se entrena
@@ -1556,6 +1557,13 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     try { j = await Promise.race([juez(ej.jugadas[k].fen, mia.fen), espacio(12000)]); } catch { /* sin Stockfish */ }
     if (cerrado || terminado) return;
     if (!j) { ocupado = false; efecto('mal'); return fallar(dest); }
+    if (todasBuenas && j.nivel !== 'mal') {   // en «¡Peligro!» basta con no caer: vale cualquiera que no estropee nada, y ahí acaba
+      ocupado = false; desviado = true; pistasLinea = null;
+      ej = { ...ej, jugadas: [...ej.jugadas.slice(0, k), { san: mia.san, uci: mia.uci, fen: mia.fen, comentario: '', formas: [] }] };
+      ultima = acertada = ply = k + 1; sonado = ply;
+      alJugada({ ok: true, alternativa: true, ply, sigue: false, comentario: '' });
+      return avanzar();
+    }
     if (j.nivel !== 'mal') {   // ni acierto ni fallo: vuelve a tu posición y busca la buena
       if (!oculta) await espacio(500);
       if (cerrado) return;
@@ -1574,22 +1582,47 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     alJugada({ ok: false, otraVez: true, castigo: true, ultimo, ply, juicio: j, mia });
     await castigar();
   }
-  // Tu jugada y cómo te castiga: dos del rival, con tu mejor respuesta en medio
+  // (6.34.0) La barra de Stockfish, solo mientras se enseña un castigo: antes daría pistas
+  let barra = null;
+  function verBarra(pct) {
+    if (!barra) { barra = barraVertical(contenedor); barra.colocar(); }
+    barra.poner(pct, color); barra.ver(true);
+  }
+  const sinBarra = () => barra?.ver(false);
+  // Enseña una secuencia de jugadas en el tablero, con la barra. sigue(): si aún toca seguir
+  async function pasarJugadas(lista, sigue, despues) {
+    for (const [n, y] of lista.entries()) {
+      await espacio(n ? (lista.length > 5 ? 1050 : 1300) : 900); if (!sigue()) return;
+      ensenaJugada(y, n % 2 ? [] : [{ orig: y.uci.slice(0, 2), dest: y.uci.slice(2, 4), brush: 'red' }]);
+      if (y.barra == null && medir) medir(y.fen).then(p => { y.barra = p; if (p != null && sigue() && api.getFen() === y.fen.split(' ')[0]) verBarra(p); }).catch(() => {});
+      else if (y.barra != null) verBarra(y.barra); else if (despues != null) verBarra(despues);
+    }
+  }
+  // Tu jugada y cómo te castiga, hasta que se ve claro
   async function castigar() {
     const x = juicio; if (!x) return;
     volverDeMirar();
     const vez = x.vez = (x.vez || 0) + 1, sigue = () => !cerrado && juicio === x && x.vez === vez;
     ocupado = true;
+    if (x.j.antes != null) verBarra(x.j.antes);
     ensenaJugada(x.mia, [signoEn(x.dest, 'mal')]);
-    for (const [n, y] of x.j.castigo.slice(0, 3).entries()) {
-      await espacio(n ? 1300 : 900); if (!sigue()) return;
-      ensenaJugada(y, n % 2 ? [] : [{ orig: y.uci.slice(0, 2), dest: y.uci.slice(2, 4), brush: 'red' }]);
-    }
+    setTimeout(() => { if (sigue() && x.j.despues != null) verBarra(x.j.despues); }, 450);
+    await pasarJugadas(x.j.castigo, sigue, x.j.despues);
+  }
+  // Terminado el ejercicio: otra línea en el mismo tablero («Ver el error», «Ver qué habría pasado»)
+  let vezLinea = 0;
+  async function ensenarLinea(primera, resto, { antes = null } = {}) {
+    const vez = ++vezLinea, sigue = () => !cerrado && vez === vezLinea;
+    if (antes != null) verBarra(antes);
+    ensenaJugada(primera, [signoEn(primera.uci.slice(2, 4), 'mal')]);
+    if (medir) medir(primera.fen).then(p => { if (p != null && sigue() && api.getFen() === primera.fen.split(' ')[0]) verBarra(p); }).catch(() => {});
+    await pasarJugadas(resto, sigue, null);
+    return sigue();
   }
   // Después del castigo: tu segundo intento o, si era el último, la buena
   function trasCastigo() {
     const x = juicio; if (!x || cerrado) return;
-    juicio = null; ocupado = false;
+    juicio = null; ocupado = false; sinBarra();
     if (intentos >= maxIntentos) return ensenar();
     ponerPosicion([signoEn(x.dest, 'mal')]);
   }
@@ -1686,7 +1719,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     verSiguiente, verHastaPregunta, verAnterior, puedeAtras,
     mirar, volverDeMirar, puedeMirar, mirando: () => mirando,
     viendo: () => ply < ver && !terminado,
-    pista, pistaTablero, castigar, trasCastigo,
+    pista, pistaTablero, castigar, trasCastigo, ensenarLinea,
     ply: () => ply,
     total: () => ultima,
     // Dejarlo sin contar: ni acierto ni fallo. Se queda la posición, con la buena marcada

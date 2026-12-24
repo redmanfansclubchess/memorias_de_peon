@@ -9,13 +9,16 @@
 //  Leer PGN (una o varias partidas)
 // ---------------------------------------------------------------------
 export function separarPgn(texto) {
-  // Empieza una partida nueva cuando aparece una cabecera «[…]» después de jugadas
+  // Empieza una partida nueva cuando aparece una cabecera «[…]» después de jugadas o, si van sin cabecera,
+  // cuando otra línea vuelve a empezar por «1.» (fuera de comentarios y variantes)
   const partidas = [];
-  let actual = null, enCuerpo = false;
+  let actual = null, enCuerpo = false, com = false, par = 0;
   for (const l of String(texto || '').replace(/\r/g, '').split('\n')) {
     const esCab = /^\s*\[\w+\s+"/.test(l);
-    if (!actual || (esCab && enCuerpo)) { actual = []; partidas.push(actual); enCuerpo = false; }
+    const otra = !com && par <= 0 && /^\s*1\.\s*[A-Za-z]/.test(l);
+    if (!actual || ((esCab || otra) && enCuerpo)) { actual = []; partidas.push(actual); enCuerpo = com = false; par = 0; }
     if (!esCab && l.trim()) enCuerpo = true;
+    if (!esCab) for (const c of l) { if (com) com = c !== '}'; else if (c === '{') com = true; else if (c === '(') par++; else if (c === ')') par--; }
     actual.push(l);
   }
   return partidas.map(x => leerUna(x.join('\n'))).filter(p => p.cuerpo && p.cuerpo !== '*');

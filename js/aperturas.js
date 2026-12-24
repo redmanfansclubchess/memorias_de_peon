@@ -28,3 +28,4 @@ export function nombreDe(ej) {
   return null;
 }
 export const listo = () => !!mapa;
+export const tieneNombre = fen => !!mapa?.[clave(fen)];

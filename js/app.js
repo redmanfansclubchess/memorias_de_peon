@@ -17,7 +17,9 @@ import * as AD from './adivina.js';
 import * as APL from './aperturas.js';
 import { TITULOS, tituloDe, verTitulo, buscarTitulo, ponerTitulo } from './titulos.js';
 import * as RG from './regalo.js';
-import { comparar, juzgar } from './calculo.js';
+import { comparar, juzgar, barraDe } from './calculo.js';
+import * as SR from './sinred.js';
+import * as CE from './celadas.js';
 import { preparar as prepararMotor } from './motor.js';
 import { reglas } from './freestyle.js';
 import { crearReproductor, sanAVoz, hayVoz } from './voz.js';
@@ -27,7 +29,7 @@ import { PORQUE } from './insights.js';
 import { sugerirConIdeas, sugerirComentario } from './comentar.js';
 import { ponerAnalizador, FEN_INICIAL, fenDe, crearVisor, crearEditor, crearEntrenoLinea, crearCalculoVariante, ponerEfectos, efecto, abrirEnLichess, etiquetaJugada, sirveDeEjercicio, motivoError, dePgn, aPgn, flechasAuto, completarFlechas, fusionarRevision, pgnARamas, lineasAPgn, ejemploVacio, validarFen, usarNotacion, verSan, letraPieza, leerEscrita, diagrama, textoJugadas, textoSecuencia, leyendaFlechas, escapar as esc } from './tablero.js';
 
-export const VERSION = '6.33.0 (No necesita SQL. Cuando te sales de tu línea en la apertura, Stockfish te dice en Mi progreso → Partidas → Tu juego → Repertorio si es solo otro orden de jugadas, si vale (y la añades a tu repertorio con un toque) o cuánto te cuesta y cuál era la buena. 61 ejercicios nuevos con comentarios, pistas y flechas: el principio de las dos debilidades, triangulación, fortaleza, alfil equivocado, dama contra peón, ahogado, clavada, ataque doble y defensa. Antes, 6.32.0: No necesita SQL. 1.857 ejercicios nuevos en 110 fichas, de los puzzles de Lichess y de los finales de siempre, con sus comentarios, pistas y flechas. En tu repaso salen ya todos los ejercicios, tramos y fichas, los nuevos poco a poco; si prefieres repasar solo lo que lleva tu tick, actívalo en Ajustes → Entrenamiento. El tick lo sigues poniendo tú y ya no toca tu progreso. Lo que habías practicado sin tick entra como nuevo, no como atrasado, y tu historial se conserva. En Inicio ves cuántos te tocan hoy y cuántos nuevos te quedan. Practicar una ficha con ejercicios sin ver te da hasta 10, no 2. Fuera las fichas repetidas de Lucena y Philidor. En la versión de regalo, los ejercicios y las fichas nuevas llegan solos al actualizarse, sin tocar lo de cada uno ni devolver lo que haya borrado. Antes, 6.31.2: No necesita SQL. «El consejo de hoy», más corto: el título y una línea, con la misma letra que Cálculo, Woodpecker y Desafío; la explicación completa sigue en Mi progreso → Partidas. En «Explorar», cuando ya has visto todo lo revisado, te dice cuántos te quedan sin revisar, con el botón «Revisar». Antes, 6.31.1: No necesita SQL. Inicio enseña juntos el concepto del día y «El consejo de hoy», arriba del todo; en el móvil, uno debajo del otro y más recogidos. El consejo ya no se queda sin salir cuando tus partidas aún están llegando. En Ajustes, «Letra de lectura» hace más grande o más pequeño todo lo que se lee (teoría, apuntes, libros, explicaciones, ayudas y comentarios) sin tocar títulos ni botones. El tablero sale siempre entero en la pantalla, como en Lichess: arriba el título, enseguida el tablero, y debajo todo lo demás; con el móvil girado, las jugadas van al lado. En el Mac y en el iPad se aprovecha más la pantalla. En el iPad, «Repaso de hoy» pone 1 tramo y 1 línea abajo. La primera vez que se abre la app ya no se recarga sola, y si el sistema cierra los datos por detrás, se abren otra vez sin perder nada. La tabla de datos se ajusta a tu pantalla, con una sola barra y todas las columnas a la vista en el Mac. Las barras de color de las tarjetas, un poco más gruesas. Antes, 6.31.0: No necesita SQL. La app te dice qué se te da peor de verdad y te lo hace entrenar. En Mi progreso, pestaña Partidas, está «Tu juego»: cuánto aguantas tu repertorio y dónde te sales, en qué fase y con qué pieza fallas más, las ventajas que se te escapan y cómo usas el reloj, cada cosa con su botón «Entrenarlo». Vale para tus partidas de Lichess y para las de Stockfish. En Inicio, un consejo al día. Hay un informe en hojas A4 que se lee en la app y se descarga en PDF, y una tabla con tus partidas que se ordena, se filtra y se descarga en Excel. Y en cada error de una partida puedes apuntar por qué lo cometiste. Antes, 6.30.0: No necesita SQL.El tablero se parece mucho más a Lichess: la última jugada en su verde, el rey en jaque con resplandor rojo, y los signos ??, ? y ?! sobre la pieza al revisar una partida. Debajo del tablero hay una gráfica con la ventaja de cada jugada, tus errores y el reloj: tócala y te lleva a esa jugada. Tus partidas ya analizadas la reciben solas, poco a poco. Las jugadas van en dos columnas con los comentarios en medio, también en el móvil. Al practicar, un mensaje siempre en el mismo sitio te dice si es tu turno, si has acertado o si no es esa, y hay sonidos nuevos al mover y al capturar. Antes, 6.29.0: No necesita SQL. Al practicar, Stockfish mira la jugada que no es la buscada: si es buena, o no estropea nada, no cuenta como fallo y sigues buscando, la añades con el lápiz o lo dejas sin contar; si es mala, te enseña en el tablero cómo te castiga. Vale para ejercicios, aperturas, Woodpecker y Desafío, y el reloj se para mientras tanto. «Escuchar partida» en las partidas modelo: se mueve sola y te lee los comentarios, con la voz y la velocidad que elijas. La letra de los comentarios es más grande en el iPad y el Mac, y en Ajustes eliges el tamaño. «Repaso de hoy» cabe en dos filas en el móvil, los tramos de apertura llevan su etiqueta y el cálculo de variantes sale en Mi progreso. Antes, 6.28.1: No necesita SQL. En la versión de regalo, los ejercicios de serie se ponen al día solos cuando mejoran sus comentarios, sin tocar los que hayas editado o lleven tu tick. Antes, 6.28.0: No necesita SQL. En el «Cálculo de variantes» ahora también puedes escribir las jugadas, con un teclado propio en el móvil y con el del Mac: aprendes la notación, y si la escribes de otra forma te enseña la buena. Un cartel dice a quién le toca, claro si mueven las blancas y oscuro si mueven las negras; «jugada apuntada» y «jugada imposible» suenan distinto, y en el móvil caben a la vez el tablero, el turno y los botones. Cálculo de variantes, Woodpecker y Desafío tienen su tarjeta grande en Inicio y en Entrenar. El nombre del ejercicio se guarda hasta el final, para que no te dé la pista: el «?» de la pregunta lo explica y en Ajustes lo cambias. Antes, 6.27.0: No necesita SQL. Nuevo «Cálculo de variantes», en Inicio y en Entrenar. Puedes previsualizar (el tablero se queda 1, 2 o 3 jugadas antes, la idea de Roberto), calcular la variante entera (tocas tus jugadas y las del rival hasta el final sin que se mueva nada) o las dos cosas. Si fallas, ves lo que habías imaginado y cómo te castiga el rival, y lo vuelves a intentar. También está en el botón «Cálculo» de cada ejercicio; en Ajustes eliges si cuenta en Normal o en Exigente. Las jugadas que hay que imaginar se ven más grandes. Con el lápiz editas un ejercicio al terminarlo y sigues donde estabas. «Sin revisar» lleva ahora el círculo vacío del tick: tócalo y te lo explica. Antes, 6.26.0: No necesita SQL. Nuevo «Cálculo mental», una idea de Roberto: el tablero se queda 1, 2 o 3 jugadas antes de la pregunta, lees las jugadas, las imaginas y juegas desde ahí. Está en Entrenar → Memorias de Peón y, con el botón «Cálculo», en todos los ejercicios. Si uno no tiene jugadas anteriores, se las puedes añadir al editarlo: la app las busca en tus partidas y líneas, o pegas la partida. Las Técnicas ahora se abren al tocarlas: practicar aquí, practicar en Lichess o ver la ficha. Y puedes añadir las tuyas, editarlas y ocultar las que no quieras. Antes, 6.25.1: No necesita SQL. La ganancia de material se ve como en Lichess: las piezas dibujadas, más grandes y nítidas, y la ventaja (+3) bien clara. En el análisis y al ver una partida, cada jugador va en su lado del tablero con lo que ha capturado. Las partidas modelo llevan el título de sus jugadores (GM, IM, FM…) en todas las pantallas, siempre el más alto que lograron; GM-H es Gran Maestro Histórico y GM-Hon, honorífico. Los que falten, la app los busca sola. Una sola barra de evaluación, la vertical, a la derecha del tablero: en «Jugar mis líneas», el botón «Barra» la pone y la quita; en las demás partidas sale 3 segundos y se va sola. Las partidas de «Jugar mis líneas» ya no cuentan en «Lo que más fallas» ni en tus errores contra Stockfish. Y si las juegas con negras, Stockfish empieza siempre con una jugada de tus líneas. Antes, 6.25.0: No necesita SQL. Una clase queda revisada con sus apuntes, sus ejercicios y la teoría de sus fichas (los demás ejemplos de cada ficha los vas revisando con el tiempo); en el Diario, la clase revisada sale en verde con su tick y las demás dicen cuánto les falta. «Jugar mis líneas contra Stockfish», en cada apertura: desde la jugada 1, como en una partida y sin chuleta; arriba, solo el nombre de la línea en la que estás; Stockfish contesta con tus líneas, primero las que menos has jugado, y con «Que me ponga a prueba» a veces se sale con una jugada que no tienes (con Lichess conectado, de las que juega la gente de tu nivel); si te sales tú o se sale él, te lo dice con su evaluación y puedes «Volver a mi línea»; al terminar, «Tu repertorio en esta partida» te propone preparar la línea o hacer ejercicio de tu salida. Juega con 100 puntos menos que tu Elo de Lichess y no cuenta para tu Elo. La jugada anticipada ya se ve, en azul, como en Lichess. En la Guía, «La idea de MdP» (el complemento de Lichess) y cómo se revisa cada cosa; también en la ayuda (?) de cada pantalla. En el iPhone, la barra de menús de abajo ya no se sube a media pantalla al llegar al final. Antes, 6.24.1: No necesita SQL. Memorias de Peón ya es software libre, con licencia GPL-3 como Stockfish: en la Guía, «Software libre», y el archivo LICENSE con lo que lleva dentro. Antes, 6.24.0: No necesita SQL. La ganancia de material, como en Lichess: las piezas que ha capturado cada uno y la ventaja (+1, +3…), al jugar contra Stockfish (Clásico y Freestyle), en el tablero de análisis y al ver una partida. En los ejercicios no sale, para no dar pistas. Antes, 6.23.2: No necesita SQL. En Clases, cada pestaña puede ser un curso o un cuaderno: las clases con un maestro, un libro que estudias, una serie de vídeos…; al crearlo, «Con quién» (opcional) sale bajo su nombre, y «Nombre y con quién» lo cambia. En «Primeros pasos», «Saltar este paso» para el que no te toque, y el de clases se llama «Tus clases». En la versión de regalo, las fichas que traen ejemplos de serie no salen como Trabajadas hasta que añades uno tuyo o le pones el tick a uno de serie. Antes, 6.23.1: No necesita SQL. Al traer partidas de Lichess, si aún no tienes ninguna línea en tu repertorio, salen todas y no te pregunta si son de tu repertorio. Y retoques en la versión de regalo. Antes, 6.23.0: Necesita ejecutar el SQL. Los nombres de las aperturas, como en Lichess: al crear o importar una línea, la app reconoce la apertura (también por transposición) y le pone su nombre, en inglés; en el editor ves cuál es y «Usar este nombre». En Clases, una pestaña por curso: el de ahora y los que vengan («Curso nuevo», «Cambiar el nombre» y «Borrar este curso»), y cada clase en el suyo. «Importar clase»: mete una clase preparada en un archivo, con sus apuntes y ejercicios, sin tocar nada más; y «Prepárala con una IA» copia las instrucciones exactas, con la lista de tus fichas. Por dentro, la app y su versión de regalo pueden convivir en la misma web sin pisarse. Antes, 6.22.0: No necesita SQL. Freestyle contra Stockfish: al jugar eliges Clásico o Freestyle, el ajedrez de Fischer con las piezas barajadas, al azar o por número (de 0 a 959; la 518 es la clásica). El enroque, como en Lichess: lleva el rey encima de su torre. Tiene su propio Elo, que empieza en 800, y sus temporadas, aparte del clásico. No da ejercicios ni entra en tu repaso: al terminar ves el análisis y «La táctica de esta partida», hasta 3 conceptos con «Practicar» al momento y sus ejercicios de siempre; y «Revancha en esta posición». En Mi progreso → Stockfish y en la lista de partidas, el botón Clásico · Freestyle cambia todo lo que ves. En Entrenar → Mis partidas: Lichess y Stockfish con «Mis ejercicios» (los que tienen tick) y «Todos mis errores» (todos los de tus partidas analizadas, de 10 en 10, sin convertir ni tick); Modelo con «Adivina la jugada»: juegas una partida modelo en la piel del maestro y Stockfish te dice si tu jugada era igual de buena. En Inicio, junto a la Guía, un acceso a Stockfish. Antes, 6.21.1: No necesita SQL. En Entrenar, «Mis partidas» ahora va como las pestañas de Partidas: Lichess, Stockfish y Modelo, cada uno con cuántos ejercicios tiene con tick, que son los que entran al entrenar; y un enlace para revisar los que aún no lo tienen. En «Modelo» ves las partidas con momentos marcados y, si aún no tienen tick, te lleva a la partida para revisarlos. En el Mac y el iPad ya no queda un hueco en blanco al lado. La Guía empieza con una presentación de la app y, justo después, Stockfish 19. Antes, 6.21.0: No necesita SQL. Stockfish más humano y una pantalla para lo que más fallas. Stockfish 800–1000 falla más, a veces deja piezas, y piensa más despacio; de 1000 a 1200, un pelín más fácil; en todos los niveles, algo más pausado. Puedes anticipar tu jugada mientras piensa, como en Lichess. Tu Elo contra Stockfish empieza en 800 en cada temporada y sube o baja poco a poco con cada partida. Nueva casilla «Amistosa»: para partidas de prueba o cuando juegas cansado; no cuenta para tu Elo ni para tus estadísticas y sale marcada en la lista. Ya puedes borrar una partida contra Stockfish (el Elo se recalcula). Temporadas: en Mi progreso → Stockfish, la lista con «Seguir en esta», «Nombre» (por ejemplo, «Verano del 96»), «Borrar» (te dice antes cuántas partidas y ejercicios se van) y «Empezar otra». En Mi progreso, arriba, «Lo que más fallas»: de cada error tuyo, en Lichess y contra Stockfish, la app dice qué concepto falló (clavada, ataque doble, pieza colgada, rupturas…), la jugada buena y qué repasar, con botones a sus ejercicios y a la ficha; también sale en cada error de tus partidas y al terminar contra Stockfish. Estadísticas de Stockfish más completas: resultados, errores por partida, por Elo y por ritmo, tus aperturas y Lichess y Stockfish cara a cara. Los botones «Analizar» te dejan elegir entre Lichess y el Stockfish de la app (sin conexión, solo este): un tablero de análisis con barra, las 3 mejores líneas, tus variantes, «Copiar la línea» y «Jugar desde aquí»; en el Mac y el iPad se abre en otra pestaña. En la Guía, «Stockfish 19 dentro de MdP». Donde ponía «el motor», ahora pone Stockfish. Antes, 6.20.0: Necesita ejecutar el SQL. Juega contra Stockfish dentro de la app, también sin conexión: en Entrenar, «Jugar contra el motor». Eliges su Elo, de 800 a 2400, o «Mi Elo»; tu color; el ritmo, con un reloj en el que el motor piensa como una persona; y, si quieres, una línea tuya para empezar. Con «El motor juega mis líneas», contesta con las jugadas del rival de tu repertorio. Mientras sigues tu línea lo ves encima del tablero, y si te sales tú o se sale él, la partida se para y te lo dice. Ayudas: la pista y deshacer (la partida ya no cuenta para tu Elo) y la barra de evaluación (no cuenta, solo se apunta). Tu Elo contra el motor empieza en 0, con temporadas. Al terminar, Stockfish la analiza aquí mismo, con los colores y la precisión de Lichess, y tus errores pasan a ejercicios sin tick. Prácticas: «Seguir contra el motor» en cada línea y tramo, «Revancha» en cada error de tus partidas y «Jugar desde aquí» en ejercicios y partidas modelo. Partidas en tres listas, Lichess, Contra el motor y Modelo, con ⭐ favoritas arriba del todo. En Mi progreso, la pestaña Contra el motor. Y la app pide al navegador que no borre nunca tus datos. Antes, 6.19.1: No necesita SQL. En el Repertorio, cada rama se distingue por su nombre: en tus defensas ya no sale «Pirc, Pirc, Pirc», sino «Ataque Austriaco (4.f4)», «Desvíos tempranos…», «Ataques directos». Antes, 6.19.0: No necesita SQL. Cada ronda del Desafío tiene su pantalla: entras en un ejercicio, lo revisas y vuelves a la ronda; en cada uno decides tú, ✓ Revisado o Por revisar (la app nunca pone el tick por acertar). El Desafío también en Inicio: la primera vez te invita a elegir; después, «Repetir» el último o «Elegir otro». En Entrenar, «Revisar ejercicios» es un bloque más, con «Elegir» qué revisar. El resultado del repaso diario también tiene su pantalla: vuelves a él desde una tarjeta. Antes, 6.18.0: No necesita SQL. Desafío: ejercicios al azar de todo o de lo que elijas (un bloque, un tema, una ficha, una apertura con sus tramos y sus mates, tus partidas), tengan tick o no: 3, 5, 10 o muerte súbita; un fallo y pierdes la ronda, con pista cuenta a medias; «Cronometrar» para tus récords; el tick de revisado al terminar cada ejercicio; no toca tu repaso y va a tus estadísticas (los que más fallas, primero). Entrenar: el Desafío en Memorias de Peón y, abajo, «Revisar ejercicios»: uno tras otro, sin tick o los que más fallas. En el Cuaderno, al volver lo encuentras como lo dejaste. Sincronización: ninguna fila se salta al bajar (y una bajada completa, una vez). Al restaurar una copia, lo que trae y lo que no cuadra antes de aplicar nada, y si hace días que no haces copia, te lo propone; recordatorio discreto cada 14 días. «Enviar a revisar en Lichess» y «Traer revisión de Lichess»; si Lichess no está conectado en este dispositivo, aviso con «Conectar». Antes, 6.17.1: Volver siempre a la pantalla anterior también después de editar un ejemplo; en el Cuaderno, cada ficha plegada (un toque la despliega; desplegada, su nombre lleva a la ficha) con sus ejercicios en grupos plegables; un solo orden de fichas en toda la app, el de Conceptos, y Táctica de lo más básico a lo más elaborado; tu Elo en Partidas, compacto; un número de orden con decimales ya no atasca la sincronización. Antes, 6.17.0: En los ejercicios, ‹ › debajo del tablero para mirar las jugadas de antes (también 3 jugadas antes en los de tus partidas); en Inicio, las cuatro cifras iguales y centradas; tu Elo en Partidas, una casilla por ritmo y una gráfica ancha del último año; partidas modelo en dos listas, Clásicas (antes de 1980) y Modernas, y al editar puedes pasar una a la otra. Antes, 6.16.0: Los tres tamaños del tick (tramo, línea, apertura; ejemplo, grupo, ficha; apartado, apuntes, clase); fuera del Cuaderno, solo el tick; dentro, los contadores. En la apertura, la tarjeta de sus mates y sus conceptos arriba; en el Repertorio, el tick de cada apertura revisada y «♛ Mates»; en Inicio, «para entrenar»; el Cuaderno cuenta lo revisado por piezas; todos los bloques activos de serie. Antes, 6.15.1: Woodpecker: en un ciclo entra todo lo que elijas, tenga tick o no, como al practicar a mano. Antes, 6.15.0: El tick de revisado en toda la app, con el mismo aspecto: el pequeño lo pones tú en cada pieza (tramo, ejemplo, ejercicio de partida, teoría de ficha, apartado de clase, capítulo) y el intermedio y el grande salen solos con su contador; el repaso diario solo usa lo que tiene tick y, al ponerlo, entra como nuevo; los ejemplos de cada ficha, en grupos plegables por el comienzo de su título; revisión en Lichess: conectar en Ajustes, «Enviar a revisar» a tu estudio y «Traer revisión», con flechas automáticas con tu código (y botón «Automáticas» en el editor). Antes, 6.14.1: Tu Elo de Lichess, también cuando Lichess no le da tu historial a la app: el Elo de cada ritmo sale de tu perfil y la gráfica se hace con tus partidas puntuadas del último año. Antes, 6.14.0: Tu nombre de Lichess y tu Elo de cada partida junto a los de tu rival («♔ ManuelEsteve (1117) vs fherrero (1219)»), arriba de la partida y en las listas; tu Elo de Lichess vuelve a verse en Mi progreso y en Partidas, por ritmo y con el «?» de Lichess cuando es provisional (Lichess cambió cómo escribe los ritmos); al elegir partidas de Lichess, la app dice cuántas amistosas quedan ocultas por «Solo puntuadas»; la guía de revisión de cada partida, tocable paso a paso, y «Tu repertorio» dice qué hacer: «Repasar mi línea» la practica entera y al terminar marca el paso y vuelve a la partida. Antes, 6.13.0: Todos los ejercicios de tus partidas empiezan enseñando la última jugada del rival («Las blancas acaban de jugar…»), como en Lichess; en la partida analizada, «▶ Ver la línea de Stockfish» de cada error, a tu ritmo, y «Volver a la partida»; «Convertir todos» los errores en ejercicios, y al convertir la app te propone la ficha y el tipo de error y anota las oportunidades perdidas. Antes, 6.12.1: Entrenar abre al instante (no repasa cada línea una y otra vez); al entrenar una línea, si juegas la de otra línea tuya no es fallo: te avisa y repites; toques finos en el tablero para pasar jugadas y caja de comentarios de 2 líneas en el móvil; partida analizada: marco fijo en la jugada en la que estás, etiqueta de error (tuyo o del rival) y la mejor jugada de Stockfish en gris, la lista sigue a la jugada y «✓ Ya es ejercicio»; Biblioteca: «Cita» explicada, índice tocable con ✓ de leídos (te pregunta al salir), notas del libro y de cada capítulo, lectura cómoda en párrafos, «Buscar en el libro» (palabras o jugadas, también en español) y el texto guardado para leerlo sin conexión; subir un libro ya no se rechaza por unos pocos caracteres raros; «¿Has olvidado la contraseña?» y «Cambiar contraseña» en Ajustes. Antes, 6.12.0: Las jugadas de antes de tu tramo las pasas tú, a tu ritmo: ◀ ▶, tocando el tablero (mitad izquierda atrás, derecha adelante) o con las flechas; el comentario entero de cada jugada en una caja fija encima del tablero, que ya no se mueve y cabe entero en pantalla; al llegar a tu turno la caja te avisa «🎯 Tu turno» y puedes volver a mirar. Antes, 6.11.0: Tramos en el Cuaderno, para revisarlos uno a uno: una línea está revisada cuando lo están todos sus tramos; cada tramo con su tarjeta, como un ejercicio; los tramos ya no se cortan en medio de un cambio o un jaque; si editas una línea, el historial de sus tramos pasa al tramo que cubre esas jugadas; Entrenar: «1 tramo» y «1 línea» (entera, tramo a tramo); en el editor, «✂ Empieza tramo aquí». Antes, 6.10.0: Líneas por tramos: el repaso de tus aperturas, como un puzzle de 3 jugadas tuyas; la app hace pasar solas las de antes con su porqué y puedes parar o saltar a tu turno; los tramos que comparten varias líneas son una sola tarjeta y uno nuevo espera al anterior; tu historial de las líneas pasa a sus tramos; en cada línea, sus tramos y practicar la línea entera (práctica); Libros: en verde los que tienes completos en tu Supabase y en rojo los que faltan. Antes, 6.9.0: Apuntes de clase: la guía de estudio de cada clase, con sus ejercicios y partidas en el tablero, índice en pantallas anchas y notas de revisión; pestañas Resumen, Apuntes y Ejercicios en cada clase; Biblioteca › Apuntes de clase; imprimir los apuntes de una clase o todos, con la solución debajo de cada ejercicio; los apuntes salen en el buscador. Antes, 6.8.0: Cuaderno en la barra de abajo (Conceptos, en el menú de Inicio); cambiar la ficha principal de un ejercicio, o «Hacer principal» una de «También en». Antes, 6.7.0: En Ejercicios, todos tus puzzles: también los de tus partidas (P) y de partidas modelo (M), con su tarjeta, su editor y «Ver la partida»; un ejercicio puede estar «También en» otras fichas sin repetirse; «Celada» en vez de «trampa»; convertir una celada en ejercicio. Antes, 6.6.0: Ejercicios como los puzzles de Lichess: al empezar solo la pregunta; pista escrita y círculo en la pieza, y luego tus flechas o la de la jugada con su color; al mover, tu explicación (o la de la app, con palabras de ajedrez) y el porqué del rival; el editor dice en qué momento estás, qué escribes y qué dibujas; «Sugerir»; colores con significado (también los círculos). Antes, 6.5.1: Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
+export const VERSION = '6.34.0 (No necesita SQL. «Abriendo sin red», arriba en Repertorio: sobrevive 15 jugadas por instinto contra Stockfish, con un reto cada día, música, copas, un álbum de aperturas y tus récords; no cuenta en tu Elo ni en tu repaso. Las celadas, en dos grupos: «Mis celadas» y «¡Peligro! Celada a la vista». Cuando fallas, el castigo se ve hasta el final, con la barra de ventaja al lado. Si juegas una buena que no es la de tu línea, «Seguir por aquí» te deja continuarla hasta la jugada 10. Y un solo botón, «Importar líneas y celadas», que coloca cada una en su apertura y te lo enseña antes. Antes, 6.33.0: No necesita SQL. Cuando te sales de tu línea en la apertura, Stockfish te dice en Mi progreso → Partidas → Tu juego → Repertorio si es solo otro orden de jugadas, si vale (y la añades a tu repertorio con un toque) o cuánto te cuesta y cuál era la buena. 61 ejercicios nuevos con comentarios, pistas y flechas: el principio de las dos debilidades, triangulación, fortaleza, alfil equivocado, dama contra peón, ahogado, clavada, ataque doble y defensa. Antes, 6.32.0: No necesita SQL. 1.857 ejercicios nuevos en 110 fichas, de los puzzles de Lichess y de los finales de siempre, con sus comentarios, pistas y flechas. En tu repaso salen ya todos los ejercicios, tramos y fichas, los nuevos poco a poco; si prefieres repasar solo lo que lleva tu tick, actívalo en Ajustes → Entrenamiento. El tick lo sigues poniendo tú y ya no toca tu progreso. Lo que habías practicado sin tick entra como nuevo, no como atrasado, y tu historial se conserva. En Inicio ves cuántos te tocan hoy y cuántos nuevos te quedan. Practicar una ficha con ejercicios sin ver te da hasta 10, no 2. Fuera las fichas repetidas de Lucena y Philidor. En la versión de regalo, los ejercicios y las fichas nuevas llegan solos al actualizarse, sin tocar lo de cada uno ni devolver lo que haya borrado. Antes, 6.31.2: No necesita SQL. «El consejo de hoy», más corto: el título y una línea, con la misma letra que Cálculo, Woodpecker y Desafío; la explicación completa sigue en Mi progreso → Partidas. En «Explorar», cuando ya has visto todo lo revisado, te dice cuántos te quedan sin revisar, con el botón «Revisar». Antes, 6.31.1: No necesita SQL. Inicio enseña juntos el concepto del día y «El consejo de hoy», arriba del todo; en el móvil, uno debajo del otro y más recogidos. El consejo ya no se queda sin salir cuando tus partidas aún están llegando. En Ajustes, «Letra de lectura» hace más grande o más pequeño todo lo que se lee (teoría, apuntes, libros, explicaciones, ayudas y comentarios) sin tocar títulos ni botones. El tablero sale siempre entero en la pantalla, como en Lichess: arriba el título, enseguida el tablero, y debajo todo lo demás; con el móvil girado, las jugadas van al lado. En el Mac y en el iPad se aprovecha más la pantalla. En el iPad, «Repaso de hoy» pone 1 tramo y 1 línea abajo. La primera vez que se abre la app ya no se recarga sola, y si el sistema cierra los datos por detrás, se abren otra vez sin perder nada. La tabla de datos se ajusta a tu pantalla, con una sola barra y todas las columnas a la vista en el Mac. Las barras de color de las tarjetas, un poco más gruesas. Antes, 6.31.0: No necesita SQL. La app te dice qué se te da peor de verdad y te lo hace entrenar. En Mi progreso, pestaña Partidas, está «Tu juego»: cuánto aguantas tu repertorio y dónde te sales, en qué fase y con qué pieza fallas más, las ventajas que se te escapan y cómo usas el reloj, cada cosa con su botón «Entrenarlo». Vale para tus partidas de Lichess y para las de Stockfish. En Inicio, un consejo al día. Hay un informe en hojas A4 que se lee en la app y se descarga en PDF, y una tabla con tus partidas que se ordena, se filtra y se descarga en Excel. Y en cada error de una partida puedes apuntar por qué lo cometiste. Antes, 6.30.0: No necesita SQL.El tablero se parece mucho más a Lichess: la última jugada en su verde, el rey en jaque con resplandor rojo, y los signos ??, ? y ?! sobre la pieza al revisar una partida. Debajo del tablero hay una gráfica con la ventaja de cada jugada, tus errores y el reloj: tócala y te lleva a esa jugada. Tus partidas ya analizadas la reciben solas, poco a poco. Las jugadas van en dos columnas con los comentarios en medio, también en el móvil. Al practicar, un mensaje siempre en el mismo sitio te dice si es tu turno, si has acertado o si no es esa, y hay sonidos nuevos al mover y al capturar. Antes, 6.29.0: No necesita SQL. Al practicar, Stockfish mira la jugada que no es la buscada: si es buena, o no estropea nada, no cuenta como fallo y sigues buscando, la añades con el lápiz o lo dejas sin contar; si es mala, te enseña en el tablero cómo te castiga. Vale para ejercicios, aperturas, Woodpecker y Desafío, y el reloj se para mientras tanto. «Escuchar partida» en las partidas modelo: se mueve sola y te lee los comentarios, con la voz y la velocidad que elijas. La letra de los comentarios es más grande en el iPad y el Mac, y en Ajustes eliges el tamaño. «Repaso de hoy» cabe en dos filas en el móvil, los tramos de apertura llevan su etiqueta y el cálculo de variantes sale en Mi progreso. Antes, 6.28.1: No necesita SQL. En la versión de regalo, los ejercicios de serie se ponen al día solos cuando mejoran sus comentarios, sin tocar los que hayas editado o lleven tu tick. Antes, 6.28.0: No necesita SQL. En el «Cálculo de variantes» ahora también puedes escribir las jugadas, con un teclado propio en el móvil y con el del Mac: aprendes la notación, y si la escribes de otra forma te enseña la buena. Un cartel dice a quién le toca, claro si mueven las blancas y oscuro si mueven las negras; «jugada apuntada» y «jugada imposible» suenan distinto, y en el móvil caben a la vez el tablero, el turno y los botones. Cálculo de variantes, Woodpecker y Desafío tienen su tarjeta grande en Inicio y en Entrenar. El nombre del ejercicio se guarda hasta el final, para que no te dé la pista: el «?» de la pregunta lo explica y en Ajustes lo cambias. Antes, 6.27.0: No necesita SQL. Nuevo «Cálculo de variantes», en Inicio y en Entrenar. Puedes previsualizar (el tablero se queda 1, 2 o 3 jugadas antes, la idea de Roberto), calcular la variante entera (tocas tus jugadas y las del rival hasta el final sin que se mueva nada) o las dos cosas. Si fallas, ves lo que habías imaginado y cómo te castiga el rival, y lo vuelves a intentar. También está en el botón «Cálculo» de cada ejercicio; en Ajustes eliges si cuenta en Normal o en Exigente. Las jugadas que hay que imaginar se ven más grandes. Con el lápiz editas un ejercicio al terminarlo y sigues donde estabas. «Sin revisar» lleva ahora el círculo vacío del tick: tócalo y te lo explica. Antes, 6.26.0: No necesita SQL. Nuevo «Cálculo mental», una idea de Roberto: el tablero se queda 1, 2 o 3 jugadas antes de la pregunta, lees las jugadas, las imaginas y juegas desde ahí. Está en Entrenar → Memorias de Peón y, con el botón «Cálculo», en todos los ejercicios. Si uno no tiene jugadas anteriores, se las puedes añadir al editarlo: la app las busca en tus partidas y líneas, o pegas la partida. Las Técnicas ahora se abren al tocarlas: practicar aquí, practicar en Lichess o ver la ficha. Y puedes añadir las tuyas, editarlas y ocultar las que no quieras. Antes, 6.25.1: No necesita SQL. La ganancia de material se ve como en Lichess: las piezas dibujadas, más grandes y nítidas, y la ventaja (+3) bien clara. En el análisis y al ver una partida, cada jugador va en su lado del tablero con lo que ha capturado. Las partidas modelo llevan el título de sus jugadores (GM, IM, FM…) en todas las pantallas, siempre el más alto que lograron; GM-H es Gran Maestro Histórico y GM-Hon, honorífico. Los que falten, la app los busca sola. Una sola barra de evaluación, la vertical, a la derecha del tablero: en «Jugar mis líneas», el botón «Barra» la pone y la quita; en las demás partidas sale 3 segundos y se va sola. Las partidas de «Jugar mis líneas» ya no cuentan en «Lo que más fallas» ni en tus errores contra Stockfish. Y si las juegas con negras, Stockfish empieza siempre con una jugada de tus líneas. Antes, 6.25.0: No necesita SQL. Una clase queda revisada con sus apuntes, sus ejercicios y la teoría de sus fichas (los demás ejemplos de cada ficha los vas revisando con el tiempo); en el Diario, la clase revisada sale en verde con su tick y las demás dicen cuánto les falta. «Jugar mis líneas contra Stockfish», en cada apertura: desde la jugada 1, como en una partida y sin chuleta; arriba, solo el nombre de la línea en la que estás; Stockfish contesta con tus líneas, primero las que menos has jugado, y con «Que me ponga a prueba» a veces se sale con una jugada que no tienes (con Lichess conectado, de las que juega la gente de tu nivel); si te sales tú o se sale él, te lo dice con su evaluación y puedes «Volver a mi línea»; al terminar, «Tu repertorio en esta partida» te propone preparar la línea o hacer ejercicio de tu salida. Juega con 100 puntos menos que tu Elo de Lichess y no cuenta para tu Elo. La jugada anticipada ya se ve, en azul, como en Lichess. En la Guía, «La idea de MdP» (el complemento de Lichess) y cómo se revisa cada cosa; también en la ayuda (?) de cada pantalla. En el iPhone, la barra de menús de abajo ya no se sube a media pantalla al llegar al final. Antes, 6.24.1: No necesita SQL. Memorias de Peón ya es software libre, con licencia GPL-3 como Stockfish: en la Guía, «Software libre», y el archivo LICENSE con lo que lleva dentro. Antes, 6.24.0: No necesita SQL. La ganancia de material, como en Lichess: las piezas que ha capturado cada uno y la ventaja (+1, +3…), al jugar contra Stockfish (Clásico y Freestyle), en el tablero de análisis y al ver una partida. En los ejercicios no sale, para no dar pistas. Antes, 6.23.2: No necesita SQL. En Clases, cada pestaña puede ser un curso o un cuaderno: las clases con un maestro, un libro que estudias, una serie de vídeos…; al crearlo, «Con quién» (opcional) sale bajo su nombre, y «Nombre y con quién» lo cambia. En «Primeros pasos», «Saltar este paso» para el que no te toque, y el de clases se llama «Tus clases». En la versión de regalo, las fichas que traen ejemplos de serie no salen como Trabajadas hasta que añades uno tuyo o le pones el tick a uno de serie. Antes, 6.23.1: No necesita SQL. Al traer partidas de Lichess, si aún no tienes ninguna línea en tu repertorio, salen todas y no te pregunta si son de tu repertorio. Y retoques en la versión de regalo. Antes, 6.23.0: Necesita ejecutar el SQL. Los nombres de las aperturas, como en Lichess: al crear o importar una línea, la app reconoce la apertura (también por transposición) y le pone su nombre, en inglés; en el editor ves cuál es y «Usar este nombre». En Clases, una pestaña por curso: el de ahora y los que vengan («Curso nuevo», «Cambiar el nombre» y «Borrar este curso»), y cada clase en el suyo. «Importar clase»: mete una clase preparada en un archivo, con sus apuntes y ejercicios, sin tocar nada más; y «Prepárala con una IA» copia las instrucciones exactas, con la lista de tus fichas. Por dentro, la app y su versión de regalo pueden convivir en la misma web sin pisarse. Antes, 6.22.0: No necesita SQL. Freestyle contra Stockfish: al jugar eliges Clásico o Freestyle, el ajedrez de Fischer con las piezas barajadas, al azar o por número (de 0 a 959; la 518 es la clásica). El enroque, como en Lichess: lleva el rey encima de su torre. Tiene su propio Elo, que empieza en 800, y sus temporadas, aparte del clásico. No da ejercicios ni entra en tu repaso: al terminar ves el análisis y «La táctica de esta partida», hasta 3 conceptos con «Practicar» al momento y sus ejercicios de siempre; y «Revancha en esta posición». En Mi progreso → Stockfish y en la lista de partidas, el botón Clásico · Freestyle cambia todo lo que ves. En Entrenar → Mis partidas: Lichess y Stockfish con «Mis ejercicios» (los que tienen tick) y «Todos mis errores» (todos los de tus partidas analizadas, de 10 en 10, sin convertir ni tick); Modelo con «Adivina la jugada»: juegas una partida modelo en la piel del maestro y Stockfish te dice si tu jugada era igual de buena. En Inicio, junto a la Guía, un acceso a Stockfish. Antes, 6.21.1: No necesita SQL. En Entrenar, «Mis partidas» ahora va como las pestañas de Partidas: Lichess, Stockfish y Modelo, cada uno con cuántos ejercicios tiene con tick, que son los que entran al entrenar; y un enlace para revisar los que aún no lo tienen. En «Modelo» ves las partidas con momentos marcados y, si aún no tienen tick, te lleva a la partida para revisarlos. En el Mac y el iPad ya no queda un hueco en blanco al lado. La Guía empieza con una presentación de la app y, justo después, Stockfish 19. Antes, 6.21.0: No necesita SQL. Stockfish más humano y una pantalla para lo que más fallas. Stockfish 800–1000 falla más, a veces deja piezas, y piensa más despacio; de 1000 a 1200, un pelín más fácil; en todos los niveles, algo más pausado. Puedes anticipar tu jugada mientras piensa, como en Lichess. Tu Elo contra Stockfish empieza en 800 en cada temporada y sube o baja poco a poco con cada partida. Nueva casilla «Amistosa»: para partidas de prueba o cuando juegas cansado; no cuenta para tu Elo ni para tus estadísticas y sale marcada en la lista. Ya puedes borrar una partida contra Stockfish (el Elo se recalcula). Temporadas: en Mi progreso → Stockfish, la lista con «Seguir en esta», «Nombre» (por ejemplo, «Verano del 96»), «Borrar» (te dice antes cuántas partidas y ejercicios se van) y «Empezar otra». En Mi progreso, arriba, «Lo que más fallas»: de cada error tuyo, en Lichess y contra Stockfish, la app dice qué concepto falló (clavada, ataque doble, pieza colgada, rupturas…), la jugada buena y qué repasar, con botones a sus ejercicios y a la ficha; también sale en cada error de tus partidas y al terminar contra Stockfish. Estadísticas de Stockfish más completas: resultados, errores por partida, por Elo y por ritmo, tus aperturas y Lichess y Stockfish cara a cara. Los botones «Analizar» te dejan elegir entre Lichess y el Stockfish de la app (sin conexión, solo este): un tablero de análisis con barra, las 3 mejores líneas, tus variantes, «Copiar la línea» y «Jugar desde aquí»; en el Mac y el iPad se abre en otra pestaña. En la Guía, «Stockfish 19 dentro de MdP». Donde ponía «el motor», ahora pone Stockfish. Antes, 6.20.0: Necesita ejecutar el SQL. Juega contra Stockfish dentro de la app, también sin conexión: en Entrenar, «Jugar contra el motor». Eliges su Elo, de 800 a 2400, o «Mi Elo»; tu color; el ritmo, con un reloj en el que el motor piensa como una persona; y, si quieres, una línea tuya para empezar. Con «El motor juega mis líneas», contesta con las jugadas del rival de tu repertorio. Mientras sigues tu línea lo ves encima del tablero, y si te sales tú o se sale él, la partida se para y te lo dice. Ayudas: la pista y deshacer (la partida ya no cuenta para tu Elo) y la barra de evaluación (no cuenta, solo se apunta). Tu Elo contra el motor empieza en 0, con temporadas. Al terminar, Stockfish la analiza aquí mismo, con los colores y la precisión de Lichess, y tus errores pasan a ejercicios sin tick. Prácticas: «Seguir contra el motor» en cada línea y tramo, «Revancha» en cada error de tus partidas y «Jugar desde aquí» en ejercicios y partidas modelo. Partidas en tres listas, Lichess, Contra el motor y Modelo, con ⭐ favoritas arriba del todo. En Mi progreso, la pestaña Contra el motor. Y la app pide al navegador que no borre nunca tus datos. Antes, 6.19.1: No necesita SQL. En el Repertorio, cada rama se distingue por su nombre: en tus defensas ya no sale «Pirc, Pirc, Pirc», sino «Ataque Austriaco (4.f4)», «Desvíos tempranos…», «Ataques directos». Antes, 6.19.0: No necesita SQL. Cada ronda del Desafío tiene su pantalla: entras en un ejercicio, lo revisas y vuelves a la ronda; en cada uno decides tú, ✓ Revisado o Por revisar (la app nunca pone el tick por acertar). El Desafío también en Inicio: la primera vez te invita a elegir; después, «Repetir» el último o «Elegir otro». En Entrenar, «Revisar ejercicios» es un bloque más, con «Elegir» qué revisar. El resultado del repaso diario también tiene su pantalla: vuelves a él desde una tarjeta. Antes, 6.18.0: No necesita SQL. Desafío: ejercicios al azar de todo o de lo que elijas (un bloque, un tema, una ficha, una apertura con sus tramos y sus mates, tus partidas), tengan tick o no: 3, 5, 10 o muerte súbita; un fallo y pierdes la ronda, con pista cuenta a medias; «Cronometrar» para tus récords; el tick de revisado al terminar cada ejercicio; no toca tu repaso y va a tus estadísticas (los que más fallas, primero). Entrenar: el Desafío en Memorias de Peón y, abajo, «Revisar ejercicios»: uno tras otro, sin tick o los que más fallas. En el Cuaderno, al volver lo encuentras como lo dejaste. Sincronización: ninguna fila se salta al bajar (y una bajada completa, una vez). Al restaurar una copia, lo que trae y lo que no cuadra antes de aplicar nada, y si hace días que no haces copia, te lo propone; recordatorio discreto cada 14 días. «Enviar a revisar en Lichess» y «Traer revisión de Lichess»; si Lichess no está conectado en este dispositivo, aviso con «Conectar». Antes, 6.17.1: Volver siempre a la pantalla anterior también después de editar un ejemplo; en el Cuaderno, cada ficha plegada (un toque la despliega; desplegada, su nombre lleva a la ficha) con sus ejercicios en grupos plegables; un solo orden de fichas en toda la app, el de Conceptos, y Táctica de lo más básico a lo más elaborado; tu Elo en Partidas, compacto; un número de orden con decimales ya no atasca la sincronización. Antes, 6.17.0: En los ejercicios, ‹ › debajo del tablero para mirar las jugadas de antes (también 3 jugadas antes en los de tus partidas); en Inicio, las cuatro cifras iguales y centradas; tu Elo en Partidas, una casilla por ritmo y una gráfica ancha del último año; partidas modelo en dos listas, Clásicas (antes de 1980) y Modernas, y al editar puedes pasar una a la otra. Antes, 6.16.0: Los tres tamaños del tick (tramo, línea, apertura; ejemplo, grupo, ficha; apartado, apuntes, clase); fuera del Cuaderno, solo el tick; dentro, los contadores. En la apertura, la tarjeta de sus mates y sus conceptos arriba; en el Repertorio, el tick de cada apertura revisada y «♛ Mates»; en Inicio, «para entrenar»; el Cuaderno cuenta lo revisado por piezas; todos los bloques activos de serie. Antes, 6.15.1: Woodpecker: en un ciclo entra todo lo que elijas, tenga tick o no, como al practicar a mano. Antes, 6.15.0: El tick de revisado en toda la app, con el mismo aspecto: el pequeño lo pones tú en cada pieza (tramo, ejemplo, ejercicio de partida, teoría de ficha, apartado de clase, capítulo) y el intermedio y el grande salen solos con su contador; el repaso diario solo usa lo que tiene tick y, al ponerlo, entra como nuevo; los ejemplos de cada ficha, en grupos plegables por el comienzo de su título; revisión en Lichess: conectar en Ajustes, «Enviar a revisar» a tu estudio y «Traer revisión», con flechas automáticas con tu código (y botón «Automáticas» en el editor). Antes, 6.14.1: Tu Elo de Lichess, también cuando Lichess no le da tu historial a la app: el Elo de cada ritmo sale de tu perfil y la gráfica se hace con tus partidas puntuadas del último año. Antes, 6.14.0: Tu nombre de Lichess y tu Elo de cada partida junto a los de tu rival («♔ ManuelEsteve (1117) vs fherrero (1219)»), arriba de la partida y en las listas; tu Elo de Lichess vuelve a verse en Mi progreso y en Partidas, por ritmo y con el «?» de Lichess cuando es provisional (Lichess cambió cómo escribe los ritmos); al elegir partidas de Lichess, la app dice cuántas amistosas quedan ocultas por «Solo puntuadas»; la guía de revisión de cada partida, tocable paso a paso, y «Tu repertorio» dice qué hacer: «Repasar mi línea» la practica entera y al terminar marca el paso y vuelve a la partida. Antes, 6.13.0: Todos los ejercicios de tus partidas empiezan enseñando la última jugada del rival («Las blancas acaban de jugar…»), como en Lichess; en la partida analizada, «▶ Ver la línea de Stockfish» de cada error, a tu ritmo, y «Volver a la partida»; «Convertir todos» los errores en ejercicios, y al convertir la app te propone la ficha y el tipo de error y anota las oportunidades perdidas. Antes, 6.12.1: Entrenar abre al instante (no repasa cada línea una y otra vez); al entrenar una línea, si juegas la de otra línea tuya no es fallo: te avisa y repites; toques finos en el tablero para pasar jugadas y caja de comentarios de 2 líneas en el móvil; partida analizada: marco fijo en la jugada en la que estás, etiqueta de error (tuyo o del rival) y la mejor jugada de Stockfish en gris, la lista sigue a la jugada y «✓ Ya es ejercicio»; Biblioteca: «Cita» explicada, índice tocable con ✓ de leídos (te pregunta al salir), notas del libro y de cada capítulo, lectura cómoda en párrafos, «Buscar en el libro» (palabras o jugadas, también en español) y el texto guardado para leerlo sin conexión; subir un libro ya no se rechaza por unos pocos caracteres raros; «¿Has olvidado la contraseña?» y «Cambiar contraseña» en Ajustes. Antes, 6.12.0: Las jugadas de antes de tu tramo las pasas tú, a tu ritmo: ◀ ▶, tocando el tablero (mitad izquierda atrás, derecha adelante) o con las flechas; el comentario entero de cada jugada en una caja fija encima del tablero, que ya no se mueve y cabe entero en pantalla; al llegar a tu turno la caja te avisa «🎯 Tu turno» y puedes volver a mirar. Antes, 6.11.0: Tramos en el Cuaderno, para revisarlos uno a uno: una línea está revisada cuando lo están todos sus tramos; cada tramo con su tarjeta, como un ejercicio; los tramos ya no se cortan en medio de un cambio o un jaque; si editas una línea, el historial de sus tramos pasa al tramo que cubre esas jugadas; Entrenar: «1 tramo» y «1 línea» (entera, tramo a tramo); en el editor, «✂ Empieza tramo aquí». Antes, 6.10.0: Líneas por tramos: el repaso de tus aperturas, como un puzzle de 3 jugadas tuyas; la app hace pasar solas las de antes con su porqué y puedes parar o saltar a tu turno; los tramos que comparten varias líneas son una sola tarjeta y uno nuevo espera al anterior; tu historial de las líneas pasa a sus tramos; en cada línea, sus tramos y practicar la línea entera (práctica); Libros: en verde los que tienes completos en tu Supabase y en rojo los que faltan. Antes, 6.9.0: Apuntes de clase: la guía de estudio de cada clase, con sus ejercicios y partidas en el tablero, índice en pantallas anchas y notas de revisión; pestañas Resumen, Apuntes y Ejercicios en cada clase; Biblioteca › Apuntes de clase; imprimir los apuntes de una clase o todos, con la solución debajo de cada ejercicio; los apuntes salen en el buscador. Antes, 6.8.0: Cuaderno en la barra de abajo (Conceptos, en el menú de Inicio); cambiar la ficha principal de un ejercicio, o «Hacer principal» una de «También en». Antes, 6.7.0: En Ejercicios, todos tus puzzles: también los de tus partidas (P) y de partidas modelo (M), con su tarjeta, su editor y «Ver la partida»; un ejercicio puede estar «También en» otras fichas sin repetirse; «Celada» en vez de «trampa»; convertir una celada en ejercicio. Antes, 6.6.0: Ejercicios como los puzzles de Lichess: al empezar solo la pregunta; pista escrita y círculo en la pieza, y luego tus flechas o la de la jugada con su color; al mover, tu explicación (o la de la app, con palabras de ajedrez) y el porqué del rival; el editor dice en qué momento estás, qué escribes y qué dibujas; «Sugerir»; colores con significado (también los círculos). Antes, 6.5.1: Volver siempre a la pantalla de la que vienes, también en Fichas, Repertorio, Clases y Partidas; al practicar un ejercicio: Volver, Repetir y Otra ronda rápida; el editor vuelve adonde estabas; practicar y editar no cuentan en el camino de volver. Antes, 6.5.0: Colores de sección y de tema; Mi cuaderno con botones; un ejercicio en su pantalla, tarjetas limpias que se despliegan al tocar el tablero; volver adonde estabas; revisada de un toque; en el móvil el tablero marca la casilla que tocas; al practicar, la pista se va al mover. Antes, 6.4.4: Otra jugada buena: se juega, se comenta y se dibuja igual que la principal, sale entre paréntesis mientras la haces y se guarda con «Guardar»; se puede tocar en la lista y quitar; flechas del teclado para pasar jugadas, como en Lichess. Antes, 6.4.3: un ejercicio puede tener dos o más jugadas buenas, cada una con su continuación. Antes, 6.4.2: Los ejercicios se ven en su pregunta en toda la app; al practicar, la jugada del rival se ve despacio y con aviso; los ejemplos sin pregunta quedan como pendientes, con «Elegir la pregunta»; los ejemplos nuevos son ejercicio de serie. Antes, 6.4.1: Practicar cada ejercicio desde su ficha, con ×3 ×5 ×10; «Marcar revisada» en amarillo y verde al estar revisada; Mi cuaderno: listas numeradas de una línea con lo practicado y lo revisado; accesos de Conceptos dentro de cada bloque; botones de jugada grandes también en el iPad; al duplicar un ejemplo, la copia solo se guarda si la cambias. Antes, 6.4.0: Al entrenar, tus flechas salen después de jugar y la pista va por escalones; leyenda de colores; botones de jugada grandes en el móvil y sin zoom con dos toques; ejercicios directos a la pregunta; listas de ejercicios, ejemplos y momentos en Mi cuaderno; Entrenar con cuatro bloques; Partidas y Repertorio más compactos; Mi cuaderno en Conceptos; tarjetas según el ancho de pantalla. Antes, 6.3.0: Sincronización segura: lo que haces en cada dispositivo se junta y nunca se pisa, el estudio se suma, las líneas se juntan una a una; al salir de la app se sube lo pendiente; ver una ficha o entrenar ya no reescribe nada; Entrenar en dos bloques: Memorias de Peón y Lichess; «Practicada N veces»; Tus aperturas: cómo te va, en una sola tabla; el análisis de Lichess llega solo al traer la partida; Mi cuaderno: el índice de todo con su estado; botón «Revisada» en líneas, fichas, ejemplos y momentos; números de jugada más visibles; Consolidación: el repertorio se reconoce también por transposición al traer partidas; errores cada 10 jugadas tuyas; librerías en versión fija; Cobertura débil: funciona como sin conexión y no se queda esperando; «Modo sin conexión» para el monte; librerías guardadas para siempre; «Otra ronda rápida» arreglada; Estadísticas por apertura y línea con atajos para entrenarla; cuando pierdes; filtros al traer de Lichess; aviso si una partida no es de tu repertorio; Análisis más claro: tus errores en color fuerte, los del rival en verde, oportunidades perdidas y tus errores en la lista de partidas; Buscador de partidas con filtros combinados, en las tuyas y en las modelo; el análisis de Lichess en cada partida; Mi progreso en pestañas: Progreso, Estudio y Partidas; «Asimilada»; aperturas a 10 y 8 jugadas)';
 const app = document.getElementById('app');
 
 // ---------------------------------------------------------------------
@@ -389,7 +391,7 @@ function pintarSync() {
 const RUTAS = {
   inicio: vInicio, conceptos: vConceptos, bloque: vBloque, concepto: vConcepto, editar: vEditarConcepto,
   ejemplo: vEjemplo, catalogo: vCatalogo, entrenar: vEntrenar, ajustes: vAjustes,
-  repertorio: vRepertorio, apertura: vApertura, 'editar-apertura': vEditarApertura, linea: vLinea, 'editar-linea': vEditarLinea, 'imprimir-repertorio': vImprimirRepertorio, 'importar-lineas': vImportarLineas,
+  repertorio: vRepertorio, 'sin-red': SR.vSinRed, apertura: vApertura, 'editar-apertura': vEditarApertura, linea: vLinea, 'editar-linea': vEditarLinea, 'imprimir-repertorio': vImprimirRepertorio, 'importar-repertorio': vImportarRepertorio, 'importar-lineas': vImportarLineas,
   partidas: vPartidas, modelos: vModelos, 'editar-modelo': vEditarModelo, 'importar-partidas': vImportarPartidas, partida: vPartida, 'editar-partida': vEditarPartida, 'comentar-partida': vComentarPartida, momento: vMomento, 'resumen-partidas': vResumenPartidas, 'motor-partidas': vPartidasMotor, jugar: J.vJugar, analisis: AN.vAnalisis, adivina: AD.vAdivina, 'importar-clase': vImportarClase,
   clases: vClases, clase: vClase, apuntes: vApuntes, tramo: vTramo, 'imprimir-apuntes': vImprimirApuntes, notas: vNotas, glosario: vGlosario, rutina: vRutina, guia: vGuia, imprimir: vImprimir,
   biblioteca: vBiblioteca, cuaderno: vCuaderno, 'cuaderno-lista': vCuadernoLista, ej: vEjercicio, ejm: vEjercicioMomento, libros: vLibros, libro: vLibro, 'editar-libro': vEditarLibro, capitulo: vCapitulo, 'editar-indice': vEditarIndice,
@@ -443,7 +445,7 @@ function nombrePantalla(hash, vista = null) {
   return (h?.textContent || '').trim() || 'Volver';
 }
 // Pantallas «de paso» (practicar, editar, importar): no cuentan en el camino de volver
-const DE_PASO = ['repaso', 'ejemplo', 'editar', 'editar-apertura', 'editar-linea', 'editar-partida', 'editar-modelo', 'comentar-partida', 'editar-libro', 'editar-indice', 'importar-partidas', 'importar-lineas', 'momento', 'jugar', 'analisis', 'adivina', 'importar-clase'];
+const DE_PASO = ['importar-repertorio', 'repaso', 'ejemplo', 'editar', 'editar-apertura', 'editar-linea', 'editar-partida', 'editar-modelo', 'comentar-partida', 'editar-libro', 'editar-indice', 'importar-partidas', 'importar-lineas', 'momento', 'jugar', 'analisis', 'adivina', 'importar-clase', 'sin-red'];
 const rutaDe = h => (h.slice(2) || 'inicio').split(/[/?]/)[0];
 // Adónde ir al terminar en una pantalla de paso: la anterior del camino o, si no hay, la de siempre
 const volverTras = defecto => camino[camino.length - 2]?.hash || defecto;
@@ -478,7 +480,7 @@ function cambiarDireccion(h) {
 // Editar un ejercicio a mitad de una sesión (repaso, Woodpecker, cálculo…): la sesión queda en pausa y,
 // al guardar o salir del editor, sigue donde estaba. repasoVivo: lo que la sesión abierta deja hacer.
 let repasoPausado = null, repasoVivo = null;
-const enPausa = () => (repasoPausado && ['ejemplo', 'momento', 'editar-linea'].includes(rutaDe(location.hash)) ? repasoPausado.hash : null);
+const enPausa = () => (repasoPausado && ['ejemplo', 'momento', 'editar-linea', 'sin-red'].includes(rutaDe(location.hash)) ? repasoPausado.hash : null);
 function ponerVolver(vista) {
   const previa = camino[camino.length - 2];
   let a = vista.querySelector('.cab-vista > a.btn-ico:first-child');
@@ -515,7 +517,7 @@ function pintar(conservarScroll) {
   hashActual = location.hash;
   const [ruta, q] = (location.hash.slice(2) || 'inicio').split('?');
   const [nombre, id] = ruta.split('/');
-  if (!['repaso', 'ejemplo', 'momento', 'editar-linea'].includes(nombre)) repasoPausado = null;
+  if (!['repaso', 'ejemplo', 'momento', 'editar-linea', 'sin-red'].includes(nombre)) repasoPausado = null;
   if (nombre === 'entrar') return REGALO ? ir('#/inicio') : vEntrar(true);
   if (!document.getElementById('vista')) marco();
   preguntarLectura();
@@ -526,7 +528,7 @@ function pintar(conservarScroll) {
   document.querySelectorAll('.barra a').forEach(a => {
     const r = a.dataset.r;
     a.classList.toggle('on', r === nombre || (r === 'cuaderno' && ['cuaderno-lista', 'conceptos', 'bloque', 'concepto', 'ej', 'ejm', 'editar', 'ejemplo', 'catalogo', 'imprimir', 'biblioteca', 'apuntes', 'tramo'].includes(nombre))
-      || (r === 'repertorio' && ['apertura', 'editar-apertura', 'linea', 'editar-linea', 'imprimir-repertorio', 'importar-lineas'].includes(nombre)) || (r === 'partidas' && ['modelos', 'editar-modelo', 'importar-partidas', 'partida', 'editar-partida', 'comentar-partida', 'momento', 'resumen-partidas', 'motor-partidas'].includes(nombre)) || (r === 'clases' && ['clase', 'preguntas', 'pregunta', 'imprimir-apuntes'].includes(nombre)) || (r === 'entrenar' && ['repaso', 'progreso', 'tecnicas', 'tecnica', 'woodpecker', 'revisar', 'desafio', 'desafio-ronda', 'revisar-ej', 'jugar'].includes(nombre)) || (r === 'inicio' && ['notas', 'glosario', 'rutina', 'guia', 'libros', 'libro', 'editar-libro', 'capitulo', 'editar-indice'].includes(nombre)));
+      || (r === 'repertorio' && ['apertura', 'editar-apertura', 'linea', 'editar-linea', 'imprimir-repertorio', 'importar-lineas', 'importar-repertorio', 'sin-red'].includes(nombre)) || (r === 'partidas' && ['modelos', 'editar-modelo', 'importar-partidas', 'partida', 'editar-partida', 'comentar-partida', 'momento', 'resumen-partidas', 'motor-partidas'].includes(nombre)) || (r === 'clases' && ['clase', 'preguntas', 'pregunta', 'imprimir-apuntes'].includes(nombre)) || (r === 'entrenar' && ['repaso', 'progreso', 'tecnicas', 'tecnica', 'woodpecker', 'revisar', 'desafio', 'desafio-ronda', 'revisar-ej', 'jugar'].includes(nombre)) || (r === 'inicio' && ['notas', 'glosario', 'rutina', 'guia', 'libros', 'libro', 'editar-libro', 'capitulo', 'editar-indice'].includes(nombre)));
   });
   // El color de la sección en la que estás: rayita bajo el título (y el icono de la barra)
   // (las pantallas de Conceptos cuelgan del Cuaderno en la barra, pero su color es el de Conceptos)
@@ -4622,8 +4624,8 @@ const AYUDAS = {
   concepto: ['Una ficha', 'Principio, explicación y tus ejemplos. Las palabras subrayadas abren el glosario. **«Añadir ejemplo en el tablero»** la deja Trabajada. «Editar» cambia el texto (abajo está «Borrar ficha»); la impresora la saca en PDF. **El tick ✓**: el de la teoría («Teoría leída») y el de cada ejemplo lo pones tú cuando los das por buenos. En tu repaso salen todos; si solo quieres los del tick, actívalo en Ajustes → Entrenamiento. Los ejemplos se agrupan por el comienzo de su título («Clásica ·», «Mate en 1 ·»…), cada grupo con su contador, y la ficha entera lleva el tick grande cuando todo está revisado. No hace falta revisarlo todo de golpe: empieza por la teoría y ve sumando ejemplos. **«Enviar a revisar en Lichess»** manda lo que no tiene tick a tu estudio de Lichess (?).'],
   editar: ['Editar la ficha', 'Nombre, bloque y tema, el **principio** (la frase clave) y la explicación, con **negrita**, *cursiva* y listas empezando con «- ». Si el nombre está en la biblioteca, puedes traer su teoría.'],
   ejemplo: ['El tablero', 'Tres modos. **Posición**: «Vaciar» y coloca las piezas; indica quién juega. **Jugar**: mueve y la notación se escribe sola; comenta cada jugada. **Dibujar**: elige color y toca salida y llegada para una flecha. Marca «Usar como ejercicio» para que entre en el repaso.'],
-  repertorio: ['Repertorio', '**La meta: tenerlo todo revisado.** Prepara cada línea, comenta tus jugadas y practica sus tramos; cuando un tramo te sale bien, ponle el tick. Tus aperturas, **elegidas por ti**: hasta 5 por color (3 principales y 2 secundarias). Cada una tiene su guía, su **árbol** de líneas y se puede **importar y exportar** a Lichess con variantes. Debajo de cada color, la app te avisa de las respuestas del rival que aún no tienes preparadas. El **tick** junto al nombre sale cuando la apertura está revisada entera (todos los tramos de sus líneas); «♛ Mates» abre sus mates.'],
-  apertura: ['Una apertura', 'Arriba, el **siguiente paso** con «Hacerlo ahora»; en «La guía», los 12 pasos. Cada línea lleva un punto de color según cómo te sale al entrenarla. **«Entrenar esta apertura»** repasa todas sus líneas, primero las que peor llevas. Debajo de «Mis jugadas difíciles», sus **mates** (♛), con el tick grande cuando están todos revisados; los conceptos de la apertura, arriba, bajo «Preparada». **«Jugar mis líneas contra Stockfish»** las juega contigo desde la jugada 1, sin chuleta; al terminar te dice dónde os salisteis y qué añadir a tu repertorio.'],
+  repertorio: ['Repertorio', '**La meta: tenerlo todo revisado.** Prepara cada línea, comenta tus jugadas y practica sus tramos; cuando un tramo te sale bien, ponle el tick. Tus aperturas, **elegidas por ti**: hasta 5 por color (3 principales y 2 secundarias). Cada una tiene su guía, su **árbol** de líneas y se puede **importar y exportar** a Lichess con variantes. **«Importar líneas y celadas»**: un solo archivo, y la app coloca cada línea en su apertura; te lo enseña antes de guardar. Arriba, **«Abriendo sin red»**: un juego para sobrevivir 15 jugadas por instinto; no cuenta en tu Elo ni en tu repaso. Debajo de cada color, la app te avisa de las respuestas del rival que aún no tienes preparadas. El **tick** junto al nombre sale cuando la apertura está revisada entera (todos los tramos de sus líneas); «♛ Mates» abre sus mates.'],
+  apertura: ['Una apertura', 'Arriba, el **siguiente paso** con «Hacerlo ahora»; en «La guía», los 12 pasos. Cada línea lleva un punto de color según cómo te sale al entrenarla. **«Entrenar esta apertura»** repasa todas sus líneas, primero las que peor llevas. Debajo de «Mis jugadas difíciles», sus **mates** (♛), con el tick grande cuando están todos revisados; los conceptos de la apertura, arriba, bajo «Preparada». Las celadas van en dos grupos: **«Mis celadas»** (el rival cae y tú castigas) y **«¡Peligro! Celada a la vista»** (te la ponen a ti y no debes caer). **«Jugar mis líneas contra Stockfish»** las juega contigo desde la jugada 1, sin chuleta; al terminar te dice dónde os salisteis y qué añadir a tu repertorio.'],
   'editar-linea': ['Una línea', 'Juega las jugadas desde la posición inicial, o pega un PGN copiado de Lichess. **«¿Qué juega el rival aquí?»** abre el explorador de Lichess donde has llegado. Comenta las jugadas clave: esos comentarios serán tus pistas al entrenar. **«Analizar en Lichess»** (abajo) abre lo que llevas jugado con Stockfish para comprobarlo. Desde una línea o una partida, **«Cambiar mi jugada»** crea una alternativa o una nueva principal (la antigua se sigue entrenando); **«Eliminar esta línea»** la quita del repaso y conserva tu historial.'],
   modelos: ['Partidas modelo', 'Partidas de grandes jugadores para estudiar. **Marca sus momentos críticos** (la jugada del maestro es la solución) y pulsa **Estudiar esta partida**: se para en cada uno y te pregunta qué jugarías. **Escuchar partida**, debajo de las flechas, la mueve sola y te lee los comentarios. Esas preguntas entran en tus tandas. No cuentan en tus estadísticas de partidas.'],
   'editar-modelo': ['Partida modelo', 'Pega el PGN con su cabecera (jugadores, torneo, fecha). En **Fuente**, el código del libro si es de tu bibliografía («C21, cap. 7»), una publicación o un enlace.'],
@@ -6108,9 +6110,12 @@ async function vRepaso(v, _id, q) {
       v.querySelector('#rep-prog').textContent = `${aprender ? 'Aprendiendo · ' : ''}${color === 'white' ? 'Juegas con blancas' : 'Juegas con negras'}${total > 1 ? ` · jugada ${Math.min(hechas + 1, total)} de ${total}` : ''}`;
     };
     avisar('');
+    // Si caes en la celada tal cual, el castigo es el que está preparado, con sus comentarios
+    const juzgarCelada = async (buena, mia) => { const j = await juzgar(buena, mia), c = op.caida, x = c?.ej.jugadas[c.k];
+      return j?.nivel === 'mal' && x && x.fen.split(' ').slice(0, 2).join() === mia.split(' ').slice(0, 2).join() && c.ej.jugadas.length > c.k + 1 ? { ...j, castigo: c.ej.jugadas.slice(c.k + 1) } : j; };
     const entreno = crearEntrenoLinea(v.querySelector('.rep-tablero'), ej, {
       color, inicio, fin, ver, aprender, pedirPromocion, verIdeas: !!sesion[i]._rep, calculo: nCalc * 2, pausaInicio: anunciarRival ? 1400 : 550, pistas: pistasEscritas, explicarAuto, cajaVer: v.querySelector('#rep-viendo'), mirarAtras,
-      juez: aprender ? null : juzgar, maxIntentos: desafio ? 1 : 2, castigoAparte: wp,
+      juez: aprender ? null : juzgarCelada, medir: barraDe, todasBuenas: !!op.todasBuenas, maxIntentos: desafio ? 1 : 2, castigoAparte: wp,
       alMirar: m => pintarMirar(m),
       otraLinea: linea ? (fen, uci) => otraLineaTuya(fen, uci, linea) : null,
       alVer: (jugada, comentario, ultima, { alInicio = false } = {}) => {   // cómo se llega a la pregunta, a tu ritmo
@@ -6177,7 +6182,8 @@ async function vRepaso(v, _id, q) {
           prog();
           return contarCastigo(x);
         }
-        if (alternativa) avisar(sigue ? '¡También buena! Sigue' : '¡También buena!', 'bien');   // otra jugada buena: acierto igual, y se sigue por ella
+        if (alternativa && op.todasBuenas) avisar('¡No has caído!', 'bien');
+        else if (alternativa) avisar(sigue ? '¡También buena! Sigue' : '¡También buena!', 'bien');   // otra jugada buena: acierto igual, y se sigue por ella
         else if (ok) avisar(entreno.ply() < entreno.total() ? '¡Buena jugada! Sigue' : '¡Buena jugada!', 'bien');
         else if (otraVez && desafio) {   // en el desafío no hay segundo intento: se pierde la ronda y ves la buena
           avisar('No es esa: ronda perdida.', 'mal');
@@ -6230,6 +6236,7 @@ async function vRepaso(v, _id, q) {
         fin.hidden = false;
         const rr = v.querySelector('#rep-repetir'); if (rr) rr.hidden = false;
         ponerLapiz(res);
+        ponerCaida(errores);
         const sig = v.querySelector('#rep-sig');
         sig.hidden = false;
         if (desafio && (res === 'mal' || i === sesion.length - 1)) sig.textContent = 'Ver el resultado';
@@ -6265,7 +6272,9 @@ async function vRepaso(v, _id, q) {
       avisar(titulo, 'info');
       const caja = juicio(`<p><b>${esc(mia.jugada)}</b> ${esc(j.texto)}</p>
         ${puede || !(errores || desafio) ? `<div class="ju-acc">${puede ? `<button type="button" class="btn-ico ju-lapiz" aria-label="${enLinea ? 'Añadirla a tu apertura' : 'Editar el ejercicio'}" title="${enLinea ? 'Añadirla a tu apertura' : 'Editar el ejercicio'}">${ico('editar', 'peq')}</button>` : ''}
+          ${enLinea && !real._rep && !desafio ? '<button type="button" class="btn peq ju-seguir">Seguir por aquí</button>' : ''}
           ${errores || desafio ? '' : '<button type="button" class="btn peq ju-dejar">Dejarlo: no cuenta</button>'}</div>` : ''}`, ' idea');
+      caja.querySelector('.ju-seguir')?.addEventListener('click', () => pausar(`#/sin-red/seguir?ap=${editarLinea.a.id}&l=${editarLinea.l.id}&ply=${mia.k}&san=${encodeURIComponent(mia.san)}&volver=${encodeURIComponent(location.hash)}`));
       caja.querySelector('.ju-lapiz')?.addEventListener('click', () => {
         if (enLinea) return pausar(`#/editar-linea/${editarLinea.a.id}?l=nueva&base=${editarLinea.l.id}&ply=${mia.k}&san=${encodeURIComponent(mia.san)}&volver=${encodeURIComponent(location.hash)}`);
         if (j.nivel === 'igual') propuesta = { ref: real.ref_id, k: mia.k - preg, jugadas: [{ san: mia.san, uci: mia.uci, fen: mia.fen, comentario: '', formas: [] }] };
@@ -6284,10 +6293,26 @@ async function vRepaso(v, _id, q) {
         sig.addEventListener('click', () => siguiente('nada'));
       });
     }
+    // Al terminar: «Ver el error» (lo que fallaste, hasta el final) o, en una celada en la que no caíste, «Ver qué habría pasado»
+    let ultimoError = null;
+    function ponerCaida(errores) {
+      const c = op.caida, x = c ? { primera: c.ej.jugadas[c.k], resto: c.ej.jugadas.slice(c.k + 1), fen: c.k ? c.ej.jugadas[c.k - 1].fen : c.ej.fen0 } : ultimoError && !wp ? { primera: ultimoError.mia, resto: ultimoError.juicio.castigo, antes: ultimoError.juicio.antes } : null;
+      if (!x?.primera || !x.resto.length) return;
+      if (c) {
+        const p = x.fen.split(' ');
+        v.querySelector('#rep-fin').insertAdjacentHTML('afterbegin', `<div class="celada-caja peligro"><b>¡Peligro! Celada a la vista</b><p>${c.nombre ? esc(c.nombre) + '. ' : ''}${errores ? 'Así se cae' : 'Así habrías caído'}: ${esc(textoSecuencia(c.ej.jugadas.slice(c.k), p[1], +p[5] || 1))}</p></div>`);
+      }
+      const txt = errores ? 'Ver el error' : 'Ver qué habría pasado';
+      v.querySelector('#rep-sig').insertAdjacentHTML('beforebegin', `<button type="button" class="btn ancho" id="rep-caida">${txt}</button>`);
+      const b = v.querySelector('#rep-caida'), ver = async () => { b.disabled = true; const bien = await entreno.ensenarLinea(x.primera, x.resto, { antes: x.antes ?? null }); if (bien && b.isConnected) { b.disabled = false; b.textContent = '↻ Verlo otra vez'; } };
+      b.addEventListener('click', ver);
+      if (c?.auto && !errores) setTimeout(() => { if (b.isConnected && !b.disabled) ver(); }, 1300);
+    }
     // Mala: qué pasa y cómo te castiga. Con reloj (Woodpecker), solo si lo pides
     function contarCastigo({ juicio: j, mia, castigo, ultimo, aparte }) {
+      ultimoError = { juicio: j, mia };
       const p = mia.fen.split(' '), titulo = 'No es esa' + (castigo ? '' : '. Te queda un intento');
-      const linea = j.castigo.length ? textoSecuencia(j.castigo.slice(0, 3), p[1], +p[5] || 1) : '';
+      const linea = j.castigo.length ? textoSecuencia(j.castigo, p[1], +p[5] || 1) : '';
       avisar(titulo, 'mal');
       const contar = () => juicio(`<p><b>${esc(mia.jugada)}</b> ${esc(j.texto)}${linea ? ` Mira: <b>${esc(linea)}</b>` : ''}</p>`, ' ko');
       const fila = (txt, ver) => {
@@ -6871,6 +6896,17 @@ async function vRepaso(v, _id, q) {
     const { a, l, ej, tramo } = lineaDeTarjeta(t);
     const nombre = esc(l.nombre || tipoLinea(a, l));
     const suColor = colorLinea(a, l), color = inversa ? (suColor === 'white' ? 'black' : 'white') : suColor;
+    const celada = l.tipo === 'trampa', peligro = celada && !!l.caida, sepP = peligro ? sepCaida(l, ej) : -1;
+    if (!tramo && inversa && celada) {   // ⇄ de una celada: ponerla tú (las de «¡Peligro!») o ser el que no cae (las tuyas)
+      const pie = `<a href="#/linea/${a.id}?l=${l.id}">Ver la celada</a>`, etiqueta = `<span class="etq-bloque">⇄ ${esc(a.nombre)} · Celada</span>`, deQue = color === 'white' ? 'blancas' : 'negras';
+      if (peligro) return pintarEntreno({ ej: leerPgn(l.caida), color, ver: sepP + 1, unidad: 'celada', etiqueta, pie, empieza: 'La celada', pregunta: `<b>${nombre}</b> · Ahora la pones tú, con ${deQue}. Ha caído: castígalo.` });
+      v.innerHTML = cabecera() + '<p class="nada">Stockfish prepara la celada…</p>';
+      const vez = i;
+      return CE.siNoCae(ej, suColor).catch(() => null).then(r => { if (!v.isConnected || vez !== i) return;
+        if (!r) { aviso('Stockfish no responde. Prueba otra vez.'); return ir(salida); }
+        pintarEntreno({ ej: r.linea, color, ver: r.k, fin: r.k + 1, unidad: 'celada', todasBuenas: true, etiqueta, pie, empieza: 'La celada', caida: { ej, k: r.k },
+          pregunta: `<b>¡Peligro! Celada a la vista</b> · Ahora te la ponen a ti, con ${deQue}. No caigas.` }); });
+    }
     if (!tramo) {   // la línea entera, desde su pantalla: práctica
       return pintarEntreno({
         ej, color, unidad: 'línea', linea: inversa ? null : { a, l },
@@ -6883,17 +6919,19 @@ async function vRepaso(v, _id, q) {
     // Aprender con la flecha: la primera vez (salvo lo que ya aprendiste con la línea entera) y
     // otra vez si la última salió mal o con pista
     const nueva = !practica && !t._rep && ((!t.ultimo_resultado && !t.datos?.aprendida && !t.datos?.conocida) || t.ultimo_resultado === 'mal' || t.ultimo_resultado === 'regular');
-    const celada = l.tipo === 'trampa';
+    const aprendeAqui = nueva && !peligro, avisado = !peligro || !!modoLinea;   // «¡Peligro!»: sin flecha (sería la solución) y, en el repaso diario, sin avisar hasta el final
+    const primera = peligro && !practica && !t._rep && !t.datos?.caidaVista;
     pintarEntreno({
-      ej, color, ver: tramo.desde, fin: tramo.hasta, aprender: nueva, unidad: 'tramo', linea: inversa ? null : { a, l },
+      ej, color, ver: tramo.desde, fin: tramo.hasta, aprender: aprendeAqui, unidad: 'tramo', todasBuenas: peligro, caida: peligro ? { ej: leerPgn(l.caida), k: sepP, auto: primera, nombre: l.nombre } : null, linea: inversa ? null : { a, l },
       alFinal: ({ falladas, limpias }) => {
         if (practica || t._rep) return;   // la práctica no toca tus jugadas difíciles ni el calendario
         anotarDificiles(t, falladas, limpias);
         if (nueva) t.datos = { ...t.datos, aprendida: true, aprendidaEn: R.hoyISO() };
+        if (peligro) t.datos = { ...t.datos, caidaVista: true };
       },
-      etiqueta: `<span class="etq-tramo ${a.color === 'white' ? 'b' : 'n'}">♞ Apertura · <b>${celada ? 'Celada' : tramo.de > 1 ? `Tramo ${tramo.n}</b> de ${tramo.de}<b>` : 'Tramo'}</b></span>`, empieza: `${celada ? 'La celada' : 'Tu tramo'} empieza en la ${numJ(tramo.desde)}`,
-      pregunta: `<b>${esc(a.nombre)}</b> · ${nombre}${celada ? '. El rival se equivoca: castígalo.' : ''}${nueva ? '. Nuevo: sigue la flecha.' : ''}`,
-      extras: [['La idea de la línea', l.nota]], nota: l.nota,
+      etiqueta: `<span class="etq-tramo ${a.color === 'white' ? 'b' : 'n'}">♞ Apertura · <b>${celada && avisado ? 'Celada' : tramo.de > 1 ? `Tramo ${tramo.n}</b> de ${tramo.de}<b>` : 'Tramo'}</b></span>`, empieza: `${celada && avisado ? 'La celada' : 'Tu tramo'} empieza en la ${numJ(tramo.desde)}`,
+      pregunta: `<b>${esc(a.nombre)}</b> ${avisado ? ` · ${nombre}` : ''}${peligro ? (avisado ? '. ¡Peligro! Celada a la vista: no caigas.' : '') : celada ? '. El rival se equivoca: castígalo.' : ''}${aprendeAqui ? '. Nuevo: sigue la flecha.' : ''}`,
+      extras: peligro ? [] : [['La idea de la línea', l.nota]], nota: l.nota,
       pie: `<a href="#/linea/${a.id}?l=${l.id}">Ver la línea</a> · <a href="#/apertura/${a.id}">${esc(a.nombre)}</a>`,
     });
   }
@@ -7115,7 +7153,7 @@ function htmlEstudio() {
       <div><b>${[...dd.keys()].length}</b><span>días de estudio</span></div>
     </div>
     <div class="est-reparto">${TIPOS_ESTUDIO.map(([k, t]) => `<div><b>${tot(k)}</b><span>${t}</span></div>`).join('')}</div>
-    ${resumenCalculoProg()}${resumenDesafioProg()}
+    ${resumenCalculoProg()}${resumenDesafioProg()}${SR.htmlProgreso()}
     <h3 class="sec">Últimas 4 semanas <small>ejercicios al día</small></h3>
     <div class="tarjeta graf-barras">
       <div class="gb-barras">${dias.map(f => { const d = dd.get(f); const n = d?.total || 0;
@@ -7878,11 +7916,12 @@ const leerRO = p => {
 };
 const COLOR_TXT = { white: 'Con blancas', black: 'Con negras' };
 const TIPO_LINEA = { principal: 'Línea principal', secundaria: 'Respuesta del rival', trampa: 'Celada' };
-const TIPO_ELEGIR = { principal: 'Línea principal', secundaria: 'Alternativa mía o respuesta del rival', trampa: 'Celada' };
+const TIPO_ELEGIR = { principal: 'Línea principal', secundaria: 'Alternativa mía o respuesta del rival', trampa: 'Mi celada (el rival cae y yo castigo)', peligro: '¡Peligro! Celada a la vista (para no caer yo)' };
 // Una secundaria que se separa de la principal en una jugada TUYA es tu alternativa;
 // si se separa en una del rival, es una respuesta del rival. Sale de las jugadas: no se guarda.
 const cacheTipo = new Map();
 function tipoLinea(a, l) {
+  if (l?.tipo === 'trampa') return CE.esPeligro(a, l) ? '¡Peligro! Celada a la vista' : 'Mi celada';
   if (!l || l.tipo !== 'secundaria') return TIPO_LINEA[l?.tipo] || 'Línea';
   const p = (a?.lineas || []).find(x => x.tipo === 'principal');
   if (!p || !l.pgn) return TIPO_LINEA.secundaria;
@@ -7921,13 +7960,16 @@ const lineaEntrenable = (a, ej, l) => !!ej && ej.fen0 === FEN_INICIAL && RP.juga
 // ---------------------------------------------------------------------
 const TRAMO = 3;
 const cacheTramos = new Map();
+// Dónde se separan la línea buena y la caída de una celada «¡Peligro!»: la jugada en la que te la juegas
+const sepCaida = (l, ej = leerRO(l.pgn)) => { const c = l.caida && leerRO(l.caida); return c && ej ? RP.separacion(ej, c) : -1; };
 function tramosDe(a, l, ej) {
   if (!lineaEntrenable(a, ej, l)) return [];
-  const color = colorLinea(a, l), k0 = `${color}|${l.tipo}|${l.pgn}`;
+  const color = colorLinea(a, l), k0 = `${color}|${l.tipo}|${l.pgn}|${l.caida || ''}`;
   if (cacheTramos.has(k0)) return cacheTramos.get(k0);
   const mias = ej.jugadas.map((_, k) => k).filter(k => (k % 2 === 0) === (color === 'white'));
   let grupos = [];
-  if (l.tipo === 'trampa') grupos = [mias.slice(-TRAMO)];
+  if (l.caida) { const s = sepCaida(l, ej); grupos = [s >= 0 ? mias.filter(k => k >= s).slice(0, TRAMO) : mias.slice(-TRAMO)]; }   // «¡Peligro!»: desde la jugada en la que caerías
+  else if (l.tipo === 'trampa') { const m = mias.findIndex(k => /\[%tramo\]/.test(ej.jugadas[k].comentario || '')); grupos = [m >= 0 ? mias.slice(m) : mias.slice(-TRAMO)]; }
   else {
     const caliente = k => /\+/.test(ej.jugadas[k]?.san || '') || /[x+]/.test(ej.jugadas[k + 1]?.san || '');
     for (const k of mias) {
@@ -7939,7 +7981,7 @@ function tramosDe(a, l, ej) {
   }
   if (grupos.length > 1 && grupos.at(-1).length === 1) grupos.at(-2).push(...grupos.pop());
   const sans = ej.jugadas.map(j => j.san);
-  const r = grupos.map((g, i) => ({ n: i + 1, de: grupos.length, desde: g[0], hasta: g.at(-1) + 1, mias: g.length, clave: `${color}|${sans.slice(0, g.at(-1) + 1).join(' ')}` }));
+  const r = grupos.map((g, i) => ({ n: i + 1, de: grupos.length, desde: g[0], hasta: g.at(-1) + 1, mias: g.length, clave: `${color}|${sans.slice(0, g.at(-1) + 1).join(' ')}${l.caida ? '|peligro' : ''}` }));   // «¡Peligro!»: su propia tarjeta, aunque un tramo tenga las mismas jugadas
   if (cacheTramos.size > 2000) cacheTramos.clear();
   cacheTramos.set(k0, r);
   return r;
@@ -8124,12 +8166,14 @@ function vRepertorio(v) {
   };
   v.innerHTML = `
     <div class="cab-vista"><h1>Repertorio</h1>${todas.length ? `<span class="hueco"></span><a href="#/imprimir-repertorio" class="btn-ico" aria-label="Imprimir">${ico('imprimir')}</a>` : ''}</div>
+    ${SR.tarjeta()}
     ${todas.length ? '' : `
       <div class="tarjeta dia vacia">
         <span class="etq">Tu repertorio, a tu manera</span>
         <h2>Empieza por tu apertura principal</h2>
         <p>Elige tú las aperturas: hasta ${RP.MAX_POR_COLOR} por color, ${RP.MAX_ROL.principal} principales y ${RP.MAX_ROL.secundaria} secundarias. Lo que juegas cuando el rival no entra en tu apertura (por ejemplo, contra la Siciliana si juegas la Española) es una rama de ella y no cuenta. La app no te propone ninguna; te guía paso a paso para que cada una quede completa: jugadas, línea principal, respuestas del rival, planes, celadas…</p>
       </div>`}
+    ${todas.length ? `<a class="btn anadir-ej" href="#/importar-repertorio">${ico('descargar')} Importar líneas y celadas</a>` : ''}
     ${bloque('white')}
     ${bloque('black')}
     ${todas.some(a => (a.lineas || []).length) ? `<h3 class="sec">Exportar a Lichess</h3>
@@ -8208,9 +8252,11 @@ function vApertura(v, id) {
     <h3 class="sec">Respuestas del rival <small>${r.secundarias.length || ''}</small></h3>
     ${r.secundarias.length ? `<div class="lista">${r.secundarias.map(filaLinea).join('')}</div>` : '<p class="nada peq">Las alternativas del rival a tu línea principal.</p>'}
     <a class="btn anadir-ej" href="#/editar-linea/${a.id}?l=nueva&tipo=secundaria">${ico('mas')} Añadir respuesta del rival</a>
-    <h3 class="sec">Celadas <small>${r.trampas.length || ''}</small></h3>
-    ${r.trampas.length ? `<div class="lista">${r.trampas.map(filaLinea).join('')}</div>` : '<p class="nada peq">Las que puedes tender y en las que no debes caer.</p>'}
-    <a class="btn anadir-ej" href="#/editar-linea/${a.id}?l=nueva&tipo=trampa">${ico('mas')} Añadir celada</a>
+    ${[[false, 'Mis celadas', 'Las que pones tú: el rival se equivoca y lo castigas.', 'trampa', 'Añadir una celada mía'], [true, '¡Peligro! Celada a la vista', 'Las que te ponen a ti: aquí se trata de no caer.', 'peligro', 'Añadir una para no caer']].map(([pel, tit, txt, tipo, mas]) => {
+      const ls = r.trampas.filter(l => CE.esPeligro(a, l) === pel);
+      return `<h3 class="sec${pel ? ' sec-peligro' : ''}">${tit} <small>${ls.length || ''}</small></h3>
+    ${ls.length ? `<div class="lista">${ls.map(filaLinea).join('')}</div>` : `<p class="nada peq">${txt}</p>`}
+    <a class="btn anadir-ej" href="#/editar-linea/${a.id}?l=nueva&tipo=${tipo}">${ico('mas')} ${mas}</a>`; }).join('')}
     <a class="btn anadir-ej" href="#/importar-lineas/${a.id}">${ico('descargar')} Importar líneas (PGN o estudio de Lichess)</a>
     ${r.avisosLineas.length ? `<ul class="cobertura">${r.avisosLineas.map(x => `<li class="medio">${ico('reloj', 'peq')}<span>${esc(x.texto)}</span></li>`).join('')}</ul>` : ''}
     ${sig ? `<div class="pista siguiente"><b>Siguiente paso · ${esc(sig.titulo)}</b><p>${esc(sig.ayuda)}</p>
@@ -8278,7 +8324,7 @@ function arbolHtml(a) {
 
 // PGN con variantes de una apertura (para Lichess: Estudio → Añadir capítulo → PGN)
 function pgnDeApertura(a) {
-  const lineas = lineasOrdenadas(a).map(({ l, ej }) => ({ ej, nombre: l.nombre || tipoLinea(a, l), nota: l.nota }));
+  const lineas = lineasOrdenadas(a).flatMap(({ l, ej }) => { const x = { ej, nombre: l.nombre || tipoLinea(a, l), nota: l.nota }, c = l.caida && leerPgn(l.caida); return c ? [x, { ej: c, nombre: `${x.nombre}: así caes` }] : [x]; });
   if (!lineas.length) return null;
   return lineasAPgn(lineas, {
     Event: a.nombre, Site: 'Memorias de Peón', White: a.color === 'white' ? 'Mi repertorio' : '?', Black: a.color === 'black' ? 'Mi repertorio' : '?',
@@ -8309,6 +8355,16 @@ function nombreCapitulo(cab, i) {
 // Un capítulo que es una partida jugada (con jugadores y resultado), no una línea de repertorio
 const esPartidaJugada = cab => !!cab.White && !!cab.Black && !/^\?*$/.test(cab.White) && !/^\?*$/.test(cab.Black) && /^(1-0|0-1|1\/2-1\/2)$/.test(cab.Result || '');
 
+// El nombre que le pusiste tú al capítulo (no «Capítulo 1» ni el de la partida)
+const tituloPropio = cab => { const t = (cab.ChapterName || '').trim(); return t && !/^(cap[ií]tulo|chapter)\s*\d+$/i.test(t) ? t : ''; };
+function celadasHechas(ramas, a) {
+  const out = [];
+  for (const cap of new Set(ramas.filter(r => r.celada).map(r => r.cap))) {
+    const rs = ramas.filter(r => r.cap === cap), peligro = rs[0].celada === 'peligro', caida = rs[1]; if (peligro && !caida) continue;
+    out.push({ ej: rs[0], caida, tender: !peligro, hecha: true, juega: a.color, nombre: rs[0].titulo || rs[0].capNombre, nota: rs[0].nota || null, cap });
+  }
+  return out;
+}
 function vImportarLineas(v, apId) {
   const a = D.obtener('repertorio', apId);
   if (!a) return ir('#/repertorio');
@@ -8336,15 +8392,17 @@ function vImportarLineas(v, apId) {
     } catch (err) { return alert(err.message); }
     // Cada línea recuerda de qué capítulo del estudio viene (y si ese capítulo es una partida jugada)
     ramas = PA.separarPgn(texto).flatMap((p, ci) => pgnARamas((p.cab.FEN ? `[FEN "${p.cab.FEN}"]\n` : '') + p.cuerpo)
-      .map(r => ({ ...r, cap: ci, capNombre: nombreCapitulo(p.cab, ci), partida: esPartidaJugada(p.cab) })));
+      .map(r => ({ ...r, cap: ci, capNombre: nombreCapitulo(p.cab, ci), titulo: tituloPropio(p.cab), celada: p.cab.Celada || '', nota: p.cab.Nota || null, partida: esPartidaJugada(p.cab) })));
     if (!ramas.length) ramas = pgnARamas(texto);
     ramas = ramas.filter(r => r.fen0 === FEN_INICIAL);
-    if (!ramas.length) return alert('No he encontrado líneas desde la posición inicial en lo que has pegado.');
+    // (6.34.0) Las celadas preparadas para MdP vienen ya con su grupo: [Celada "mia"] o [Celada "peligro"] (la línea buena y, como variante, la caída)
+    const hechas = celadasHechas(ramas, a); ramas = ramas.filter(r => !r.celada);
+    if (!ramas.length && !hechas.length) return alert('No he encontrado líneas desde la posición inicial en lo que has pegado.');
     // Un estudio repite a menudo el mismo comienzo en varios capítulos: fuera las líneas
     // repetidas y las que ya están dentro de otra más larga (el árbol las enseña igual)
     // Trampas del autor (jugadas marcadas con ? o ??, o comentarios que hablan de trampas)
     const trampasYa = (a.lineas || []).filter(l => l.tipo === 'trampa').map(l => (leerRO(l.pgn)?.jugadas || []).map(j => j.san).join(' '));
-    const trampas = RP.buscarTrampas(ramas, a.color, trampasYa, verSan);
+    const trampas = [...hechas.map(h => ({ ...h, ya: trampasYa.includes(h.ej.jugadas.map(j => j.san).join(' ')) })), ...RP.buscarTrampas(ramas, a.color, trampasYa, verSan)];
     const sanes = ramas.map(r => r.jugadas.map(j => j.san).join(' '));
     const vistas = new Set(), total = ramas.length;
     ramas = ramas.filter((r, i) => {
@@ -8358,7 +8416,7 @@ function vImportarLineas(v, apId) {
     const cuenta = {};
     ramas.forEach(r => { const k = r.jugadas[0]?.san; cuenta[k] = (cuenta[k] || 0) + 1; });
     const mayoria = Object.keys(cuenta).sort((x, y) => cuenta[y] - cuenta[x])[0];
-    let elegida = principal ? -1 : Math.max(0, ramas.findIndex(r => r.jugadas[0]?.san === mayoria && !r.partida));
+    let elegida = principal || !ramas.length ? -1 : Math.max(0, ramas.findIndex(r => r.jugadas[0]?.san === mayoria && !r.partida));
     // Capítulos en el orden del estudio (solo se enseñan si hay más de uno)
     const caps = [];
     ramas.forEach((r, i) => {
@@ -8367,16 +8425,16 @@ function vImportarLineas(v, apId) {
       c.idx.push(i);
     });
     const porCapitulos = caps.length > 1;
-    const marcadasTr = new Set(trampas.map((t, i) => (t.tender && !t.partida ? i : -1)).filter(i => i >= 0));
+    const marcadasTr = new Set(trampas.map((t, i) => ((t.tender || t.hecha) && !t.ya && !t.partida ? i : -1)).filter(i => i >= 0));
     const verNombre = n => n;   // el nombre ya viene con la notación elegida
     const pintarLista = () => {
       const base = principal ? leerPgn(principal.pgn) : ramas[elegida];
       const marcadas = new Set([...caja.querySelectorAll('.imp-fila input:checked')].map(x => +x.value));
       const primeraVez = !caja.querySelector('.imp-lista');
       caja.innerHTML = `
-      <h3 class="sec">${ramas.length} ${ramas.length === 1 ? 'línea encontrada' : 'líneas encontradas'}</h3>
+      ${ramas.length ? `<h3 class="sec">${ramas.length} ${ramas.length === 1 ? 'línea encontrada' : 'líneas encontradas'}</h3>` : ''}
       ${omitidas ? `<p class="nota">He quitado ${omitidas} ${omitidas === 1 ? 'línea repetida o que ya va dentro de otra más larga' : 'líneas repetidas o que ya van dentro de otras más largas'}.</p>` : ''}
-      ${principal ? '' : '<p class="nota">Elige con ★ cuál es tu <b>línea principal</b>; las demás serán respuestas del rival.</p>'}
+      ${principal || !ramas.length ? '' : '<p class="nota">Elige con ★ cuál es tu <b>línea principal</b>; las demás serán respuestas del rival.</p>'}
       ${porCapitulos ? '<p class="nota">Las líneas van agrupadas por capítulos del estudio. Toca la casilla de un capítulo para quitarlo o ponerlo entero; los que son partidas jugadas vienen desmarcados.</p>' : ''}
       <div class="lista imp-lista">${(porCapitulos ? caps : [{ idx: ramas.map((_, i) => i) }]).map(c => (porCapitulos ? `
         <label class="imp-cap"><input type="checkbox" class="imp-cap-chk" data-cap="${c.cap}" aria-label="Todo el capítulo">
@@ -8388,16 +8446,16 @@ function vImportarLineas(v, apId) {
         const marcada = primeraVez ? !ya && r.jugadas[0]?.san === mayoria && !r.partida : marcadas.has(i) || i === elegida;
         return `<div class="fila-c imp-fila${ya ? ' ya' : ''}${i === elegida ? ' princ' : ''}" data-cap="${r.cap ?? ''}">
           <input type="checkbox" value="${i}" ${ya ? 'disabled' : i === elegida ? 'checked disabled' : marcada ? 'checked' : ''} aria-label="Importar esta línea">
-          <span class="fila-txt"><b>${i === elegida ? '★ Línea principal' : sep >= 0 ? `Desde ${esc(RP.etiquetaPly(r, sep, verSan))}` : 'Línea'}</b>
+          <span class="fila-txt"><b>${i === elegida ? '★ Línea principal' : r.titulo && caps.find(c => c.cap === r.cap)?.idx.length === 1 ? esc(r.titulo) : sep >= 0 ? `Desde ${esc(RP.etiquetaPly(r, sep, verSan))}` : 'Línea'}</b>
           ${APL.nombreDe(r) ? `<small class="ap-lichess">📖 ${esc(APL.nombreDe(r).nombre)}</small>` : ''}<small>${esc(RP.jugadasTexto(r, verSan)).slice(0, 140)}${ya ? ' · <b>ya la tienes</b>' : ''}${larga ? ` · pasa de la jugada ${RP.LIMITE_JUGADAS[a.rol] || 10} recomendada: al entrenar te preguntará si sigues` : ''}${r.jugadas[0]?.san !== mayoria ? ' · <b>empieza distinto</b>' : ''}</small></span>
           ${principal || ya ? '' : `<button type="button" class="btn-ico imp-princ" data-i="${i}" aria-label="Hacer principal" title="Hacer principal">${i === elegida ? '★' : '☆'}</button>`}</div>`;
       }).join('')).join('')}</div>
       ${trampas.length ? `
       <h3 class="sec">Celadas encontradas <small>${trampas.length}</small></h3>
-      <p class="nota"><b>Para tender</b>: se equivoca el rival y tú castigas (vienen marcadas). <b>Para no caer</b>: se equivoca tu bando; las entrenarás con el bando que castiga, para ver cómo te machacan y no caer (vienen desmarcadas). Las <b>posibles</b> son jugadas que el autor explica con palabras («mistake», «loses a pawn»…) sin marcarlas con ?: míralas antes de guardarlas. Marca las que quieras: se guardan en las Celadas de la apertura y salen como tarjetas.</p>
+      <p class="nota"><b>Para tender</b>: se equivoca el rival y tú castigas (vienen marcadas). <b>Para no caer</b>: te equivocas tú; Stockfish pone la jugada buena y entrenas a no caer. Las <b>posibles</b> son jugadas que el autor explica con palabras («mistake», «loses a pawn»…) sin marcarlas con ?: míralas antes de guardarlas. Marca las que quieras: se guardan en las Celadas de la apertura y salen como tarjetas.</p>
       <div class="lista imp-trampas">${trampas.map((t, i) => `
         <div class="fila-c imp-tr"><input type="checkbox" value="${i}" ${marcadasTr.has(i) ? 'checked' : ''} aria-label="Guardar esta celada">
-          <span class="fila-txt"><b>${esc(verNombre(t.nombre))}</b><small>${t.posible ? `El autor lo comenta como error: revísala (${t.tender ? 'para tender' : 'para no caer'})` : t.tender ? 'Para tender' : 'Para no caer'}${t.capNombre ? ' · ' + esc(t.capNombre) : ''} · ${esc(RP.jugadasTexto(t.ej, verSan)).slice(0, 120)}</small></span></div>`).join('')}</div>` : ''}
+          <span class="fila-txt"><b>${esc(verNombre(t.nombre))}</b><small>${t.hecha ? (t.ya ? '<b>Ya la tienes</b>' : t.tender ? 'Mis celadas' : '¡Peligro! Celada a la vista') : t.posible ? `El autor lo comenta como error: revísala (${t.tender ? 'para tender' : 'para no caer'})` : t.tender ? 'Para tender' : 'Para no caer'}${t.capNombre ? ' · ' + esc(t.capNombre) : ''} · ${esc(RP.jugadasTexto(t.ej, verSan)).slice(0, 120)}</small></span></div>`).join('')}</div>` : ''}
       <div class="botones"><button class="btn primario" id="imp-ok">Añadir a ${esc(a.nombre)}</button></div>`;
       caja.querySelectorAll('.imp-princ').forEach(b => b.addEventListener('click', () => { elegida = +b.dataset.i; pintarLista(); }));
       caja.querySelectorAll('.imp-fila:not(.ya)').forEach(f => f.addEventListener('click', e => {   // tocar la fila marca o desmarca
@@ -8436,10 +8494,15 @@ function vImportarLineas(v, apId) {
       elegidas.forEach(r => {
         const tipo = !principal && r === ramas[elegida] ? 'principal' : 'secundaria';
         const sep = tipo === 'principal' ? -1 : RP.separacion(r, base);
-        const lich = APL.nombreDe(r)?.nombre, desde = sep >= 0 ? `desde ${RP.etiquetaPly(r, sep, verSan)}` : '';
-        a.lineas.push({ id: D.nuevoId(), tipo, nombre: lich ? (tipo === 'principal' || !desde ? lich : `${lich} (${desde})`) : tipo === 'principal' ? 'Línea principal' : desde ? 'D' + desde.slice(1) : 'Importada', nota: null, pgn: aPgn(r) });
+        const mio = r.titulo && (elegidas.filter(x => x.cap === r.cap).length === 1 || elegidas.find(x => x.cap === r.cap) === r), lich = mio ? r.titulo : r.titulo || APL.nombreDe(r)?.nombre, desde = sep >= 0 ? `desde ${RP.etiquetaPly(r, sep, verSan)}` : '';
+        a.lineas.push({ id: D.nuevoId(), tipo, nombre: lich ? (mio || tipo === 'principal' || !desde ? lich : `${lich} (${desde})`) : tipo === 'principal' ? 'Línea principal' : desde ? 'D' + desde.slice(1) : 'Importada', nota: null, pgn: aPgn(r) });
       });
-      tr.forEach(t => a.lineas.push({ id: D.nuevoId(), tipo: 'trampa', nombre: t.nombre, nota: t.nota, pgn: aPgn(t.ej), ...(t.juega !== a.color ? { juega: t.juega } : {}) }));
+      if (tr.some(t => !t.tender && !t.hecha)) aviso('Stockfish busca la jugada buena…');
+      for (const t of tr) {   // «para no caer»: la línea buena y, aparte, la caída
+        const peligro = t.tender ? null : t.hecha ? { buena: t.ej, caida: t.caida } : await CE.completar(t.ej, a.color).catch(() => null);
+        if (!t.tender && !peligro) continue;
+        a.lineas.push({ id: D.nuevoId(), tipo: 'trampa', nombre: t.nombre, nota: t.nota, pgn: aPgn(peligro?.buena || t.ej), ...(peligro ? { peligro: true, caida: aPgn(peligro.caida) } : {}) });
+      }
       // Si la apertura aún no tenía sus jugadas, se toman las comunes a todas las líneas
       if (elegidas.length && !leerPgn(a.tronco)?.jugadas.length) {
         const ss = elegidas.map(r => r.jugadas.map(j => j.san));
@@ -8453,6 +8516,95 @@ function vImportarLineas(v, apId) {
     };
     pintarLista();
   });
+}
+
+// ---------------------------------------------------------------------
+//  IMPORTAR EN EL REPERTORIO (6.34.0): un solo sitio y un solo archivo. La app reconoce de qué apertura o rama es
+//  cada línea y la coloca; tú ves antes dónde va cada una. Un archivo preparado para MdP lo trae escrito:
+//  [Apertura "Londres"], [Celada "mia|peligro"] y [Sustituye "línea antigua"] (varias, separadas por «||»).
+// ---------------------------------------------------------------------
+function destinoDe(cab, ej) {
+  const aps = aperturas();
+  if (cab.Apertura) { const x = aps.find(a => norm(a.nombre) === norm(cab.Apertura)); if (x) return { a: x, seguro: true }; }
+  let mejor = null;
+  for (const a of aps) {   // la que más jugadas comparte con sus líneas, y que empiece como ella
+    const t = leerRO(a.tronco); if (!t?.jugadas.length || !RP.empiezaCon(ej, t)) continue;
+    let p = t.jugadas.length;
+    for (const l of a.lineas || []) { const x = leerRO(l.pgn); if (!x) continue; const s = RP.separacion(ej, x); p = Math.max(p, s < 0 ? ej.jugadas.length : s); }
+    p += t.jugadas.length / 100; if (!mejor || p > mejor.p) mejor = { a, p };
+  }
+  return { a: mejor?.a || null, seguro: false };
+}
+function vImportarRepertorio(v) {
+  editando = true; let items = [];
+  v.innerHTML = `<div class="cab-vista"><a href="#/repertorio" class="btn-ico" aria-label="Volver">${ico('atras')}</a><div class="ej-tit"><h1>Importar</h1><small>Cada línea, a su apertura</small></div></div>
+    <div class="form"><label class="btn primario imp-archivo">${ico('descargar', 'peq')} Elegir el archivo<input type="file" id="imp-file" accept=".pgn,.txt,application/x-chess-pgn,text/plain" hidden></label>
+      <details class="pegar-pgn"><summary>O pegar un PGN o el enlace de un estudio de Lichess</summary><textarea id="imp-txt" rows="6" placeholder="1. d4 d5 2. Bf4 …"></textarea><button type="button" class="btn" id="imp-ver">Ver las líneas</button></details></div>
+    <div id="imp-res"></div>`;
+  const caja = v.querySelector('#imp-res');
+  const clave = ej => ej.jugadas.map(j => j.san).join(' ');
+  const leer = async texto => {
+    texto = (texto || '').trim(); if (!texto) return;
+    await APL.cargar();
+    try { if (soloEnlaceLichess(texto)) texto = await pgnDeLichess(texto); } catch (e) { return alert(e.message); }
+    items = [];
+    PA.separarPgn(texto).forEach((p, ci) => {
+      const rs = pgnARamas((p.cab.FEN ? `[FEN "${p.cab.FEN}"]\n` : '') + p.cuerpo).filter(r => r.fen0 === FEN_INICIAL); if (!rs.length) return;
+      const titulo = tituloPropio(p.cab), cel = p.cab.Celada, quita = (p.cab.Sustituye || '').split('||').map(x => x.trim()).filter(Boolean);
+      if (cel) { if (cel !== 'peligro' || rs[1]) items.push({ ej: rs[0], nota: p.cab.Nota || null, caida: cel === 'peligro' ? rs[1] : null, celada: cel, nombre: titulo || nombreCapitulo(p.cab, ci), quita, ...destinoDe(p.cab, rs[0]) }); return; }
+      const vistas = rs.map(clave);
+      rs.filter((r, i) => !vistas.some((o, k) => (k !== i && o.startsWith(vistas[i] + ' ')) || (k < i && o === vistas[i]))).forEach((r, i, l) => {
+        const lich = APL.nombreDe(r)?.nombre, ap = destinoDe(p.cab, r), pr = (ap.a?.lineas || []).find(x => x.tipo === 'principal'), s = pr ? RP.separacion(r, leerRO(pr.pgn)) : -1, desde = s >= 0 ? ` (desde ${RP.etiquetaPly(r, s, verSan)})` : '';
+        items.push({ ej: r, nombre: titulo ? titulo + (l.length > 1 && i ? desde : '') : (lich || 'Importada') + desde, quita: i ? [] : quita, partida: esPartidaJugada(p.cab), ...ap });
+      });
+    });
+    if (!items.length) return alert('No he encontrado líneas desde la posición inicial.');
+    marcar(); pintarLista();
+  };
+  const marcar = () => items.forEach(x => { x.ya = !!x.a && (x.a.lineas || []).some(l => { if (x.celada && (l.tipo !== 'trampa' || !!l.peligro !== (x.celada === 'peligro'))) return false; const e = leerRO(l.pgn), s = e ? clave(e) : ''; return s === clave(x.ej) || s.startsWith(clave(x.ej) + ' '); });
+    x.fuera = x.quita.filter(n => x.a?.lineas?.some(l => l.nombre === n)); if (x.va === undefined || x.ya) x.va = !!x.a && !x.ya && !x.partida; x.cambia ??= true; });
+  const TIPO = { mia: 'Mis celadas', peligro: '¡Peligro! Celada a la vista' };
+  const pintarLista = () => {
+    const orden = aperturas(), grupos = [...orden.filter(a => items.some(x => x.a === a)), ...(items.some(x => !x.a) ? [null] : [])], n = items.filter(x => x.va).length;
+    const opciones = a => `<option value="">Elige dónde va</option>${orden.map(y => `<option value="${y.id}"${y === a ? ' selected' : ''}>${y.color === 'white' ? '♔' : '♚'} ${esc(y.nombre)}</option>`).join('')}`;
+    caja.innerHTML = `<p class="nota">${items.length} ${items.length === 1 ? 'encontrada' : 'encontradas'}${items.some(x => x.ya) ? `, ${items.filter(x => x.ya).length} ya las tienes` : ''}${items.every(x => x.ya) ? '. No hay nada que añadir.' : '. Mira dónde va cada una y pulsa «Añadir».'}</p>
+      ${grupos.map(a => { const xs = items.map((x, i) => [x, i]).filter(([x]) => x.a === a);
+        return `<label class="imp-cap"><input type="checkbox" data-grupo="${a?.id || ''}" ${xs.some(([x]) => x.va) ? 'checked' : ''} ${xs.every(([x]) => x.ya || !x.a) ? 'disabled' : ''} aria-label="Todo el grupo"><b>${a ? `${a.color === 'white' ? '♔' : '♚'} ${esc(a.nombre)}` : 'Sin colocar'}</b><small>${xs.length}</small></label>
+        <div class="lista">${xs.map(([x, i]) => `<div class="fila-c imp-fila${x.ya ? ' ya' : ''}"><input type="checkbox" data-i="${i}" ${x.va ? 'checked' : ''} ${x.ya || !x.a ? 'disabled' : ''} aria-label="Importar «${esc(x.nombre)}»">
+          <span class="fila-txt"><b>${esc(x.nombre)}</b><small>${x.celada ? `<span class="imp-cel ${x.celada}">${TIPO[x.celada]}</span> · ` : ''}${esc(RP.jugadasTexto(x.ej, verSan)).slice(0, 90)}…${x.ya ? ' · <b>ya la tienes</b>' : ''}</small>
+          ${x.fuera.length && !x.ya ? `<label class="check imp-quita"><input type="checkbox" data-quita="${i}" ${x.cambia ? 'checked' : ''}><span>Es una corrección: quita ${x.fuera.map(q => `«${esc(q)}»`).join(' y ')}</span></label>` : ''}
+          ${x.seguro ? '' : `<select data-donde="${i}" aria-label="Dónde va">${opciones(x.a)}</select>`}</span></div>`).join('')}</div>`; }).join('')}
+      <div class="botones"><button type="button" class="btn primario" id="imp-todo" ${n ? '' : 'disabled'}>${n ? `Añadir ${n === 1 ? 'la marcada' : `las ${n}`}` : 'Nada que añadir'}</button></div>`;
+    caja.querySelector('#imp-todo').addEventListener('click', guardar);
+  };
+  caja.addEventListener('change', e => {
+    const d = e.target.dataset;
+    if (d.i !== undefined) items[+d.i].va = e.target.checked;
+    else if (d.quita !== undefined) items[+d.quita].cambia = e.target.checked;
+    else if (d.donde !== undefined) { const x = items[+d.donde]; x.a = aperturas().find(a => a.id === e.target.value) || null; x.va = undefined; marcar(); }
+    else if (d.grupo !== undefined) items.forEach(x => { if ((x.a?.id || '') === d.grupo && x.a && !x.ya) x.va = e.target.checked; });
+    const y = window.scrollY; pintarLista(); window.scrollTo(0, y);
+  });
+  async function guardar() {
+    const va = items.filter(x => x.va && x.a); if (!va.length) return;
+    let quitadas = 0;
+    for (const a of new Set(va.map(x => x.a))) {
+      a.lineas = a.lineas || [];
+      for (const x of va.filter(y => y.a === a)) {
+        const fuera = x.cambia ? a.lineas.filter(l => x.fuera.includes(l.nombre)) : [], eraPrincipal = fuera.some(l => l.tipo === 'principal');
+        a.lineas = a.lineas.filter(l => !fuera.includes(l)); quitadas += fuera.length;
+        const tipo = x.celada ? 'trampa' : eraPrincipal || !a.lineas.length ? 'principal' : 'secundaria';
+        const l = { id: D.nuevoId(), creado_en: new Date().toISOString(), tipo, nombre: x.nombre, nota: x.nota || null, pgn: aPgn(x.ej), ...(x.celada === 'peligro' ? { peligro: true, caida: aPgn(x.caida) } : {}) };
+        if (tipo === 'principal') a.lineas.unshift(l); else a.lineas.push(l);
+      }
+      await D.guardar('repertorio', a);
+    }
+    editando = false; const nc = va.filter(x => x.celada).length, nl = va.length - nc;
+    aviso([nl ? `${nl} ${nl === 1 ? 'línea' : 'líneas'}` : '', nc ? `${nc} ${nc === 1 ? 'celada' : 'celadas'}` : ''].filter(Boolean).join(' y ') + (quitadas ? ` · ${quitadas} antiguas fuera` : ' en su sitio'));
+    ir('#/repertorio');
+  }
+  v.querySelector('#imp-file').addEventListener('change', async e => { const f = e.target.files[0]; if (f) await leer(await f.text()); e.target.value = ''; });
+  v.querySelector('#imp-ver').addEventListener('click', () => leer(v.querySelector('#imp-txt').value));
 }
 
 // Imprimir el repertorio (o una apertura): guía, líneas en notación y diagramas
@@ -10502,6 +10654,34 @@ function vEditarApertura(v, id, q) {
   });
 }
 
+// Lo propio de una celada: la caída (en «¡Peligro!») o qué pasa si el rival no cae (en las mías)
+async function montarCelada(v, a, l, ej, repintar) {
+  const caja = v.querySelector('#celada-info');
+  if (l.caida) {
+    const c = leerPgn(l.caida), s = sepCaida(l, ej); if (!c || s < 0) return;
+    const p = (s ? ej.jugadas[s - 1].fen : ej.fen0).split(' ');
+    caja.innerHTML = `<div class="celada-caja peligro"><b>¡Peligro! Celada a la vista</b><p>Te salva <b>${esc(etiquetaJ(ej, s))}</b>. Si juegas <b>${esc(etiquetaJ(c, s))}</b>, caes: ${esc(textoSecuencia(c.jugadas.slice(s), p[1], +p[5] || 1))}.</p>
+      <a class="btn peq" href="#/editar-linea/${a.id}?l=${l.id}&caida=1&volver=${encodeURIComponent(`#/linea/${a.id}?l=${l.id}`)}">Cambiar la caída</a></div>`;
+    return;
+  }
+  if (CE.esPeligro(a, l)) {   // de antes de la 6.34.0: solo tenía la caída, jugada con el otro bando. Se completa sola
+    caja.innerHTML = '<p class="nota">Stockfish busca la jugada que te salva…</p>';
+    const r = await CE.completar(ej, a.color).catch(() => null); if (!v.isConnected) return;
+    if (!r) { caja.innerHTML = '<p class="nota">No encuentro tu error en esta línea. Con «Editar» puedes pasarla a «Mi celada».</p>'; return; }
+    delete l.juega; Object.assign(l, { peligro: true, pgn: aPgn(r.buena), caida: aPgn(r.caida) });
+    await D.guardar('repertorio', a); await prepararTarjetas(); if (v.isConnected) repintar(); return;
+  }
+  const clave = 'mdp-celadas', firma = l.id + ':' + l.pgn.length; let m = {}; try { m = JSON.parse(localStorage.getItem(clave)) || {}; } catch { /* vacío */ }
+  if (!m[firma]) {
+    caja.innerHTML = '<p class="nota">Stockfish mira qué pasa si el rival no cae…</p>';
+    const r = await CE.siNoCae(ej, a.color).catch(() => null); if (!v.isConnected) return;
+    if (!r) { caja.innerHTML = ''; return; }
+    m[firma] = { ev: r.ev, j: etiquetaJ(r.linea, r.k) }; localStorage.setItem(clave, JSON.stringify(m));
+  }
+  const { ev, j } = m[firma], limite = a.color === 'white' ? -50 : -80, n = `${ev < 0 ? '−' : '+'}${(Math.abs(ev) / 100).toFixed(1).replace('.', ',')}`;
+  caja.innerHTML = `<div class="celada-caja${ev < limite ? ' ojo' : ''}"><b>Si no cae</b><p>Lo mejor para el rival es <b>${esc(j)}</b>: ${ev < limite ? `quedas peor (${n} para ti). Úsala sabiéndolo.` : ev > 50 ? `aun así quedas mejor (${n} para ti).` : `quedas bien (${n} para ti). Ponerla no te cuesta nada.`}</p></div>`;
+}
+
 function vLinea(v, apId, q) {
   const a = D.obtener('repertorio', apId);
   const l = a && (a.lineas || []).find(x => x.id === q.get('l'));
@@ -10527,17 +10707,18 @@ function vLinea(v, apId, q) {
     <div class="ticks-grupo">${tickAuto(trs.filter(tr => tr.t?.datos?.revisada_en).length, trs.length, 'Línea revisada')}
       <span class="fila-rev">${botonRevisada(l, { txt: 'Todos sus tramos', marcar: 'Tick a todos sus tramos' })}</span></div>
     ${botonRevision('l', l, a)}
+    ${l.tipo === 'trampa' ? '<div id="celada-info"></div>' : ''}
     ${sep >= 0 ? `<p class="nota">Se separa de tu línea principal en <b>${esc(RP.etiquetaPly(ej, sep, verSan))}</b>.</p>` : ''}
     ${trs.length ? `<div class="tramos-linea" role="list">${trs.map(tr => { const [c, txt] = estadoTramo(tr.t);
         return `<div class="tramo-c" role="listitem"><a class="tramo-l ${c}" ${tr.t ? `href="#/repaso?linea=${tr.t.id}&volver=${aqui}"` : 'aria-disabled="true"'} title="Practicar este tramo">
-          <b>${l.tipo === 'trampa' ? 'Celada' : `Tramo ${tr.n}`}</b><span>${textoTramo(tr)}</span><small>${txt}</small></a>
+          <b>${l.tipo === 'trampa' ? (CE.esPeligro(a, l) ? 'No caigas' : 'Castígalo') : `Tramo ${tr.n}`}</b><span>${textoTramo(tr)}</span><small>${txt}</small></a>
           ${tr.t ? `<span class="fila-rev">${botonRevisada({ id: tr.t.id, revisada_en: tr.t.datos?.revisada_en || null })}</span>` : ''}</div>`; }).join('')}</div>
       <p class="nota tramos-nota">Toca un tramo para practicarlo. Cuando lo des por bueno, ponle el tick${soloTick() ? ': entonces entra en tu repaso diario' : ''}. ${trs.length > 1 ? 'Los tramos que comparte con otras líneas son una sola tarjeta.' : ''}</p>
       <div class="fila-btn entrenar-linea">
       <a class="btn primario" href="${entera}">${ico('entrenar', 'peq')} Practicar la línea entera</a>
       ${botonesRepetir(entera, 'Repetir la línea')}
       ${est.total ? `<p class="nota est-linea">Estudiada ${vecesTxt(est.total)}${est.mal ? ` · ${est.mal} ${est.mal === 1 ? 'fallo' : 'fallos'}` : ''} · la línea entera es práctica: no toca tu calendario</p>` : ''}
-      <a class="btn" href="${entera}&inversa=1" title="Práctica: no cuenta en tu repaso">⇄ Con el bando del rival</a>
+      <a class="btn" href="${entera}&inversa=1" title="Práctica: no cuenta en tu repaso">⇄ ${l.tipo !== 'trampa' ? 'Con el bando del rival' : CE.esPeligro(a, l) ? 'Ponla tú' : 'No caigas tú'}</a>
       ${l.tipo !== 'trampa' ? `<a class="btn" href="#/jugar?de=linea&ap=${a.id}&l=${l.id}" title="Práctica: no cuenta para tu Elo">${ico('motor', 'peq')} Seguir contra Stockfish</a>` : ''}</div>` : ''}
     ${l.nota ? `<div class="md">${md(l.nota)}</div>` : ''}
     ${fichasAp.length ? `<h3 class="sec">Conceptos de esta apertura</h3><div class="chips">${fichasAp.map(c => `<a class="chip" href="#/concepto/${c.id}">${ico('enlace', 'peq')} ${esc(c.titulo)}</a>`).join('')}</div>` : ''}
@@ -10559,6 +10740,7 @@ function vLinea(v, apId, q) {
       ir(`#/ejemplo/nuevo?concepto=${c.id}&borrador=1&titulo=${encodeURIComponent(`${a.nombre} · ${l.nombre || 'Celada'}`)}`);
     });
   }
+  if (l.tipo === 'trampa') montarCelada(v, a, l, ej, () => vLinea(v, apId, q));
   const cambiar = v.querySelector('#cambiar-l'), suColor = colorLinea(a, l);
   const vis = crearVisor(v.querySelector('#visor-linea'), ej, { orientacion: a.color, alMover: n => {
     if (!cambiar) return;
@@ -10581,7 +10763,7 @@ function vEditarLinea(v, apId, q) {
   a.lineas = a.lineas || [];
   const esTronco = q.get('tronco') === '1';
   const nueva = !esTronco && (q.get('l') || 'nueva') === 'nueva';
-  const l = esTronco ? null : nueva ? { id: D.nuevoId(), creado_en: new Date().toISOString(), tipo: ['principal', 'secundaria', 'trampa'].includes(q.get('tipo')) ? q.get('tipo') : 'secundaria', nombre: '', nota: '', pgn: '' } : a.lineas.find(x => x.id === q.get('l'));
+  const l = esTronco ? null : nueva ? { id: D.nuevoId(), creado_en: new Date().toISOString(), tipo: ['principal', 'secundaria', 'trampa'].includes(q.get('tipo')) ? q.get('tipo') : q.get('tipo') === 'peligro' ? 'trampa' : 'secundaria', ...(q.get('tipo') === 'peligro' ? { peligro: true } : {}), nombre: '', nota: '', pgn: '' } : a.lineas.find(x => x.id === q.get('l'));
   if (!esTronco && !l) return ir('#/apertura/' + apId);
   if (nueva && l.tipo === 'principal' && a.lineas.some(x => x.tipo === 'principal')) l.tipo = 'secundaria';
   // Una línea nueva empieza con las jugadas que definen tu apertura, o con las
@@ -10591,7 +10773,8 @@ function vEditarLinea(v, apId, q) {
   // justo antes de la jugada que quieres cambiar (conserva sus comentarios y fuentes)
   const base = nueva && q.get('base') ? a.lineas.find(x => x.id === q.get('base')) : null;
   const corte = base ? Math.max(0, +q.get('ply') || 0) : 0; let conSan = false;
-  let ej = (esTronco ? leerPgn(a.tronco) : nueva ? leerPgn(a.tronco) : leerPgn(l.pgn)) || ejemploVacio();
+  let ej = (esTronco ? leerPgn(a.tronco) : nueva ? leerPgn(a.tronco) : leerPgn(q.get('caida') && l.caida ? l.caida : l.pgn)) || ejemploVacio();
+  const editaCaida = !!q.get('caida') && !!l?.caida;
   if (base) {
     const bj = leerPgn(base.pgn);
     if (bj) {
@@ -10604,6 +10787,9 @@ function vEditarLinea(v, apId, q) {
         if (m) { ej.jugadas.push({ san: m.san, uci: m.from + m.to + (m.promotion || ''), fen: c.fen(), comentario: '', formas: [] }); conSan = true; }
       } catch { /* no cuadra: la pones tú */ }
     }
+  } else if (nueva && q.get('borrador')) {   // de «Abriendo sin red» o de «Seguir por aquí»: las jugadas ya puestas
+    let b = null; try { b = JSON.parse(sessionStorage.getItem('mdp-borrador-linea')); } catch { /* nada */ }
+    const bj = b && leerPgn(b.pgn); if (bj) { ej = bj; l.nombre = b.nombre || ''; conSan = true; }
   } else if (desdePartida) {
     const pj = leerPgn(desdePartida.pgn);
     if (pj) {
@@ -10616,7 +10802,7 @@ function vEditarLinea(v, apId, q) {
   }
   // (6.33.0) La jugada distinta era tuya, no del rival: vienes de «Vale, incorpórala»
   const otraMia = !!desdePartida && (+q.get('desde') % 2 === 0) === (a.color === 'white');
-  const pasoAyuda = esTronco ? RP.PASOS[0].ayuda : otraMia ? 'Es la jugada que haces tú en tus partidas, y Stockfish la ve tan buena como la de tu línea. Deja solo las jugadas que quieras practicar, escribe la idea y guarda: tu línea de antes sigue igual.' : RP.PASOS.find(p => p.clave === (l.tipo === 'principal' ? 'principal' : l.tipo === 'trampa' ? 'trampas' : 'secundarias')).ayuda;
+  const pasoAyuda = esTronco ? RP.PASOS[0].ayuda : otraMia ? 'Es la jugada que haces tú en tus partidas, y Stockfish la ve tan buena como la de tu línea. Deja solo las jugadas que quieras practicar, escribe la idea y guarda: tu línea de antes sigue igual.' : l.peligro && (nueva || editaCaida) ? 'Juega la línea en la que caes, con tu error y el castigo. Al guardar, Stockfish pone la jugada buena y, al entrenar, se trata de no caer.' : l.peligro ? 'Esta es la línea buena, la que te salva. La caída se cambia desde la pantalla de la celada.' : RP.PASOS.find(p => p.clave === (l.tipo === 'principal' ? 'principal' : l.tipo === 'trampa' ? 'trampas' : 'secundarias')).ayuda;
   let cambios = conSan, ed;
   v.innerHTML = `
     <div class="cab-vista ej-cab">
@@ -10639,7 +10825,7 @@ function vEditarLinea(v, apId, q) {
         <label class="form solo"><span>Nombre de la línea <small>opcional</small></span>
           <input id="l-nombre" maxlength="100" placeholder="${l.tipo === 'trampa' ? 'Celada de …' : l.tipo === 'principal' ? 'Variante principal' : 'Si juega 3...Cf6'}" value="${esc(l.nombre || '')}">
           <small class="ap-lichess" id="l-lichess"></small></label>
-        <label class="form solo"${base ? ' hidden' : ''}><span>Tipo</span><select id="l-tipo">${Object.entries(TIPO_ELEGIR).map(([k, t]) => `<option value="${k}" ${l.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label class="form solo"${base ? ' hidden' : ''}><span>Tipo</span><select id="l-tipo">${Object.entries(TIPO_ELEGIR).map(([k, t]) => `<option value="${k}" ${(CE.esPeligro(a, l) ? 'peligro' : l.tipo) === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="form solo"><span>La idea <small>por qué la juegas, qué buscas, qué evitar</small></span>
           <textarea id="l-nota" rows="3" placeholder="${l.tipo === 'trampa' ? 'Si el rival come el peón…' : 'Con …c5 ataco el centro antes de que…'}">${esc(l.nota || '')}</textarea></label>`}
       <details class="pegar-pgn"><summary>Pegar un PGN o un enlace de Lichess</summary>
@@ -10700,8 +10886,20 @@ function vEditarLinea(v, apId, q) {
     } else {
       l.nombre = v.querySelector('#l-nombre').value.trim() || (nueva ? APL.nombreDe(ej)?.nombre : null) || null;
       l.nota = v.querySelector('#l-nota').value.trim() || null;
-      l.tipo = v.querySelector('#l-tipo').value;
-      l.pgn = aPgn(ej);
+      const tipo = v.querySelector('#l-tipo').value, era = !!l.caida; let par = null;
+      if (tipo === 'peligro') {   // dos líneas: la buena y la caída, que se separan en una jugada tuya
+        const otraEj = era ? leerPgn(editaCaida ? l.pgn : l.caida) : null, sep = otraEj ? RP.separacion(ej, otraEj) : -1;
+        if (sep >= 0 && (sep % 2 === 0) === (a.color === 'white')) par = editaCaida ? { buena: otraEj, caida: ej } : { buena: ej, caida: otraEj };
+        else if (era && !editaCaida) return alert('La línea buena tiene que separarse de la caída en una jugada tuya. Para cambiar la caída, entra desde la pantalla de la celada.');
+        else {
+          aviso('Stockfish busca la jugada buena…');
+          try { par = await CE.completar(ej, a.color); } catch { return alert('Stockfish no responde. Prueba otra vez.'); }
+          if (!par) return alert('En esta línea no te equivocas: juega la línea en la que caes, con tu error y el castigo.');
+        }
+      }
+      l.tipo = par ? 'trampa' : tipo; delete l.juega; delete l.peligro; delete l.caida;
+      if (par) { l.peligro = true; l.caida = aPgn(par.caida); }
+      l.pgn = aPgn(par ? par.buena : ej);
       if (l.revisada_en) l.revisada_en = R.hoyISO();
       if (base && ej.jugadas.length <= corte) return alert('Juega en el tablero tu jugada nueva: la línea aún es igual que la otra.');
       const tronco = leerPgn(a.tronco);
@@ -10748,6 +10946,7 @@ async function arrancar() {
     limpieza: f => limpiezas.push(f), nombre: () => ajustes().nombre || (REGALO ? '' : 'Manuel Esteve') });
   AN.iniciar({ ico, aviso, pintar, pedirPromocion, limpieza: f => limpiezas.push(f) });
   AD.iniciar({ ico, aviso, ir, pedirPromocion, leerPgn, cabecerasPgn, jugadoresHtml, limpieza: f => limpiezas.push(f) });
+  SR.iniciar({ ico, aviso, ir, pintar, ajustes, guardarAjustes, aperturas, leerRO, leerPgn, colorLinea, pedirPromocion, hoy: () => R.hoyISO(), limpieza: f => limpiezas.push(f) });
   RG.iniciar({ D, ajustes, guardarAjustes, aviso, esc, descargar, textoCopia, restaurar: restaurarCompleta, hoy: () => R.hoyISO() });
   // «Analizar»: Lichess o el tablero de análisis de Stockfish de la app (sin conexión, también)
   ponerAnalizador((ej, ply, { color } = {}) => AN.abrir(ej, ply, { color, titulo: document.querySelector('main h1')?.textContent?.trim() || nombrePantalla(location.hash) || '' }));

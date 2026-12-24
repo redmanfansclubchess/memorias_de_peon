@@ -52,12 +52,13 @@ export async function juzgar(fenBuena, fenMia) {
   const cae = probGanar(a.cp) - probGanar(b.cp);
   const igual = ganaMate(a) ? ganaMate(b) && b.mate <= a.mate : ganaMate(b) || cae < 5;
   const nivel = igual ? 'igual' : !b.tablas && (ganaMate(b) || b.cp >= 100 || (cae < 10 && b.cp > -50)) ? 'floja' : 'mal';
-  const castigo = [], c = reglas(fenMia);
-  for (const u of b.pv.slice(0, 5)) {
+  const linea = [], c = reglas(fenMia);
+  for (const u of b.pv.slice(0, 11)) {
     let m = null; try { m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); } catch { /* línea cortada */ }
     if (!m) break;
-    castigo.push({ uci: u, san: m.san, fen: c.fen() });
+    linea.push({ uci: u, san: m.san, fen: c.fen(), come: !!m.captured });
   }
+  const castigo = linea.slice(0, hastaClaro(fenMia, linea, b.mate != null && b.cp < 0));
   const texto = igual ? (b.mate === 0 ? 'Lo tuyo también es mate.' : cae < -5 ? `Stockfish la ve incluso mejor${ev}.` : `Stockfish la ve igual de buena${ev}.`)
     : b.tablas ? 'Con tu jugada la partida queda en tablas.'
     : b.mate != null && b.cp < 0 ? `Con tu jugada te dan mate en ${Math.abs(b.mate)}.`
@@ -69,7 +70,27 @@ export async function juzgar(fenBuena, fenMia) {
     : b.cp >= 50 ? `Te quedas solo un poco mejor${ev}.`
     : b.cp > -50 ? `Se te escapa la ventaja: queda igualado${ev}.`
     : b.cp > -300 ? `Quedas peor${ev}.` : `Quedas casi perdido${ev}.`;
-  return { nivel, igual, texto, castigo };
+  // La barra: cómo estabas (con la buena) y cómo quedas, en probabilidad de ganar de las blancas
+  const barra = x => (blancas ? 100 - probGanar(x.cp) : probGanar(x.cp));
+  return { nivel, igual, texto, castigo, antes: barra(a), despues: barra(b) };
+}
+// (6.34.0) Cuántas jugadas del castigo enseñar: hasta el mate; si pierdes material, hasta que ha caído y ya no lo
+// recuperas; si solo quedas peor, las tres primeras. Como mucho, unas cinco del rival.
+const PESO = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+const cuenta = (fen, yo) => [...fen.split(' ')[0]].reduce((s, ch) => s + (PESO[ch.toLowerCase()] || 0) * ((ch === ch.toLowerCase()) === (yo === 'b') ? 1 : -1), 0);
+function hastaClaro(fenMia, linea, hayMate) {
+  if (hayMate) return Math.min(linea.length, 11);
+  const yo = turnoDe(fenMia) === 'b' ? 'w' : 'b', saldo = [cuenta(fenMia, yo), ...linea.map(x => cuenta(x.fen, yo))];
+  let n = linea.length; while (n > 1 && linea[n - 1].come) n--;   // la línea puede acabar a medio cambio: ahí no se mide
+  const final = saldo[n]; if (final >= saldo[0]) return Math.min(3, linea.length);
+  let k = n; while (k > 1 && saldo[k - 1] === final) k--;
+  return Math.max(Math.min(3, linea.length), Math.min(k, 9));
+}
+// La ventaja de una posición para la barra (probabilidad de ganar de las blancas), sin gastar mucho
+export async function barraDe(fen) {
+  const c = reglas(fen); if (c.isCheckmate()) return turnoDe(fen) === 'w' ? 0 : 100; if (c.isDraw()) return 50;
+  const x = (await buscar({ fen, depth: 11 })).lineas[0]; if (!x) return null;
+  const p = probGanar(cpDe(x)); return turnoDe(fen) === 'w' ? p : 100 - p;
 }
 
 // (6.33.0) Te sales de tu línea: tu jugada contra la que tenías preparada, en la misma posición y con la misma
