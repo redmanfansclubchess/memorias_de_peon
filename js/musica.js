@@ -1,5 +1,5 @@
 // =====================================================================
-//  MdP · musica.js — LA MÚSICA de «Abriendo sin red»
+//  MdP · musica.js — LA MÚSICA de «Apertura sin red»
 //  La toca la app con Web Audio: sin archivos de sonido y sin conexión. Las notas están en musica-notas.js.
 //  · Cada jugada buena toca su compás: cuanto más lejos, más instrumentos y más deprisa.
 //  · nivel(1) (ámbar): se van los acompañamientos y manda una nota grave que no encaja.
@@ -7,9 +7,10 @@
 //  Encendida o apagada, se recuerda en cada dispositivo (mdp-sinred-musica).
 // =====================================================================
 import { sonoro } from './audio.js';
-import { PARTIDA, ENTRADA, VICTORIA, GUAN, CAIDA } from './musica-notas.js';
+import { PARTIDA, ENTRADA, VICTORIA, GUAN, CAIDA, FANFARRIA, RETO, TROLL, AIDA, QUINTA } from './musica-notas.js';
 
-let ac = null, salida = null, vias = null, reloj = 0, latidos = 0, tension = 0, libre = 0, estado = 0, cerca = 0, paso = 0, llegado = 0, vivas = new Set();
+let ac = null, salida = null, vias = null, reloj = 0, latidos = 0, tension = 0, libre = 0, estado = 0, cerca = 0, paso = 0, llegado = 0, vivas = new Set(), tema = '';
+const pieza = () => (tema === 'troll' ? TROLL : tema === 'reto' ? RETO : PARTIDA);   // (6.36.0) el reto del día tiene la suya
 const CLAVE = 'mdp-sinred-musica';
 export const encendida = () => localStorage.getItem(CLAVE) !== '0';
 export function encender(si) { localStorage.setItem(CLAVE, si ? '1' : '0'); if (!si) parar(); }
@@ -68,17 +69,18 @@ function quitarBucles() { clearInterval(reloj); clearTimeout(latidos); clearInte
 
 // --- Lo que pide el juego ---
 export function entrar() { if (!abrir()) return; vias.suelta.gain.value = 1; const t = ac.currentTime + .05; for (const [m, a, d] of ENTRADA) piano('suelta', t + a, m, .2, d); }
-export function empezar() {
-  if (!abrir()) return; parar(); abrir(); estado = 0; llegado = 0; libre = 0; paso = 0; mezclar(.05); pulso();
+export function fanfarria() { if (!abrir()) return; parar(); if (!abrir()) return; vias.suelta.gain.value = 1; const t = ac.currentTime + .08; for (const [m, a, d] of FANFARRIA) { metal('suelta', t + a, m, .16, d); metal('suelta', t + a, m - 12, .08, d); } timbal('suelta', t + 1.42, 48, .4); }
+export function empezar(cual = '') {
+  tema = cual; if (!abrir()) return; parar(); abrir(); estado = 0; llegado = 0; libre = 0; paso = 0; mezclar(.05); pulso();
 }
 function pulso() {   // mientras piensas: un contrabajo muy suave
   clearInterval(reloj);
-  reloj = setInterval(() => { if (document.visibilityState !== 'visible' || ac.currentTime < libre) return; const b = PARTIDA.compases[Math.min(llegado, 14)].bajo; pizz('pulso', ac.currentTime + .02, b[paso++ % 2] , .3, .34); }, 620);
+  reloj = setInterval(() => { if (document.visibilityState !== 'visible' || ac.currentTime < libre) return; const b = pieza().compases[Math.min(llegado, 14)].bajo; pizz('pulso', ac.currentTime + .02, b[paso++ % 2] , .3, .34); }, 620);
 }
 // La jugada n (1–15) ha sido buena: suena su compás
 export function jugada(n) {
-  if (!ac || !encendida() || !reloj) return; const c = PARTIDA.compases[Math.min(n, 15) - 1]; if (!c) return;
-  llegado = n; const [t1, t2] = PARTIDA.tempo, negra = 60 / (t1 + (t2 - t1) * (n - 1) / 14), k = negra / 2, t = Math.max(ac.currentTime + .06, Math.min(libre, ac.currentTime + 1));
+  if (!ac || !encendida() || !reloj) return; const c = pieza().compases[Math.min(n, 15) - 1]; if (!c) return;
+  llegado = n; const [t1, t2] = pieza().tempo, negra = 60 / (t1 + (t2 - t1) * (n - 1) / 14), k = negra / 2, t = Math.max(ac.currentTime + .06, Math.min(libre, ac.currentTime + 1));
   libre = t + 8 * k;
   for (const [m, a, d] of c.notas) {
     pizz('melodia', t + a * k, m, .34, .16 + d * k * .8);
@@ -102,6 +104,7 @@ export function nivel(n, cuanto = 0) {
 }
 export function caer() {
   if (!abrir()) return; parar(); if (!abrir()) return; estado = 0; vias.suelta.gain.value = 1; const t = ac.currentTime + .1;
+  if (tema) { for (const [m, a, d] of QUINTA) for (const x of [0, -12, -24]) { metal('suelta', t + a, m + x, x ? .15 : .2, d); if (!x) piano('suelta', t + a, m, .14, d); } timbal('suelta', t + .8, 39, .5); timbal('suelta', t + 3.2, 38, .5); return; }
   for (const [i, [m, a, d]] of GUAN.entries()) {   // trombón con sordina: la nota cae y el filtro se abre y se cierra
     const o = ac.createOscillator(), q = ac.createBiquadFilter(), g = ac.createGain(), s = t + a; o.type = 'sawtooth';
     o.frequency.setValueAtTime(hz(m), s); o.frequency.linearRampToValueAtTime(hz(m) * (i === 3 ? .89 : .97), s + d);
@@ -116,10 +119,10 @@ export function caer() {
 }
 export function coronar(limpia = true) {
   const espera = ac ? Math.max(0, libre - ac.currentTime) : 0; if (!abrir()) return; quitarBucles(); estado = 0; mezclar(.05); vias.suelta.gain.value = limpia ? 1 : .6;
-  const t = ac.currentTime + Math.min(espera, 2) + .05, k = 60 / VICTORIA.tempo;
-  for (const [m, a, d] of VICTORIA.notas) { metal('suelta', t + a * k, m, .2, d * k); metal('suelta', t + a * k, m + 12, .1, d * k); }
-  for (const [m, a] of VICTORIA.acordes) { timbal('suelta', t + a * k, m - 12, .5); for (const x of [0, 7, 12]) metal('suelta', t + a * k, m + x, .07, 1.7 * k); }
-  if (limpia) for (const a of [0, 4, 8, 14]) chas('suelta', t + a * k, .22, 1.2, 3500);
+  const V = tema ? AIDA : VICTORIA, t = ac.currentTime + Math.min(espera, 2) + .05, k = 60 / V.tempo;
+  for (const [m, a, d] of V.notas) { metal('suelta', t + a * k, m, .2, d * k); metal('suelta', t + a * k, m + 12, .1, d * k); }
+  for (const [m, a] of V.acordes) { timbal('suelta', t + a * k, m - 12, .5); for (const x of [0, 7, 12]) metal('suelta', t + a * k, m + x, .07, 1.7 * k); }
+  if (limpia) for (const a of tema ? [1, 5, 9, 18] : [0, 4, 8, 14]) chas('suelta', t + a * k, .22, 1.2, 3500);
 }
 // Un segundo toque o salir del juego: silencio
 export function parar() { quitarBucles(); libre = 0; if (!ac) return; for (const o of vivas) { try { o.stop(); } catch { /* ya había terminado */ } } vivas.clear(); }

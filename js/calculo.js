@@ -74,7 +74,7 @@ export async function juzgar(fenBuena, fenMia, fenAntes = null) {
   // En palabras, lo que te ha costado (6.35.0): se dice al final de todos los castigos
   const frase = nivel === 'mal' ? fraseCastigo(fenAntes || fenMia, castigo.at(-1)?.fen || fenMia, turnoDe(fenMia) === 'b' ? 'w' : 'b', b.cp) : '';
   // La barra: cómo estabas (con la buena) y cómo quedas, en probabilidad de ganar de las blancas
-  const barra = x => (blancas ? 100 - probGanar(x.cp) : probGanar(x.cp));
+  const barra = x => (blancas ? probGanar(x.cp) : 100 - probGanar(x.cp));   // (6.36.0) salía al revés
   return { nivel, igual, texto, castigo, frase, cp: b.cp, antes: barra(a), despues: barra(b) };
 }
 // (6.34.0) Cuántas jugadas del castigo enseñar: hasta el mate; si pierdes material, hasta que ha caído y ya no lo
@@ -118,6 +118,8 @@ export function fraseCastigo(fenAntes, fenFin, yo, cp) {
   if (cp < -50 && vale(debo) - vale(sobra) >= 2) return `Te quedas con ${decirPiezas(debo)}${vale(sobra) ? ` por ${decirPiezas(sobra)}` : ' de menos'}.`;
   return `No pierdes material, pero ${como}.`;
 }
+// (6.36.0) Al enseñar un castigo se dice siempre: no es lo que tú harías, es lo mejor de los dos
+export const ASI_SIGUE = 'Así sigue, si los dos jugáis lo mejor';
 // La ventaja de una posición para la barra (probabilidad de ganar de las blancas), sin gastar mucho
 export async function barraDe(fen) {
   const c = reglas(fen); if (c.isCheckmate()) return turnoDe(fen) === 'w' ? 0 : 100; if (c.isDraw()) return 50;

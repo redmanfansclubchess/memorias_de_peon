@@ -29,3 +29,6 @@ export function nombreDe(ej) {
 }
 export const listo = () => !!mapa;
 export const tieneNombre = fen => !!mapa?.[clave(fen)];
+
+// La posición de una apertura por su nombre (para el cromo del álbum)
+export const fenDe = nombre => { const k = mapa && Object.keys(mapa).find(x => mapa[x].slice(mapa[x].indexOf(' ') + 1) === nombre); return k ? `${k} 0 1` : null; };

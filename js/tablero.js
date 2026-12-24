@@ -1588,7 +1588,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
   // Enseña una secuencia de jugadas en el tablero, con la barra. sigue(): si aún toca seguir
   async function pasarJugadas(lista, sigue, despues) {
     for (const [n, y] of lista.entries()) {
-      await espacio(n ? (lista.length > 5 ? 1050 : 1300) : 900); if (!sigue()) return;
+      await espacio(n ? 2000 : 900); if (!sigue()) return;
       ensenaJugada(y, n % 2 ? [] : [{ orig: y.uci.slice(0, 2), dest: y.uci.slice(2, 4), brush: 'red' }]);
       if (y.barra == null && medir) medir(y.fen).then(p => { y.barra = p; if (p != null && sigue() && api.getFen() === y.fen.split(' ')[0]) verBarra(p); }).catch(() => {});
       else if (y.barra != null) verBarra(y.barra); else if (despues != null) verBarra(despues);
@@ -1809,7 +1809,7 @@ export function crearCalculoVariante(contenedor, ej, { color = 'white', inicio =
 // ---------------------------------------------------------------------
 export function crearTableroJuego(contenedor, { fen = FEN_INICIAL, orientacion = 'white', color = 'white', alMover = () => {}, pedirPromocion = null, caja = null, abajo = () => 0, abajoLateral = null, alAjustar = null } = {}) {
   contenedor.innerHTML = '<div class="tablero"></div>';
-  let actual = fen, tocada = null;
+  let actual = fen, tocada = null, bando = color, guia = null;
   const { api, cerrar } = montar(contenedor.querySelector('.tablero'), {
     fen, orientation: orientacion, turnColor: colorDe(fen),
     movable: { free: false, color: undefined, dests: new Map(), showDests: !efectos.casillas, events: { after: mover } },
@@ -1817,10 +1817,11 @@ export function crearTableroJuego(contenedor, { fen = FEN_INICIAL, orientacion =
     premovable: { enabled: true, showDests: true, castle: true }, draggable: { enabled: true }, selectable: { enabled: true }, drawable: { enabled: true, eraseOnClick: true },
     events: { select: tocar, move: () => marcar(null) },
   }, { caja, abajo, abajoLateral, alAjustar });
+  const mia = k => { const c = api.state.pieces.get(k)?.color, m = api.state.movable.color; return !!c && (m === 'both' || c === m); };
   function marcar(key) {
     if (!efectos.casillas) return;
     const st = api.state, m = new Map();
-    const dests = key && st.movable?.color && st.pieces.get(key)?.color === st.movable.color ? st.movable.dests?.get(key) : null;
+    const dests = key && st.movable?.color && mia(key) ? st.movable.dests?.get(key) : null;
     if (dests?.length) { m.set(key, 'mdp-sel'); for (const d of dests) m.set(d, st.pieces.has(d) ? 'mdp-cap' : 'mdp-dest'); }
     api.state.highlight.custom = m; api.state.dom.redraw();
   }
@@ -1829,7 +1830,7 @@ export function crearTableroJuego(contenedor, { fen = FEN_INICIAL, orientacion =
     setTimeout(() => {
       const st = api.state; if (!st?.movable) return;
       const dests = st.movable.dests;
-      const sigueAhi = antes && st.pieces.get(antes)?.color === st.movable.color;
+      const sigueAhi = antes && mia(antes);
       if (sigueAhi && antes !== key && dests?.get(antes)?.includes(key)) { tocada = null; marcar(null); api.move(antes, key); mover(antes, key); return; }
       tocada = antes === key ? null : st.selected || (dests?.has(key) ? key : null);
       marcar(tocada);
@@ -1839,21 +1840,29 @@ export function crearTableroJuego(contenedor, { fen = FEN_INICIAL, orientacion =
     const ch = reglas(actual), pieza = ch.get(orig);
     let promo = '';
     if (pieza?.type === 'p' && (dest[1] === '8' || dest[1] === '1')) {
-      promo = pedirPromocion ? await pedirPromocion(color === 'both' ? colorDe(actual) : color) : 'q';
-      if (!promo) { poner({ fen: actual, mio: true }); return; }   // cancelada: la pieza vuelve
+      promo = pedirPromocion ? await pedirPromocion(bando === 'both' ? colorDe(actual) : bando) : 'q';
+      if (!promo) { poner({ fen: actual, mio: true, ambos: bando === 'both' }); return; }   // cancelada: la pieza vuelve
     }
-    try { ch.move({ from: orig, to: dest, promotion: promo || undefined }); } catch { poner({ fen: actual, mio: true }); return; }
+    try { ch.move({ from: orig, to: dest, promotion: promo || undefined }); } catch { poner({ fen: actual, mio: true, ambos: bando === 'both' }); return; }
     api.set({ movable: { color: undefined, dests: new Map() } });
     alMover(orig + dest + promo);
   }
   let ultimoMio = false;
+  // Con «solo», las demás piezas no se mueven del sitio: el toque no llega al tablero
+  const vigilar = e => {
+    if (!guia) return; const t = e.touches?.[0] || e, k = api.getKeyAtDomPos([t.clientX, t.clientY]);
+    if (!k || k === guia.orig || (k === guia.dest && (tocada === guia.orig || api.state.selected === guia.orig))) return;
+    e.stopPropagation(); e.preventDefault(); if (k !== guia.dest) guia.alFallar?.(k);
+  };
+  for (const t of ['mousedown', 'touchstart']) contenedor.addEventListener(t, vigilar, { capture: true, passive: false });
   // anticipar: es el turno del rival y puedes dejar marcada tu jugada
-  function poner({ fen: f = actual, ultima = null, mio = false, anticipar = false, formas = [] } = {}) {
-    actual = f; ultimoMio = mio;
+  // (6.36.0) ambos: se mueven las piezas de los dos (para analizar) · solo: { orig, dest, alFallar }, la única jugada que se deja hacer
+  function poner({ fen: f = actual, ultima = null, mio = false, anticipar = false, formas = [], ambos = false, solo = null } = {}) {
+    actual = f; ultimoMio = mio; bando = ambos ? 'both' : color; guia = solo;
     const ch = reglas(f), turno = colorDe(f);
     if (!mio && !anticipar) api.cancelPremove();
     api.set({ fen: f, turnColor: turno, lastMove: ultima ? [ultima.slice(0, 2), ultima.slice(2, 4)] : undefined, check: ch.inCheck() ? turno : false,
-      movable: { color: mio || anticipar ? color : undefined, dests: mio ? destinos(ch) : new Map() } });
+      movable: { color: mio || anticipar ? bando : undefined, dests: solo ? new Map([[solo.orig, [solo.dest]]]) : mio ? destinos(ch) : new Map() } });
     tocada = null; marcar(null);
     api.setAutoShapes(formas);
     // Te toca y tenías una jugada anticipada: sale ya (si ya no es legal, se borra sola)
