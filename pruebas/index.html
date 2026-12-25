@@ -237,6 +237,63 @@ async function pruebas() {
     if (pq) { pq.value = pq.options[1].value; pq.dispatchEvent(new W.Event('change', { bubbles: true })); await w(600); }
     apunta(!!Object.keys(D.obtener('partidas', mias[0].id).analisis.porque || {}).length, 'Se puede apuntar el porqué de un error, y se guarda');
   }
+  // (6.37.0) El tablero libre al terminar, «Seguir hasta la 15», informe y tabla desde Partidas, «Final sin red» y lo hecho hoy no vuelve hoy
+  {
+    const T = await imp('tablero.js'), R = await imp('repaso.js'), FI = await imp('finales.js'), M = await imp('motor.js');
+    const x = D.lista('ejemplos').map(e => ({ e, x: T.dePgn(e.pgn), p: e.ply_pregunta || 0 })).find(({ e, x, p }) => e.es_ejercicio && x.jugadas.length - p >= 3 && x.jugadas.length - p <= 5 && x.jugadas.every(j => j.uci.length === 4));
+    await ir('#/inicio', 400); await ir('#/repaso?ejemplo=' + x.e.id + '&practica=1', 2500);
+    const antes = !$('#rep-lichess')?.offsetParent;
+    for (let k = x.p; k < x.x.jugadas.length; k += 2) { await mueve(x.x.jugadas[k].uci); await w(2300); }
+    const paso = await hasta(() => $('.sr-paso')?.offsetParent && $('.sr-paso'), 6000);
+    apunta(antes && !!paso && !!$('#rep-lichess')?.offsetParent, 'Al terminar un ejercicio: ◀ ▶ y «Ver en Lichess», y antes no');
+    $('[data-paso="-1"]')?.click(); await w(600);
+    const f0 = fenTab('w').split(' ')[0], u = (await M.buscar({ fen: x.x.jugadas.at(-2).fen, depth: 6, multipv: 5 })).lineas.map(l => l.pv[0]).find(z => z.length === 4 && z !== x.x.jugadas.at(-1).uci);
+    if (u) await mueve(u);
+    await w(1200); const probada = fenTab('w').split(' ')[0] !== f0 && $('[data-paso="volver"]');
+    if (probada) probada.click();
+    await w(500);
+    apunta(!!probada && fenTab('w').split(' ')[0] === f0, 'Tablero libre: se prueba una jugada y se vuelve al ejercicio');
+    const t = D.lista('tarjetas').find(y => y.tipo === 'ejemplo');
+    await ir('#/tablero-libre/' + t.id + '?volver=%23%2Fdesafio', 1500);
+    apunta(!!$('cg-board') && !!$('.sr-paso')?.offsetParent, 'Desafío: el ejercicio se abre en el tablero libre');
+    const a = D.lista('repertorio').find(y => y.lineas?.some(l => l.id === 'l1'));
+    await ir(`#/sin-red/seguir?ap=${a.id}&l=l1&hasta=15&volver=%23%2Frepertorio`, 1500);
+    apunta(!!await hasta(() => /Te toca|Sigue tú/.test($('#sg-msg')?.innerText || ''), 15000) && /hasta la 15/.test($('main h1').innerText), 'Seguir hasta la 15: Stockfish sigue desde el final de la línea');
+    await ir('#/partidas', 1000); const dos = $$('.acc-inf a').length; $$('.acc-inf a')[1]?.click(); await w(1000);
+    apunta(dos === 2 && /#\/datos/.test(W.location.hash) && $('.cab-vista a').getAttribute('href') === '#/partidas', 'Partidas: botones de informe y tabla, y «Volver» regresa allí');
+    const L = await (await W.fetch('/app/js/finales.json')).json(), hoy = R.hoyISO();
+    apunta(L.length > 200 && new Set(L.map(p => p.i)).size === L.length && [1, 2, 3].every(n => L.filter(p => p.n === n).length > 30), `Finales: ${L.length} posiciones en tres niveles`);
+    apunta([[6, 6, 4], [7, 6, 3], [9, 6, 3], [10, 6, 2], [13, 12, 4], [18, 12, 3], [19, 12, 2], [22, 20, 4], [30, 20, 3]].every(([n, m, c]) => FI.colorDe(n, m) === c), 'Finales: oro, plata y bronce según las jugadas');
+    {
+      const uno = L.find(p => p.n === 1).i, d = { pos: { [uno]: { v: 1, d: 2, u: 1, c: 0 } }, turno: {}, ult: null }, sale = k => { d.turno[1] = k; return FI.siguiente(L, d, 1).i; };
+      const n0 = sale(0), n1 = sale(1), rep = sale(2); d.ult = uno;
+      apunta(n0 !== uno && n1 !== uno && rep === uno && sale(2) !== uno, 'Finales: dos nuevos por cada repetido, y nunca el mismo seguido');
+    }
+    const P = L.find(p => p.c === 'Mate con dama' && p.m === 3) || L.find(p => p.m === 3);
+    await ir('#/final-sin-red', 1000); const salas = $$('.fin-puertas a').length;
+    await ir('#/final-sin-red/' + P.n + '?p=' + P.i, 1500);
+    for (let i = 0; i < 8 && !$('[data-fin="otra"]'); i++) {
+      await hasta(() => /Te toca/.test($('#sr-msg')?.innerText || '') || $('[data-fin="otra"]'), 15000); if ($('[data-fin="otra"]')) break;
+      await w(200); const z = (await M.buscar({ fen: fenTab(P.f.split(' ')[1]), depth: 14 })).lineas[0].pv[0]; await mueve(z);
+      if (z[4]) { await w(300); $(`.modal [data-p="${z[4]}"]`)?.click(); }
+      await w(700);
+    }
+    apunta(salas === 3 && /Copa de/.test($('#sr-msg')?.innerText || '') && !!D.lista('ajustes')[0].datos.finales?.pos[P.i]?.g, 'Final sin red: se gana hasta el mate y queda su copa');
+    apunta($('#sr-final').innerText.includes(P.c) && !!$('.sr-paso')?.offsetParent, 'Final sin red: al terminar dice cómo se llama y deja el tablero libre');
+    await ir('#/cuaderno', 800); const plegadas = $$('#vista .cu-sub').length;
+    const fi = $$('#vista .cu-ficha').find(d => +d.querySelector('small').textContent.split(' ')[0] > 0);
+    fi.closest('.cu-grupo').open = true; fi.querySelector('.cu-nombre b').click(); await w(200); fi.querySelector('.cu-gr > summary')?.click(); await w(200);
+    apunta(!plegadas && fi.open && fi.querySelectorAll('.cu-sub').length > 0, 'Cuaderno: los ejercicios se crean al abrir su ficha');
+    await ir('#/progreso?tab=juego&de=final', 1200);
+    apunta(/Palmarés/.test($('main').innerText) && $$('.jue-elige a').length === 2, 'Mi progreso → Juego: Apertura o Final');
+    const ts = Array.from({ length: 60 }, (_, k) => ({ id: 't' + k, k, tipo: 'ejemplo', proxima: hoy, ...(k < 8 ? { ultimo_resultado: 'bien', intervalo_dias: 9, repeticiones: 2, proxima: R.sumarDias(hoy, 1 + k % 5) } : {}) })), ya = new Set();
+    let rep = 0, rec = new Set();
+    for (let i = 0; i < 6; i++) {
+      const r = R.seleccionarTanda(ts, 5, { recientes: rec }); rec = new Set(r.sesion.map(y => y.id));
+      for (const y of r.sesion) { if (ya.has(y.id)) rep++; ya.add(y.id); Object.assign(ts[y.k], R.planificar(y, 'bien', hoy, [])); }
+    }
+    apunta(!rep, 'Repasar 5: lo que has hecho bien hoy no vuelve hoy');
+  }
   // (6.29.0) Voz, letra y Mi progreso
   const V = await imp('voz.js');
   apunta(V.aVoz('Tras 12.Cf3 Cc6 ataca f7 [B14, cap. 3]') === 'Tras caballo efe tres, caballo ce seis ataca efe siete' && V.sanAVoz('Rxe8+') === 'torre por e ocho, jaque', 'Voz: lee la notación en español');

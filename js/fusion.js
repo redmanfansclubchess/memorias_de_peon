@@ -27,8 +27,11 @@ const CONTADORES = [
   ['ajustes', 'datos', 'estudioExtra', '*'],
   ['ajustes', 'datos', 'woodpecker', 'ciclo', 'curso', /^(seg|bien|regular|mal)$/],
   ['ajustes', 'datos', 'calculoEst', /^(bien|fallos|no)$/],
+  ['ajustes', 'datos', 'finales', 'pos', '*', /^(v|g|b|s|sn)$/],
   ['tarjetas', /^(aciertos|fallos)$/],
 ];
+// Marcas que nunca empeoran (6.37.0, «Final sin red»): la mejor copa y el récord
+const MEJOR = [[['ajustes', 'datos', 'finales', 'pos', '*', 'c'], Math.max], [['ajustes', 'datos', 'finales', 'pos', '*', 'r'], Math.min]];
 // Listas que son conjuntos: se unen (lo añadido en cada lado se queda; lo quitado, se quita)
 const CONJUNTOS = new Set(['revisar', 'sesiones', 'hechas', 'vueltas', 'anteriores', 'etiquetas', 'conceptos', 'partidas_modelo']);
 const PADRES_CONJUNTO = new Set(['recorridos']);
@@ -50,6 +53,7 @@ export function fusionarValor(b, l, s, ruta, c) {
     if (igual(l, s) && (!c.hayBase || igual(l, b))) return l;
     return c.hayBase ? (l || 0) + (s || 0) - (b || 0) : Math.max(l || 0, s || 0);
   }
+  if (typeof l === 'number' && typeof s === 'number') { const m = MEJOR.find(x => encaja(ruta, x[0])); if (m) return m[1](l, s); }
   if (igual(l, s)) {
     // Iguales en los dos lados pero con contadores dentro: cada lado sumó lo suyo
     if (c.hayBase && esObjeto(l) && !igual(l, b) && llevaContadores(ruta)) return fusionarObjeto(esObjeto(b) ? b : {}, l, s, ruta, c);

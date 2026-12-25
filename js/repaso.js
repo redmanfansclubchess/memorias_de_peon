@@ -75,6 +75,9 @@ const aciertosSeguidos = h => { let n = 0; for (let i = h.length - 1; i >= 0 && 
 export const tocaHoy = (t, hoy = hoyISO()) =>
   !esNueva(t) && ((t.ultimo_resultado === 'mal' && !t.datos?.tropiezo) || (t.proxima || hoy) <= hoy);
 
+// ¿La has hecho hoy, y bien? (su próxima fecha se contó desde hoy)
+export const hechaHoy = (t, hoy = hoyISO()) => (t.ultimo_resultado === 'bien' || t.ultimo_resultado === 'regular') && t.intervalo_dias > 0 && t.proxima === sumarDias(hoy, t.intervalo_dias);
+
 // Tarjetas que tocan hoy: primero las ya vistas que vencen (las más
 // atrasadas antes), después las nuevas. Dentro de cada grupo, algo de mezcla.
 export function pendientes(tarjetas, hoy = hoyISO()) {
@@ -150,7 +153,7 @@ export const resultadoBD = r => (r === 'regular' ? 'dudoso' : r);
 //  · Falladas: su último resultado fue «mal». Vuelven pronto, en la tanda
 //    siguiente, aunque aún no «toquen» (nunca dentro de la misma tanda).
 //  · Consolidación: las que tocan hoy (las más atrasadas antes). Si faltan,
-//    se adelantan las que antes tocarían. Si aun así faltan, la tanda es
+//    se adelantan las que antes tocarían (nunca las que ya has hecho bien hoy). Si aun así faltan, la tanda es
 //    completa con más nuevas y, si tampoco quedan, es más corta (y la app lo
 //    dice); nunca se repite una tarjeta.
 //  · Por nivel (6.35.0), si se sabe tu Elo: Repasar 10 = 2 fáciles, 6 de tu nivel y 2 difíciles; Repasar 5 = 1, 3 y 1.
@@ -199,6 +202,8 @@ function intercalar(a, b, nuevas, grupo) {
 // decir si te la sabes), que si no casi nunca sale entre tantas líneas y ejercicios.
 export function seleccionarTanda(tarjetas, n, { hoy = hoyISO(), azar = Math.random, grupo = t => t.tipo, recientes = new Set(), conFicha = false, nivel = null } = {}) {
   let vivas = tarjetas.filter(t => !t.borrado_en);
+  // (6.37.0) Lo que ya has hecho bien hoy no vuelve hoy: antes, al adelantar trabajo, salía lo de mañana, que era lo recién acertado
+  const quedan = vivas.filter(t => !hechaHoy(t, hoy)); if (quedan.length >= n) vivas = quedan;
   const porFecha = (a, b) => String(a.proxima || hoy).localeCompare(String(b.proxima || hoy)) || azar() - 0.5;
   // La ficha reservada: la fallada o la que toca antes; si no, una nueva; si no, la más próxima
   let ficha = null;

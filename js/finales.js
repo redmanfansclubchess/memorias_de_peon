@@ -1,0 +1,264 @@
+// =====================================================================
+//  MdP · finales.js — «FINAL SIN RED» (6.37.0), el juego de los finales, hermano de «Apertura sin red»
+//  Una posición ganada (hasta el mate) o de tablas (aguantar 15 jugadas) contra Stockfish, que se defiende a tope.
+//  Dos peones: cae uno si dejas escapar la victoria o pierdes las tablas, y sigues desde antes del error. Tardar no es fallo.
+//  · #/final-sin-red (la sala) · /1 · /2 · /3 (los niveles) · ?p=<id>: esa posición otra vez
+//  Las posiciones, en finales.json: [{ i (id), f (fen), o: 'g'|'t', n (nivel), m (mate en, solo con 5 piezas o menos), c (concepto) }],
+//  todas comprobadas con las tablas exactas. Durante la partida se preguntan a Lichess (solo se envía la posición) y, sin
+//  conexión o si tarda, decide Stockfish.
+//  Se guarda en ajustes.finales = { pos: { id: { v (veces), g (conseguidas), c (lo mejor), r (récord), b (veces que lo bajaste),
+//    s y sn (jugadas de más y en cuántas), d (lo que se te resiste), u (cuándo) } }, turno: { nivel: n }, ult }.
+//    c: 1 medalla · 2 bronce · 3 plata · 4 oro, o la copa única. Nunca baja.
+//  No cuenta en el Elo, ni en el repaso, ni pone ticks.
+//  by Manuel Esteve
+// =====================================================================
+import * as D from './datos.js';
+import * as M from './motor.js';
+import * as MU from './musica.js';
+import { reglas } from './freestyle.js';
+import { juzgar } from './calculo.js';
+import { crearRepaso, PASO, tras } from './libre.js';
+import { crearTableroJuego, conColumna, barraVertical, verSan, signoEn, efecto, escapar as esc } from './tablero.js';
+import { copa, medalla, pieza, cabecera, comunes, otroMundo } from './sinred.js';
+
+let C = null;
+export function iniciar(ctx) { C = ctx; }
+const TOPE = 15, VIDAS = 2, pausa = ms => new Promise(ok => setTimeout(ok, ms));
+const NIVELES = { 1: ['Fácil', 'Cortos'], 2: ['Medio', 'Con más camino'], 3: ['Difícil', 'Largos y de técnica'] };
+// Lo que enseña cada posición: se dice al terminar
+const IDEAS = {
+  'Oposición': 'Los reyes, frente a frente: pierde el que tiene que mover.', 'Casillas clave': 'El rey, delante del peón.', 'Regla del cuadrado': '¿Llega el rey a parar el peón?',
+  'Posición de Lucena': 'La torre hace el puente y el peón corona.', 'Posición de Philidor': 'La torre, en la sexta; cuando avanza el peón, jaques por detrás.', 'Triangulación': 'Perder un tiempo para que mueva el otro.',
+  'Dama contra peón en séptima': 'Acercar el rey ganando tiempos con jaques.', 'Alfil equivocado y peón de torre': 'El alfil que no controla la casilla de coronación no gana.', 'Peón pasado alejado': 'El peón lejano distrae al rey.',
+  'Peón pasado protegido': 'El peón que se defiende solo ata al rey.', 'Peones pasados unidos': 'Los dos juntos avanzan de la mano.', 'Rey activo': 'En los finales, el rey es una pieza más.', 'Torre activa': 'Una torre que ataca vale más que una que defiende.',
+  'Ahogado': 'Sin jugadas y sin jaque: tablas.', 'Fortaleza': 'Montar un muro que no se pueda pasar.', 'Mate con torre': 'La torre corta y el rey empuja.', 'Mate con dama': 'La dama encierra y el rey remata. Cuidado con el ahogado.',
+  'Mate con dos alfiles': 'Los alfiles, juntos; el rey, a la esquina.', 'Mate con alfil y caballo': 'El rey, a la esquina del color del alfil.', 'Mate de la escalera': 'Una pieza corta y la otra da jaque.', 'Enfilada': 'Ataca lo valioso y cae lo de detrás.',
+  'Alfiles de distinto color': 'Con alfiles de distinto color, las tablas están cerca.', 'Principio de las dos debilidades': 'Con una debilidad no basta: crea otra.', 'Profilaxis': 'Antes de avanzar, mira qué quiere el otro.', 'Eliminar el contrajuego': 'Primero, quítale sus opciones.',
+  'No te apresures': 'Mejora todo antes de decidir.', 'Convertir la ventaja material': 'Con material de más, simplifica.', 'Defensa tenaz': 'Pónselo difícil hasta el final.', 'Centralización': 'El rey, al centro.',
+  'Dama contra torre': 'Separa la torre de su rey y gánala con un jaque doble o descubierto.', 'Mate con dos torres': 'La escalera: una corta y la otra da jaque.', 'Jaque perpetuo': 'Si no puedes ganar, no pares de dar jaques.',
+};
+let POS = null;
+const cargar = () => (POS ? Promise.resolve(POS) : fetch(new URL('./finales.json', import.meta.url)).then(r => r.json()).then(l => { POS = l; return l; }));
+
+// ---------------------------------------------------------------------
+//  LO GUARDADO Y LO QUE SALE
+// ---------------------------------------------------------------------
+const datos = () => ({ pos: {}, turno: {}, ult: null, ...(C.ajustes().finales || {}) });
+const guardar = async f => { const d = datos(), n = { ...d, pos: { ...d.pos }, turno: { ...d.turno } }; f(n); await C.guardarAjustes({ finales: n }); };
+const sinNumero = p => p.o === 't' || !p.m;   // copa única: tablas, o ganadas con 6 piezas o más
+const COLOR = { 2: 'bronce', 3: 'plata', 4: 'oro' };
+// Oro: lo mejor, con una jugada de margen por cada diez. Plata: hasta la mitad más. Bronce: ganar en más
+export const colorDe = (n, mejor) => (n <= mejor + Math.floor(mejor / 10) ? 4 : n <= Math.floor(mejor * 1.5) ? 3 : 2);
+const dibujo = (c, unica) => (c >= 2 ? copa(unica ? 'unica' : COLOR[c]) : c === 1 ? medalla('bronce') : '');
+const nombreC = (c, unica) => (c === 1 ? 'Medalla' : unica ? 'Copa' : `Copa de ${COLOR[c]}`);
+// Dos nuevas por cada una repetida (la que más se te resiste o, si no hay, una en bronce). Sin nuevas: dos de las que hace más
+// que no ves por una de las que más se te resisten. Nunca la misma dos veces seguidas
+export function siguiente(lista, d, nivel, azar = Math.random) {
+  const suyas = lista.filter(p => p.n === nivel), l = suyas.length > 1 ? suyas.filter(p => p.i !== d.ult) : suyas, x = p => d.pos[p.i], una = a => a[Math.floor(azar() * a.length)];
+  const nuevas = l.filter(p => !x(p)), vistas = l.filter(x), toca = (d.turno[nivel] || 0) % 3 === 2;
+  const cuesta = vistas.filter(p => x(p).d > 0).sort((a, b) => x(b).d - x(a).d || x(a).u - x(b).u), bronces = vistas.filter(p => x(p).c < 3 && !sinNumero(p)), viejas = [...vistas].sort((a, b) => x(a).u - x(b).u);
+  if (toca) return cuesta[0] || una(bronces) || una(nuevas) || viejas[0];
+  return una(nuevas) || viejas[0];
+}
+export function resumen() {
+  const x = Object.values(datos().pos), s = (k, f = () => true) => x.filter(f).reduce((a, p) => a + (p[k] || 0), 0);
+  return { n: s('v'), bien: s('g'), copas: x.filter(p => p.c >= 2).length, medallas: x.filter(p => p.c === 1).length };
+}
+
+// ---------------------------------------------------------------------
+//  LA TARJETA, en Entrenar → MdP, debajo de «Apertura sin red»
+// ---------------------------------------------------------------------
+export function tarjeta() {
+  const r = resumen();
+  return `<a class="sr-puerta ciruela" href="#/final-sin-red"><span class="sr-puerta-txt"><b>Final sin red</b><small>Gánalo hasta el mate o salva las tablas</small>
+      <span class="sr-puerta-pie"><i>¡Adelante!</i>${r.copas ? `<em>${r.copas} ${r.copas === 1 ? 'copa' : 'copas'}</em>` : ''}</span></span>
+    <span class="sr-puerta-cam cg-wrap" aria-hidden="true">${['', pieza('king', 'black'), '', pieza('king', 'white'), pieza('pawn', 'white'), ''].map(x => `<i>${x}</i>`).join('')}</span></a>`;
+}
+
+// ---------------------------------------------------------------------
+//  «JUEGO → FINAL», en Mi progreso
+// ---------------------------------------------------------------------
+export function htmlJuego() {
+  if (!POS) { cargar().then(() => C.pintar(true)).catch(() => {}); return '<p class="intro">Preparando tus finales…</p>'; }
+  const d = datos(), l = POS.filter(p => d.pos[p.i]).map(p => ({ p, x: d.pos[p.i] })), r = resumen();
+  if (!l.length) return `<p class="intro">Cuando juegues a «Final sin red», aquí verás tus copas y los finales que más se te resisten.</p>${tarjeta()}`;
+  const tarj = (t, h, sub = '') => `<section class="tarjeta jue"><h2>${t}</h2>${sub ? `<p class="nota">${sub}</p>` : ''}${h}</section>`;
+  const s = (a, k) => a.reduce((n, y) => n + (y.x[k] || 0), 0), cifra = (n, t) => `<div><b>${n}</b><span>${t}</span></div>`, cifras = (...c) => `<div class="sr-cifras fin-cif">${c.join('')}</div>`;
+  const exacto = l.filter(y => !sinNumero(y.p)), libres = l.filter(y => y.p.o === 'g' && !y.p.m), tablas = l.filter(y => y.p.o === 't'), de = (a, c) => a.filter(y => y.x.c === c).length;
+  const sn = s(exacto, 'sn'), media = sn ? s(exacto, 's') / sn : null, coma = x => x.toFixed(1).replace('.', ','), nada = '<p class="nada peq">Aún no has jugado ninguno.</p>';
+  const premios = (a, colores) => `<div class="sr-vitrina fin-vit">${colores.map(([c, t]) => `<span>${c === 'medalla' ? medalla('bronce') : copa(c)}<b>${a[t]}</b><small>${t}</small></span>`).join('')}</div>`;
+  const cuesta = l.filter(y => y.x.d > 0).sort((a, b) => b.x.d - a.x.d).slice(0, 8);
+  return `<div class="jue-malla">
+    ${tarj('Palmarés', cifras(cifra(r.n, r.n === 1 ? 'final jugado' : 'finales jugados'), cifra(r.n ? Math.round(r.bien / r.n * 100) + ' %' : '–', 'conseguidos'), cifra(r.copas, r.copas === 1 ? 'copa' : 'copas'), cifra(POS.length, 'en total')), 'Una copa por posición, siempre la mejor.')}
+    ${tarj('Ganados, con número', exacto.length ? premios({ oro: de(exacto, 4), plata: de(exacto, 3), bronce: de(exacto, 2), medalla: de(exacto, 1) }, [['oro', 'oro'], ['plata', 'plata'], ['bronce', 'bronce'], ['medalla', 'medalla']])
+      + (media == null ? '' : `<p class="jue-zona">${media < .05 ? '<b>Los haces en lo mínimo.</b>' : `De media, <b>${coma(media)} ${media >= .95 && media < 1.05 ? 'jugada' : 'jugadas'} de más</b> que lo mejor.`}</p>`) : nada, 'Con 5 piezas o menos se sabe en cuántas jugadas es mate.')}
+    ${tarj('Ganados, sin número', libres.length ? cifras(cifra(libres.filter(y => y.x.c >= 1).length, `ganados de ${libres.length}`), cifra(s(libres, 'b'), s(libres, 'b') === 1 ? 'vez bajaste tu récord' : 'veces bajaste tu récord')) : nada, 'Con más piezas, solo cuenta tu propia marca.')}
+    ${tarj('Tablas', tablas.length ? cifras(cifra(s(tablas, 'g'), 'aguantadas'), cifra(s(tablas, 'v') - s(tablas, 'g'), 'escapadas')) : nada)}
+    ${tarj('Los que más se te resisten', cuesta.length ? `<ul class="jue-aps">${cuesta.map(({ p, x }) => `<li><a href="#/final-sin-red/${p.n}?p=${p.i}">${esc(p.c)}<small>${p.o === 'g' ? 'ganar' : 'tablas'} · ${NIVELES[p.n][0].toLowerCase()}</small></a><b>${x.d}</b></li>`).join('')}</ul>` : '<p class="nada peq">Ninguno, de momento.</p>', cuesta.length ? 'El número es lo que te queda por saldar: sube al fallar y baja al conseguirlo. Tócalo para jugarlo.' : '')}</div>${tarjeta()}`;
+}
+
+// ---------------------------------------------------------------------
+//  LA SALA
+// ---------------------------------------------------------------------
+const AYUDA = { tit: 'Cómo se juega', html: `<ul>
+  <li><b>«¡Ganas, demuéstralo!»</b> Juega hasta dar mate.</li>
+  <li><b>«¡Consigue tablas!»</b> Aguanta 15 jugadas sin perder, o acaba antes en tablas.</li>
+  <li><b>Stockfish se defiende a tope.</b></li>
+  <li><b>Tienes dos peones.</b> Cae uno si dejas escapar la victoria o las tablas, y sigues desde antes del error. Si cae el segundo, se acabó. Tardar más no es un fallo.</li>
+  <li><b>Oro</b>, si lo haces como es (hasta 10 jugadas, clavado; con más, una de margen por cada diez). <b>Plata</b>, hasta la mitad más. <b>Bronce</b>, si tardas más.</li>
+  <li><b>Medalla</b>, si se te cayó un peón.</li>
+  <li><b>Copa única:</b> en las tablas y en los finales de más de 5 piezas, donde no se sabe el número exacto. Ahí cuenta tu marca.</li>
+  <li><b>Una copa por posición</b>, siempre la mejor: repetirla nunca te la quita.</li>
+  <li><b>Al terminar</b> ves cómo se llama el final y mueves lo que quieras en el tablero, con la barra y la flecha azul.</li>
+  <li>Nada de esto toca tu Elo, tu repaso ni tus ticks.</li></ul>` };
+export function vFinales(v, sub, q) {
+  otroMundo(); document.body.classList.add('sr-ciruela'); C.limpieza(() => document.body.classList.remove('sr-ciruela')); M.preparar();
+  if (NIVELES[sub]) { document.body.classList.add('sr-jugando'); C.limpieza(() => document.body.classList.remove('sr-jugando')); partida(v, +sub, q?.get('p')); return; }
+  const pinta = () => {
+    if (!v.isConnected) return; const d = datos(), r = resumen(), primera = !r.n;
+    v.innerHTML = `<div class="sr">${cabecera('#/entrenar', 'Gánalo hasta el mate o salva las tablas', 'Final sin red')}
+      <div class="fin-puertas">${[1, 2, 3].map(n => { const l = POS.filter(p => p.n === n), ya = l.filter(p => d.pos[p.i]?.c >= 2).length; return `<a class="sr-bando cg-wrap n" href="#/final-sin-red/${n}">${pieza(['pawn', 'rook', 'king'][n - 1], 'white')}<b>${NIVELES[n][0]}</b><small>${NIVELES[n][1]}</small><small class="fin-lleva">${ya} de ${l.length} copas</small><i style="--x:${l.length ? ya / l.length * 100 : 0}%"></i></a>`; }).join('')}</div>
+      <details class="sr-como"${primera ? ' open' : ''}><summary>Cómo se juega</summary>${AYUDA.html}</details>
+      ${r.n ? `<section class="sr-panel"><h2>Tus números</h2><div class="sr-cifras"><div><b>${r.n}</b><span>jugados</span></div><div><b>${Math.round(r.bien / r.n * 100)} %</b><span>conseguidos</span></div><div><b>${r.copas}</b><span>${r.copas === 1 ? 'copa' : 'copas'}</span></div><div><b>${r.medallas}</b><span>${r.medallas === 1 ? 'medalla' : 'medallas'}</span></div></div><a class="sr-btn sr-a-est" href="#/progreso?tab=juego&de=final">Todas tus estadísticas</a></section>` : ''}</div>`;
+    comunes(v, () => {}, AYUDA);
+  };
+  if (POS) pinta(); else cargar().then(pinta).catch(() => { v.innerHTML = '<div class="sr"><p>No se han podido abrir los finales. Prueba otra vez con conexión.</p></div>'; });
+}
+
+// ---------------------------------------------------------------------
+//  EL ÁRBITRO: 'w' gana quien mueve · 'l' pierde · 'd' tablas. Con conexión, las tablas exactas; si no, Stockfish
+// ---------------------------------------------------------------------
+const sabe = new Map(); let sinTablas = 0;   // hasta cuándo no se vuelve a preguntar, si no contesta
+const cat = x => (/^cursed|^blessed|^draw/.test(x) ? 'd' : /win$/.test(x) ? 'w' : /loss$/.test(x) ? 'l' : null), alReves = { w: 'l', l: 'w', d: 'd' };
+async function tablas(fen) {
+  const k = fen.split(' ').slice(0, 4).join(' ') + ' 0 1'; if (sabe.has(k)) return sabe.get(k);
+  if (!navigator.onLine || C.sinConexion() || Date.now() < sinTablas) return null;
+  try {
+    const r = await fetch('https://tablebase.lichess.ovh/standard?fen=' + encodeURIComponent(k.replaceAll(' ', '_')), { signal: AbortSignal.timeout(2500) }); if (!r.ok) throw new Error(r.status);
+    const t = await r.json(), c = cat(t.category); if (!c) return null;
+    const x = { c, exacto: true, l: t.moves.map(m => ({ uci: m.uci, c: alReves[cat(m.category)], dtm: m.dtm })) }; sabe.set(k, x); return x;
+  } catch { sinTablas = Date.now() + 60000; return null; }
+}
+const GANA = 150, clave = f => f.split(' ').slice(0, 4).join(' ');
+async function arbitro(fen) {
+  const t = await tablas(fen); if (t) return t;
+  const ver = async depth => (await M.buscar({ fen, depth, multipv: 4 })).lineas.filter(x => x.pv?.length).map(x => ({ uci: x.pv[0], cp: M.cpDe(x) }));
+  let l = await ver(16); if (l[0] && Math.abs(Math.abs(l[0].cp) - GANA) < 100) l = await ver(22);   // si está en duda, lo mira mejor
+  const de = cp => (cp >= GANA ? 'w' : cp <= -GANA ? 'l' : 'd'); return { c: de(l[0]?.cp ?? 0), l: l.map(x => ({ uci: x.uci, c: de(x.cp), cp: x.cp })) };
+}
+// El rival: perdido, lo que más aguanta; en tablas, lo que más te aprieta sin regalarte nada
+async function respuesta(fen, a, yaVistas) {
+  const vale = a.l.filter(x => x.c === a.c), nuevas = a.c === 'd' ? vale.filter(x => !yaVistas.has(clave(tras(fen, x.uci).fen))) : [];   // en tablas, no repite si puede hacer otra cosa
+  const l = nuevas.length ? nuevas : vale.length ? vale : a.l;
+  if (a.exacto && a.c === 'l' && l.every(x => x.dtm != null)) { const max = Math.max(...l.map(x => Math.abs(x.dtm))), t = l.filter(x => Math.abs(x.dtm) === max); return t[Math.floor(Math.random() * t.length)].uci; }
+  if (l.length === 1 || !a.exacto) return l[0].uci;
+  try { const y = (await M.buscar({ fen, depth: 15, multipv: 5 })).lineas.map(x => x.pv?.[0]), u = y.find(z => l.some(x => x.uci === z)); if (u) return u; } catch { /* vale la primera */ }
+  return l[0].uci;
+}
+
+// ---------------------------------------------------------------------
+//  LA PARTIDA
+// ---------------------------------------------------------------------
+async function partida(v, nivel, pid) {
+  try { await cargar(); } catch { return C.ir('#/final-sin-red'); }
+  if (!v.isConnected) return;
+  const d0 = datos(), P = POS.find(p => p.i === pid) || siguiente(POS, d0, nivel); if (!P) return C.ir('#/final-sin-red');
+  const ya = d0.pos[P.i], color = P.f.split(' ')[1] === 'b' ? 'black' : 'white', gana = P.o === 'g', unica = sinNumero(P), lema = gana ? '¡Ganas, demuéstralo!' : '¡Consigue tablas!';
+  let js = [], token = 0, fallos = 0, caida = null, acabada = false, mirando = false, guardada = false, malas = [];
+  const mia = k => k % 2 === 0, base = +P.f.split(' ')[5] || 1, fen = () => (js.length ? js.at(-1).fen : P.f), hechas = () => Math.ceil(js.length / 2);
+  const etq = (k, j = js[k]) => { const f = (k ? js[k - 1].fen : P.f).split(' '); return `${+f[5] - base + 1}${f[1] === 'b' ? '…' : '.'}${verSan(j.san)}`; };
+  v.innerHTML = `<div class="sr" data-zona="0">${cabecera('#/final-sin-red', `Nivel ${NIVELES[P.n][0].toLowerCase()} · juegas con ${color === 'white' ? 'blancas' : 'negras'}`, 'Final sin red')}
+    <div class="jg-tarjeta sr-juego" id="sr-juego">
+      <div class="jg-izq"><div class="fin-lema cg-wrap" id="fin-lema"></div><div class="jg-tab-caja"><div id="sr-tab"></div></div>${PASO}</div>
+      <div class="jg-der"><div class="sr-msg" id="sr-msg" aria-live="polite"></div><div class="sr-botones" id="sr-botones"></div><div id="sr-final"></div></div></div></div>`;
+  const $ = s => v.querySelector(s), raiz = $('.sr'), juego = $('#sr-juego'), bajito = () => window.innerHeight <= 600;
+  const barra = barraVertical($('.jg-tab-caja')); barra.colocar();
+  const alaColumna = si => { $(si ? '.jg-der' : '.jg-izq').prepend($('#fin-lema')); if (si && bajito()) $('#fin-lema').after($('.sr-paso')); else $('.jg-izq').append($('.sr-paso')); };
+  if (conColumna(juego)) { juego.classList.add('con-columna'); alaColumna(true); }
+  const tab = crearTableroJuego($('#sr-tab'), { fen: P.f, orientacion: color, color, pedirPromocion: C.pedirPromocion, caja: juego, abajo: () => Math.min(($('#sr-msg').offsetHeight || 60) + 62, 132), abajoLateral: () => (bajito() ? 12 : 66),
+    alAjustar: (_l, lat) => { if (juego.classList.toggle('con-columna', lat) !== !!$('.jg-der #fin-lema') || (lat && bajito()) !== !!$('.jg-der .sr-paso')) alaColumna(lat); }, alMover: u => (repaso.activo() ? repaso.jugar(u) : mover(u)) });
+  const repaso = crearRepaso({ v, tab, barra, caja: $('.sr-paso'), color });
+  C.limpieza(() => { token++; repaso.cerrar(); M.parar(); tab.cerrar(); if (fallos && !guardada) apuntar(0); });
+  comunes(v, si => { if (si && !acabada && !caida) MU.empezar(); }, AYUDA);
+  const decir = (t, s = '', cls = '') => { const m = $('#sr-msg'); m.className = 'sr-msg ' + cls; m.innerHTML = `<b>${t}</b>${s ? `<small>${s}</small>` : ''}`; }, botones = h => { $('#sr-botones').innerHTML = h; };
+  function pintarLema(cae = false) {
+    const n = hechas() + (mia(js.length) && !acabada && !caida ? 1 : 0), quedan = VIDAS - fallos + (cae ? 1 : 0);
+    $('#fin-lema').innerHTML = `<span class="fin-peones${cae ? ' cae' : ''}" role="img" aria-label="${VIDAS - fallos} ${VIDAS - fallos === 1 ? 'peón' : 'peones'}">${Array.from({ length: VIDAS }, (_, i) => `<i class="${i < quedan ? '' : 'no'}">${pieza('pawn', color)}</i>`).join('')}</span>
+      <span class="fin-txt"><b>${lema}</b><small>${gana ? `Jugada ${Math.max(1, n)}${ya?.r ? ` · tu récord, ${ya.r}` : ''}` : `Jugada ${Math.min(Math.max(1, n), TOPE)} de ${TOPE}`}</small></span>`;
+  }
+  const terminarBtn = () => botones('<button type="button" class="sr-btn" data-fin="terminar">Terminar</button>');
+  function teToca(t = 'Te toca', s = '', cls = '') { tab.poner({ fen: fen(), ultima: js.at(-1)?.uci, mio: true }); pintarLema(); terminarBtn(); decir(t, s, cls); }
+  // Tablas por repetir tres veces, por 50 jugadas, por ahogado o por falta de piezas
+  function acabaEn() {
+    const c = reglas(fen()); if (c.isCheckmate()) return 'mate'; if (c.isStalemate()) return 'ahogado'; if (c.isInsufficientMaterial?.()) return 'sin piezas para dar mate'; if (c.isDraw()) return 'por 50 jugadas sin avanzar';
+    const y = clave(fen()); return [P.f, ...js.map(j => j.fen)].filter(f => clave(f) === y).length >= 3 ? 'por repetir la posición' : null;
+  }
+  async function mover(uci) {
+    if (acabada || caida || mirando) return; mirando = true;
+    const tk = ++token, x = tras(fen(), uci); js.push(x); tab.poner({ fen: fen(), ultima: uci }); tab.sonar(x.san); decir('Stockfish piensa…');
+    try {
+      const fin = acabaEn(); if (fin === 'mate') return lograr('mate');
+      if (fin) return gana ? caer(x, tk, `${fin === 'ahogado' ? 'Lo has ahogado' : `Tablas ${fin}`}: se te escapa.`) : lograr(fin);
+      const a = await arbitro(fen()); if (tk !== token) return;
+      if (gana ? a.c !== 'l' : a.c === 'w') return caer(x, tk);
+      MU.jugada((hechas() - 1) % 15 + 1);
+      if (!gana && hechas() >= TOPE) return lograr('15');
+      const u = await respuesta(fen(), a, new Set([P.f, ...js.map(j => j.fen)].map(clave))); await pausa(380); if (tk !== token) return;
+      const y = tras(fen(), u); js.push(y); tab.sonar(y.san); const f2 = acabaEn();
+      if (f2 && f2 !== 'mate') { if (!gana) return lograr(f2); mirando = false; js.pop(); return caer(x, tk, `Tablas ${f2}: se te escapa.`); }
+      teToca();
+    } catch (e) { if (tk === token) { console.error(e); while (js.length && !mia(js.length)) js.pop(); teToca('Stockfish se ha parado', 'Prueba otra vez', 'rojo'); } }
+    finally { if (tk === token) mirando = false; }
+  }
+  // Se te escapa: el castigo, y vuelta a la posición de antes con el otro peón
+  async function caer(x, tk, porque = '') {
+    mirando = false; fallos++; const k = js.length - 1, antes = k ? js[k - 1].fen : P.f, ultima = fallos >= VIDAS, num = hechas();
+    caida = { ult: k, num, js: js.slice(), castigo: null, antes: null, despues: null }; malas.push(x.uci);
+    raiz.dataset.zona = 3; tab.poner({ fen: fen(), ultima: x.uci, formas: [signoEn(x.uci.slice(2, 4), 'mal')] }); pintarLema(true); MU.caer(); if (!MU.encendida()) efecto('mal'); if (navigator.vibrate) try { navigator.vibrate([60, 40, 120]); } catch { /* no hay */ }
+    decir(`Al suelo en la ${num}`, 'Mira cómo te castigan…', 'caido'); botones('');
+    try {
+      const a = await arbitro(antes); if (tk !== token) return; const b = tras(antes, a.l[0].uci);
+      if (!porque) { const y = await arbitro(fen()); if (tk !== token) return; porque = y.c === 'w' ? (gana ? 'Se te escapa y, además, ahora pierdes.' : 'Se te escapan las tablas: ahora pierdes.') : 'Se te escapa la victoria: ahora son tablas.'; }
+      const lado = n => (color === 'white' ? n : 100 - n), pierde = /pierdes/.test(porque), j = reglas(fen()).isGameOver() ? { castigo: [] } : await juzgar(b.fen, x.fen, antes); if (tk !== token) return;
+      Object.assign(caida, { castigo: j.castigo, antes: lado(gana ? 98 : 50), despues: lado(pierde ? 2 : 50), texto: porque, buena: etq(k, b) });
+    } catch { if (tk !== token) return; caida.texto = porque; }
+    if (ultima) return final(0);
+    decirCaida(); botones('<button type="button" class="sr-btn oro" data-fin="volver">Seguir con el otro peón</button><button type="button" class="sr-btn" data-fin="error">Ver el error</button><button type="button" class="sr-btn" data-fin="terminar">Terminar</button>'); verCastigo();
+  }
+  // Mientras te queda un peón, la buena no se dice: vas a jugar desde ahí
+  const decirCaida = (conBuena = false) => { $('#sr-msg').className = 'sr-msg caido'; $('#sr-msg').innerHTML = `<p><b>Al suelo en la ${caida.num}</b></p><p>${esc(caida.texto || '')}</p>${conBuena && caida.buena ? `<p>Lo bueno era <b>${esc(caida.buena)}</b></p>` : ''}`; };
+  let ultCaida = null;
+  function verCastigo() { const x = caida || ultCaida; if (!x) return; token++; if (caida && !acabada) repaso.cargar(x.js, x, { libre: false, fen0: P.f }); repaso.castigo(); }
+  function volver() { if (!caida) return; token++; repaso.cerrar(); barra.ver(false); js = js.slice(0, caida.ult); caida = null; raiz.dataset.zona = 0; MU.empezar(); teToca('Te queda un peón', 'Sigues desde antes del error'); }
+  function lograr(como) { token++; mirando = false; acabada = true; const n = hechas(); final(fallos ? 1 : unica ? 4 : colorDe(n, P.m), como); }
+  function apuntar(c) {
+    if (guardada) return Promise.resolve(); guardada = true; const n = hechas(), ok = c > 0;
+    return guardar(d => {
+      const y = d.pos[P.i] || {}, limpia = c >= 2 && gana, mejora = limpia && y.r && n < y.r;
+      d.pos[P.i] = { ...y, v: (y.v || 0) + 1, g: (y.g || 0) + (ok ? 1 : 0), c: Math.max(y.c || 0, c), d: c >= 2 ? Math.max(0, (y.d || 0) - 1) : (y.d || 0) + (ok ? 1 : 2), u: Date.now(),
+        ...(limpia ? { r: Math.min(y.r || n, n) } : {}), ...(mejora ? { b: (y.b || 0) + 1 } : {}), ...(limpia && P.m ? { s: (y.s || 0) + Math.max(0, n - P.m), sn: (y.sn || 0) + 1 } : {}) };
+      d.ult = P.i; if (!pid) d.turno[P.n] = (d.turno[P.n] || 0) + 1;
+    }).catch(console.error);
+  }
+  async function final(c, como = '') {
+    acabada = true; const n = hechas(), cayendo = caida; ultCaida = cayendo; pintarLema();
+    await apuntar(c); if (!v.isConnected) return;
+    raiz.dataset.zona = c === 4 ? 4 : 0;
+    if (c) { if (c >= 3) MU.coronar(c === 4); else { MU.parar(); efecto('fin'); } }
+    const mejor = P.m ? ` · lo mejor era en ${P.m}` : '', rec = !gana || c < 2 ? '' : !ya?.r ? ' · tu primera marca' : n < ya.r ? ` · ¡nuevo récord! Antes, ${ya.r}` : ` · tu récord, ${ya.r}`;
+    if (c) {
+      decir(nombreC(c, unica), (gana ? `Mate en ${n}${mejor}${rec}` : como === 'mate' ? `¡Y encima has dado mate en ${n}` + '!' : como === '15' ? 'Has aguantado las 15 jugadas' : como === 'ahogado' ? `Tablas por ahogado en la ${n}` : `Tablas ${como} en la ${n}`) + (c === 1 ? '. Se te cayó un peón por el camino' : '') + '.', `premio ${c === 1 ? 'bronce' : unica ? 'unica' : COLOR[c]}`);
+      $('#sr-msg').insertAdjacentHTML('afterbegin', dibujo(c, unica));
+    } else if (cayendo) decirCaida(true); else decir('Lo dejas aquí', '');
+    if (js.length) { caida = null; repaso.cargar(cayendo ? cayendo.js : js.slice(), cayendo, { libre: true, fen0: P.f }); }
+    botones(`<button type="button" class="sr-btn oro sr-otra" data-fin="otra">Otro final</button><button type="button" class="sr-btn" data-fin="misma">Repetir este</button><a class="sr-btn" href="#/final-sin-red">Salir</a>${cayendo ? '<button type="button" class="sr-btn" data-fin="error">Ver el error</button>' : ''}`);
+    const ficha = C.fichaDe?.(P.c); $('#sr-final').innerHTML = `<section class="sr-panel fin-que"><h2>${esc(P.c)}</h2>${IDEAS[P.c] ? `<p>${IDEAS[P.c]}</p>` : ''}${ficha ? `<a class="sr-btn" href="#/concepto/${ficha}">Abrir su ficha</a>` : ''}</section>`;
+    if (cayendo) verCastigo();
+  }
+  const acciones = {
+    terminar: () => { token++; M.parar(); MU.parar(); if (!fallos && !js.length) return C.ir('#/final-sin-red'); if (fallos) final(0); else { guardada = true; final(0); } },
+    volver, error: verCastigo, otra: () => (pid ? C.ir('#/final-sin-red/' + P.n) : C.pintar()), misma: () => (pid === P.i ? C.pintar() : C.ir(`#/final-sin-red/${P.n}?p=${P.i}`)),
+  };
+  v.addEventListener('click', e => { const b = e.target.closest('[data-fin]'); if (b) acciones[b.dataset.fin]?.(); });
+  MU.empezar(); arbitro(P.f).catch(() => {}); teToca('Te toca', `Juegas con ${color === 'white' ? 'blancas' : 'negras'}`, 'guia');
+}

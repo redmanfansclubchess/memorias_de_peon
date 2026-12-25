@@ -102,6 +102,11 @@ const abiertos = new Set();
 const seg = (nombre, ops, v) => `<div class="segmento" role="group" aria-label="${nombre}">${ops.map(([k, t]) => `<button type="button" data-ins="${nombre}" data-v="${k}" class="${k === v ? 'on' : ''}" aria-pressed="${k === v}">${t}</button>`).join('')}</div>`;
 const barras = (l, uni = ' %') => { const m = Math.max(...l.map(x => x.v), 0.001);
   return `<div class="ins-barras">${l.map(x => `<div class="ins-b${x.on ? ' on' : ''}"><span>${esc(x.t)}</span><span class="ins-pista"><i style="width:${Math.max(1, x.v / m * 100).toFixed(1)}%"></i></span><b>${dec(x.v, x.d ?? 0)}${uni}</b>${x.ver ? `<a class="ins-ver" href="${x.ver}" aria-label="Ver esas partidas">${C.ico('flecha', 'peq')}</a>` : ''}</div>`).join('')}</div>`; };
+// (6.37.0) También se llega desde Partidas (?de=partidas) y desde Contra Stockfish (?de=motor): se abre con esas y «Volver» lleva allí
+const ORIGENES = { partidas: ['#/partidas', 'lichess'], motor: ['#/motor-partidas', 'stockfish'] };
+let origen = null;
+function deDonde(q) { const o = ORIGENES[q?.get('de')]; origen = o ? o[0] : AQUI; if (o) { const s = leerSel(); if (s.fuente !== o[1]) ponerSel({ ...s, fuente: o[1] }); } }
+export const accesos = de => `<div class="fila-btn acc-inf"><a class="btn" href="#/informe?de=${de}">${C.ico('libro', 'peq')} Informe · PDF</a><a class="btn" href="#/datos?de=${de}">${C.ico('rutina', 'peq')} Tabla · Excel</a></div>`;
 const verP = v => `#/datos?ver=${enc(v)}`;
 const boton = (e, clase = 'btn primario peq') => (e ? `<div class="ins-ent"><a class="${clase}" href="${esc(e.href)}">${C.ico('entrenar', 'peq')} ${e.txt}</a>${e.nota ? `<small>${esc(e.nota)}</small>` : ''}</div>` : '');
 
@@ -262,15 +267,15 @@ const VER = { escapan: () => 'Ventajas que se escapan', sobra: () => 'No ganadas
   ap: (S, v) => S.aperturas.find(x => x.a.id === v)?.a.nombre, salida: (S, v) => S.salidas[+v] && `${num(S.salidas[+v].ply, S.salidas[+v].san)}, ${S.salidas[+v].f.rep.apertura.nombre}`, orden: (S, v) => S.ordenes[+v] && `Otro orden: ${num(S.ordenes[+v].ply, S.ordenes[+v].san)}, ${S.ordenes[+v].f.rep.apertura.nombre}`, fase: (S, v) => `Con errores graves en: ${(I.FASES[v] || '').toLowerCase()}`, pieza: (S, v) => `Con errores graves de ${(I.PIEZAS[v] || '').toLowerCase()}` };
 
 export function vDatos(v, _id, q) {
-  const sel = leerSel(), S = I.resumir(C, sel), ver = q?.get('ver') || '', [vk, ...vr] = ver.split(':');
+  deDonde(q); const sel = leerSel(), S = I.resumir(C, sel), ver = q?.get('ver') || '', [vk, ...vr] = ver.split(':');
   const chip = VER[vk]?.(S, vr.join(':')) || '', base = chip ? I.partidasDe(S, ver) : S.filas;
   const aps = [...new Map(base.filter(f => f.rep.apertura).map(f => [f.rep.apertura.id, f.rep.apertura.nombre])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'es'));
   const ritmos = [...new Set(base.map(f => f.p.ritmo).filter(Boolean))];
   if (!aps.some(([k]) => k === tabla.ap)) tabla.ap = ''; if (!ritmos.includes(tabla.ritmo)) tabla.ritmo = '';
   const opc = (l, x) => l.map(([k, t]) => `<option value="${esc(k)}"${k === x ? ' selected' : ''}>${esc(t)}</option>`).join('');
-  v.innerHTML = `<div class="cab-vista"><a href="${AQUI}" class="btn-ico">${C.ico('atras')}</a><h1>Tabla de datos</h1></div>
+  v.innerHTML = `<div class="cab-vista"><a href="${origen}" class="btn-ico" aria-label="Volver">${C.ico('atras')}</a><h1>Tabla de datos</h1></div>
     <div class="dt-cab"><p class="nota">${esc(queMiro(sel))}</p><button type="button" class="btn primario peq" id="dt-excel"${base.length ? '' : ' disabled'}>${C.ico('descargar', 'peq')} Descargar Excel</button></div>
-    ${chip ? `<p class="dt-chip"><span>${esc(chip)}</span><a href="#/datos" id="dt-todas" aria-label="Quitar este filtro y ver todas">Ver todas</a></p>` : ''}
+    ${chip ? `<p class="dt-chip"><span>${esc(chip)}</span><a href="#/datos${q?.get('de') ? '?de=' + enc(q.get('de')) : ''}" id="dt-todas" aria-label="Quitar este filtro y ver todas">Ver todas</a></p>` : ''}
     ${base.length ? `<div class="dt-filtros"><select id="dt-ap" aria-label="Apertura"><option value="">Todas las aperturas</option>${opc(aps, tabla.ap)}</select><select id="dt-color" aria-label="Color">${opc([['', 'Los dos colores'], ['b', 'Con blancas'], ['n', 'Con negras']], tabla.color)}</select>${ritmos.length > 1 ? `<select id="dt-ritmo" aria-label="Ritmo"><option value="">Todos los ritmos</option>${opc(ritmos.map(r => [r, r]), tabla.ritmo)}</select>` : ''}</div>
     <p class="nota dt-cuantas" aria-live="polite"></p>
     <div class="dt-caja"><table class="dt"><thead><tr></tr></thead><tbody></tbody></table><button type="button" class="btn dt-mas" hidden>Ver más</button></div>` : '<p class="nada">Aún no hay partidas analizadas para esta tabla.</p>'}`;
@@ -399,9 +404,9 @@ export function hacerInforme(S) {
   h.nota(`Las evaluaciones son de ${sf ? 'Stockfish, dentro de la app' : 'Lichess'}. La precisión de cada partida es la de su análisis; la de fases y piezas, la media de tus jugadas con la fórmula de Lichess. Por eso no son iguales.`);
   return h;
 }
-export function vInforme(v) {
-  const sel = leerSel(), S = I.resumir(C, sel);
-  v.innerHTML = `<div class="cab-vista"><a href="${AQUI}" class="btn-ico">${C.ico('atras')}</a><h1>Informe</h1></div>
+export function vInforme(v, _id, q) {
+  deDonde(q); const sel = leerSel(), S = I.resumir(C, sel);
+  v.innerHTML = `<div class="cab-vista"><a href="${origen}" class="btn-ico" aria-label="Volver">${C.ico('atras')}</a><h1>Informe</h1></div>
     ${S.filas.length ? `<div class="dt-cab"><p class="nota">${esc(queMiro(sel))}</p><span class="inf-btn"><button type="button" class="btn peq" id="inf-zoom" aria-pressed="false">${C.ico('ampliar', 'peq')} Ampliar</button><button type="button" class="btn primario peq" id="inf-pdf">${C.ico('descargar', 'peq')} Descargar PDF</button></span></div>
     <div class="inf-hojas"></div>` : '<p class="nada">Aún no hay partidas analizadas para hacer el informe.</p>'}`;
   if (!S.filas.length) return;

@@ -1473,7 +1473,27 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
       if (verIdeas) alTurno({ ply, comentario: (ej.jugadas[ply].comentario || '').trim() || (ply === inicio ? (ply ? ej.jugadas[ply - 1].comentario : ej.comentario0) || '' : '').trim() });
     }
   }
+  // (6.37.0) Terminado, el tablero se queda libre: se mueven las piezas de los dos. Las reglas las lleva libre.js
+  let alLibre = null, fenLibre = null;
+  function ponerLibre({ fen, ultima: u = null, mio = false, formas = [] }) {
+    const c = reglas(fen), t = colorDe(fen); fenLibre = fen;
+    api.set({ fen, turnColor: t, lastMove: u ? [u.slice(0, 2), u.slice(2, 4)] : undefined, check: c.inCheck() ? t : false, movable: { color: mio ? t : undefined, dests: mio ? destinos(c) : new Map() } });
+    tocada = null; marcar(null); if (formas) api.setAutoShapes(formas);
+  }
+  async function moverLibre(orig, dest) {
+    const fen = fenLibre, p = reglas(fen).get(orig); let promo = '';
+    if (p?.type === 'p' && (dest[1] === '8' || dest[1] === '1')) promo = pedirPromocion ? await pedirPromocion(colorDe(fen)) : 'q';
+    if (cerrado || fen !== fenLibre) return;
+    if (promo == null) return ponerLibre({ fen, mio: true });   // cancelada: la pieza vuelve
+    alLibre(orig + dest + promo);
+  }
+  function libre(alMover) {
+    volverDeMirar(); clearTimeout(espera); terminado = true; ocupado = false; juicio = null; vezLinea++; alLibre = alMover;
+    if (!barra) barra = barraVertical(contenedor);
+    return { tab: { poner: ponerLibre, formas: f => api.setAutoShapes(f || []), sonar: san => sonidoDe(san) }, barra };
+  }
   async function mover(orig, dest) {
+    if (alLibre) return moverLibre(orig, dest);
     if (ocupado || terminado || ply >= ultima || ply < ver) return;
     const sol = ej.jugadas[ply];
     if (turnoEn(ply) !== color) return;
@@ -1715,7 +1735,7 @@ export function crearEntrenoLinea(contenedor, ej, { color = 'white', inicio = 0,
     verSiguiente, verHastaPregunta, verAnterior, puedeAtras,
     mirar, volverDeMirar, puedeMirar, mirando: () => mirando,
     viendo: () => ply < ver && !terminado,
-    pista, pistaTablero, castigar, trasCastigo, ensenarLinea,
+    pista, pistaTablero, castigar, trasCastigo, ensenarLinea, libre, ej: () => ej, explicar,
     ply: () => ply,
     total: () => ultima,
     // Dejarlo sin contar: ni acierto ni fallo. Se queda la posición, con la buena marcada

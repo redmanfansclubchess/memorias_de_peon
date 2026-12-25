@@ -141,6 +141,16 @@ export async function borrarTodoLocal() {
 }
 
 export const lista = t => mem[t].lista();
+// Lo que sale de una o varias tablas (un índice, una lista por ficha…) se calcula una vez y vale hasta que
+// alguna de ellas cambia: const x = recordar(['ejemplos'], () => …); x()
+export function recordar(tablas, hacer) {
+  let de = null, valor;
+  return () => {
+    const ahora = tablas.map(t => { const m = mem[t]; m.lista(); return m.vivas; });
+    if (!de || ahora.some((x, k) => x !== de[k])) { valor = hacer(); de = ahora; }
+    return valor;
+  };
+}
 export const obtener = (t, id) => { const f = mem[t].get(id); return f && !f.borrado_en ? f : null; };
 export const obtenerAunBorrado = (t, id) => mem[t].get(id) || null;
 export const buscarFila = (t, fn) => [...mem[t].values()].find(fn) || null;

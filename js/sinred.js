@@ -16,7 +16,8 @@ import * as M from './motor.js';
 import * as APL from './aperturas.js';
 import * as MU from './musica.js';
 import { reglas } from './freestyle.js';
-import { juzgar, barraDe, ASI_SIGUE } from './calculo.js';
+import { juzgar, barraDe } from './calculo.js';
+import { crearRepaso, PASO, tras } from './libre.js';
 import { retoDe } from './retos.js';
 import { crearGrafica } from './grafica.js';
 import { crearTableroJuego, conColumna, barraVertical, verSan, signoEn, efecto, aPgn, diagrama, FEN_INICIAL, escapar as esc } from './tablero.js';
@@ -47,8 +48,8 @@ function azarDe(texto) {
 // ---------------------------------------------------------------------
 //  LO GUARDADO
 // ---------------------------------------------------------------------
-const datos = () => ({ partidas: [], album: {}, retos: {}, ...(C.ajustes().sinRed || {}) });
-const guardar = async f => { const d = datos(), n = { partidas: [...d.partidas], album: { ...d.album }, retos: { ...d.retos } }; f(n); n.partidas = n.partidas.slice(-400); await C.guardarAjustes({ sinRed: n }); };
+const datos = () => ({ partidas: [], album: {}, retos: {}, lineas: {}, ...(C.ajustes().sinRed || {}) });
+const guardar = async f => { const d = datos(), n = { ...d, partidas: [...d.partidas], album: { ...d.album }, retos: { ...d.retos }, lineas: { ...d.lineas } }; f(n); n.partidas = n.partidas.slice(-400); await C.guardarAjustes({ sinRed: n }); };
 const esCopa = p => p === 'oro' || p === 'plata' || p === 'bronce', esMedalla = p => p === 'medalla' || /^m-/.test(p || '');
 const colorDe = p => (p === 'medalla' ? 'bronce' : String(p || '').replace('m-', ''));   // las medallas de antes no tenían color
 const premiosDe = (ps, es) => Object.fromEntries(['oro', 'plata', 'bronce'].map(c => [c, ps.filter(p => es(p.p) && colorDe(p.p) === c).length]));
@@ -66,10 +67,10 @@ export function resumen() {
 // ---------------------------------------------------------------------
 const ESTRELLA = '<path class="e" d="M48 21l3.5 7.2 7.9 1.1-5.7 5.6 1.3 7.9-7-3.7-7 3.7 1.3-7.9-5.7-5.6 7.9-1.1z"/>', PEON = '<g class="pe"><circle cx="48" cy="50" r="6.4"/><path d="M40.5 57.5h15l-3 4c.6 5 3.6 8.5 7 11.500H36.500c3.4-3 6.4-6.5 7-11.500z"/></g>';
 const DESTELLOS = '<path class="d" d="M12 8l1.8 4.7 4.7 1.8-4.7 1.800L12 21l-1.8-4.7-4.7-1.8 4.7-1.800zM85 60l1.5 3.7 3.7 1.5-3.7 1.500L85 70.400l-1.5-3.7-3.7-1.5 3.7-1.500z"/>';
-const copa = c => `<svg class="sr-copa ${c}" viewBox="0 0 96 96" aria-hidden="true">${c === 'bronce'
+export const copa = c => `<svg class="sr-copa ${c}" viewBox="0 0 96 96" aria-hidden="true">${c === 'bronce'
   ? '<path class="a" d="M30 24H19c0 13 5 20 15 22M66 24h11c0 13-5 20-15 22"/><path class="c" d="M28 17h40v17c0 14-8 23-20 23s-20-9-20-23zM44 57h8v17h-8zM32 74h32v9H32z"/>'
   : `<path class="a" d="M26 20H12c0 18 6 27 19 29M70 20h14c0 18-6 27-19 29"/><path class="c" d="M25 12h46v20c0 18-9 29-23 29S25 50 25 32z"/><path class="b" d="M33 17v16c0 11 4 18 9 21"/><path class="c" d="M43 60h10v12H43zM32 72h32v7H32zM27 79h42v7H27z"/>${c === 'oro' ? ESTRELLA + DESTELLOS : ''}`}</svg>`;
-const medalla = c => `<svg class="sr-copa medalla ${c}" viewBox="0 0 96 96" aria-hidden="true">${c === 'bronce' ? '<path class="r1" d="M37 8h22v28H37z"/>' : '<path class="r1" d="M30 6h16l8 32H40z"/><path class="r2" d="M66 6H50l-8 32h14z"/>'}
+export const medalla = c => `<svg class="sr-copa medalla ${c}" viewBox="0 0 96 96" aria-hidden="true">${c === 'bronce' ? '<path class="r1" d="M37 8h22v28H37z"/>' : '<path class="r1" d="M30 6h16l8 32H40z"/><path class="r2" d="M66 6H50l-8 32h14z"/>'}
   ${c === 'oro' ? `<path class="c" d="${Array.from({ length: 32 }, (_, i) => { const r = i % 2 ? 27.5 : 32, g = i * Math.PI / 16; return `${i ? 'L' : 'M'}${(48 + r * Math.sin(g)).toFixed(1)} ${(61 - r * Math.cos(g)).toFixed(1)}`; }).join('')}z"/>` : '<circle class="c" cx="48" cy="61" r="28"/>'}${c === 'bronce' ? '' : '<circle class="b" cx="48" cy="61" r="22.5"/>'}${PEON}${c === 'oro' ? DESTELLOS : ''}</svg>`;
 const premio = p => (esCopa(p) ? copa(p) : esMedalla(p) ? medalla(colorDe(p)) : '');
 const nombrePremio = p => `${esCopa(p) ? 'Copa' : 'Medalla'} de ${colorDe(p)}`;
@@ -77,7 +78,7 @@ const nombrePremio = p => `${esCopa(p) ? 'Copa' : 'Medalla'} de ${colorDe(p)}`;
 const decimas = ev => Math.round(ev / 10) / 10;
 const colorPremio = (ev, color) => { const d = decimas(ev); return d > .3 || (color === 'black' && d >= -.3) ? 'oro' : d >= -.5 ? 'plata' : 'bronce'; };
 const comoSales = ev => { const d = decimas(ev); return d >= 90 ? 'dando mate' : d > 1 ? 'sales con clara ventaja' : d > .3 ? 'sales con ventaja' : d >= -.3 ? 'sales igualado' : d >= -.5 ? 'sales un poquito peor' : 'sales peor'; };
-const pieza = (que, color) => `<piece class="${que} ${color}"></piece>`;
+export const pieza = (que, color) => `<piece class="${que} ${color}"></piece>`;
 
 // ---------------------------------------------------------------------
 //  LA TARJETA en Repertorio (arriba del todo) y el resumen en Mi progreso → Estudio
@@ -155,6 +156,7 @@ export function htmlJuego() {
     ${tarj('¿Dónde tropiezo?', tropiezo, `De tus ${n} partidas, cuántas pasan sin tropezar.`)}
     ${tarj('Con blancas y con negras', tabla, 'La precisión, siempre junto a cómo acabó la partida.')}
     ${tarj('Retos del día', retos.length ? `<ul class="jue-ret">${retos.join('')}</ul>` : '<p class="nada peq">Aún no has jugado ninguno.</p>', retos.length ? 'Los 20 últimos. Cuenta tu primer intento.' : 'Uno nuevo cada día, el mismo para todos.')}
+    ${htmlLineas15() ? tarj('Seguir hasta la 15', htmlLineas15(), 'De tu línea en adelante, sin libro. El número es la jugada a la que llegas sin caer.') : ''}
     ${tarj('Mis mejores aperturas', `${mejores.length ? `<ul class="jue-aps">${mejores.map(x => `<li><span>${esc(x.n)} ${ladoDe(x.c)}${x.l.length > 1 ? `<small>${veces(x.l.length)}</small>` : ''}</span><b>${Number.isInteger(x.m) ? x.m : coma(x.m)}</b></li>`).join('')}</ul>` : ''}<h3>Mi álbum${Object.keys(r.album).length ? ` · ${Object.keys(r.album).length} ${Object.keys(r.album).length === 1 ? 'cromo' : 'cromos'}` : ''}</h3>${htmlAlbum(r.album, false)}`, 'Hasta qué jugada llegas sin tropezar, contra cada una.')}</div>${tarjeta()}`;
 }
 export function montarJuego(v) { completarAlbum().then(si => { if (si && v.isConnected) C.pintar(true); }).catch(() => {}); }
@@ -183,17 +185,18 @@ const COMO_RETO = `<ol><li>Él abre siempre con la apertura del día. Uno de cad
   <li>Cuando se acaban las flechas, estás solo y Stockfish va a tope.</li>
   <li>Tienes un solo peón. Cuenta tu primer intento, pero puedes repetirlo cuanto quieras.</li></ol>`;
 const btnMusica = () => `<button type="button" class="sr-ico" id="sr-musica" aria-pressed="${MU.encendida()}" aria-label="Música" title="Música">${MU.encendida() ? '<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12M3 3l18 18"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>'}</button>`;
-const cabecera = (href, sub, tit = 'Apertura sin red') => `<div class="cab-vista sr-cab"><a href="${href}" class="btn-ico" aria-label="Volver">${C.ico('atras')}</a><div class="sr-tit"><h1>${tit}</h1><small>${sub}</small></div>${btnMusica()}<button type="button" class="sr-ico" id="sr-duda" aria-label="Cómo se juega" title="Cómo se juega">?</button></div>`;
-function comunes(v, alMusica = () => {}, reglasReto = false) {
+export const cabecera = (href, sub, tit = 'Apertura sin red') => `<div class="cab-vista sr-cab"><a href="${href}" class="btn-ico" aria-label="Volver">${C.ico('atras')}</a><div class="sr-tit"><h1>${tit}</h1><small>${sub}</small></div>${btnMusica()}<button type="button" class="sr-ico" id="sr-duda" aria-label="Cómo se juega" title="Cómo se juega">?</button></div>`;
+export function comunes(v, alMusica = () => {}, reglasReto = false) {   // reglasReto: true, o la ayuda de otro juego ({ tit, html })
+  const ay = reglasReto.html ? reglasReto : reglasReto ? { tit: 'Cómo va el reto', html: COMO_RETO } : { tit: 'Cómo se juega', html: INSTRUCCIONES };
   v.querySelector('#sr-musica').addEventListener('click', e => { const si = !MU.encendida(); MU.encender(si); e.currentTarget.outerHTML = btnMusica(); comunesMusica(v, alMusica); alMusica(si); });
   v.querySelector('#sr-duda').addEventListener('click', () => {
-    const d = document.createElement('dialog'); d.className = 'sr-ayuda'; d.innerHTML = `<h2>${reglasReto ? 'Cómo va el reto' : 'Cómo se juega'}</h2>${reglasReto ? COMO_RETO : INSTRUCCIONES}<button type="button" class="sr-btn oro">Entendido</button>`;
+    const d = document.createElement('dialog'); d.className = 'sr-ayuda'; d.innerHTML = `<h2>${ay.tit}</h2>${ay.html}<button type="button" class="sr-btn oro">Entendido</button>`;
     d.addEventListener('click', e => { if (e.target === d || e.target.closest('button')) d.close(); }); d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
   });
 }
 function comunesMusica(v, al) { v.querySelector('#sr-musica').addEventListener('click', e => { const si = !MU.encendida(); MU.encender(si); e.currentTarget.outerHTML = btnMusica(); comunesMusica(v, al); al(si); }); }
 let dentro = false;   // para que la entrada (el foco y el acorde) solo salga al venir de fuera
-function otroMundo() {
+export function otroMundo() {
   document.body.classList.add('sin-red');
   C.limpieza(() => { document.body.classList.remove('sin-red'); MU.parar(); setTimeout(() => { if (!document.body.classList.contains('sin-red')) dentro = false; }, 60); });
 }
@@ -245,7 +248,6 @@ function vPuerta(v) {
 // ---------------------------------------------------------------------
 const pos = fen => fen.split(' ').slice(0, 4).join(' ');
 const recientes = () => { try { return JSON.parse(localStorage.getItem('mdp-sinred-rival')) || []; } catch { return []; } };
-const tras = (fen, uci) => { const c = reglas(fen), m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined }); return { san: m.san, uci, fen: c.fen() }; };
 async function mirar(fen, { multipv = 5, depth = 12 } = {}) {
   const r = await M.buscar({ fen, multipv, depth }); return r.lineas.filter(x => x.pv?.length).map(x => ({ uci: x.pv[0], cp: M.cpDe(x), pv: x.pv }));
 }
@@ -320,79 +322,6 @@ function conRepertorio(js, color) {
 const SIGNO = { b: ['??', 'errores graves', 'error grave'], m: ['?', 'errores', 'error'], i: ['?!', 'imprecisiones', 'imprecisión'], ok: ['✓', 'buenas', 'buena'] };
 const marcaDe = cae => (cae >= 15 ? 'b' : cae >= 10 ? 'm' : cae >= 5 ? 'i' : 'ok');
 // ---------------------------------------------------------------------
-//  EL REPASO (6.36.0): el mismo tablero, ya sin prisa. ◀ ▶ (o las flechas del teclado) recorren la partida y siguen por el
-//  castigo. Con «libre», además, se mueven las piezas de los dos, desde cualquier sitio y hasta donde quieras, con la barra
-//  y la flecha azul de la mejor de Stockfish. No toca el resultado.
-//  Un árbol: { f (fen), u (uci), s (san), p (de dónde viene), h (por dónde sigue), pr (la barra), formas, t: 'castigo' | 'mia' }
-// ---------------------------------------------------------------------
-const PASO = '<div class="sr-paso" hidden><button type="button" data-paso="-1" aria-label="Anterior">◀</button><div class="sr-paso-txt" aria-live="polite"></div><button type="button" data-paso="1" aria-label="Siguiente">▶</button></div>';
-function crearRepaso({ v, tab, barra, caja, color, alVer = () => {} }) {
-  let N = [], act = 0, libre = false, tk = 0, ult = 0, principal = 0;
-  const prob = ev => { const p = M.probGanar(ev); return color === 'white' ? p : 100 - p; }, dentroDe = f => f.split(' ')[1] === 'w';
-  const activo = () => N.length > 0;
-  const nuevo = (p, y, x = {}) => { N.push({ f: y.fen, u: y.uci, s: y.san, p, h: [], pr: null, formas: [], ...x }); N[p].h.push(N.length - 1); return N.length - 1; };
-  // linea: las jugadas · caida: { ult, castigo, antes, despues }
-  function cargar(linea, caida, { libre: l }) {
-    tk++; libre = l; N = [{ f: FEN_INICIAL, u: null, p: -1, h: [], pr: null, formas: [] }]; let k = 0;
-    for (const j of linea) { const m = j.cae != null ? marcaDe(j.cae) : 'ok'; k = nuevo(k, j, { pr: j.ev == null ? null : prob(j.ev), formas: m === 'ok' ? [] : [signoEn(j.uci.slice(2, 4), SIGNO[m][0])] }); }
-    principal = k; ult = caida ? caida.ult + 1 : k;
-    if (caida) {
-      if (!N[ult].formas.length) N[ult].formas = [signoEn(N[ult].u.slice(2, 4), 'mal')];
-      if (caida.despues != null) N[ult].pr = caida.despues; if (caida.antes != null && N[ult - 1]) N[ult - 1].pr ??= caida.antes;
-      for (const [n, y] of (caida.castigo || []).entries()) k = nuevo(k, y, { t: 'castigo', pr: y.barra ?? null, formas: n % 2 ? [] : [{ orig: y.uci.slice(0, 2), dest: y.uci.slice(2, 4), brush: 'red' }] });
-    }
-    caja.hidden = false; barra.colocar(); barra.ver(true); ver(principal);
-  }
-  const etq = k => { const f = N[N[k].p].f.split(' '); return `${f[5]}${f[1] === 'b' ? '…' : '.'}${verSan(N[k].s)}`; };
-  function ver(k, { sola = false } = {}) {
-    const n = N[k]; act = k; const yo = ++tk, fin = reglas(n.f).isGameOver();
-    tab.poner({ fen: n.f, ultima: n.u, mio: libre && !fin, ambos: libre, formas: n.formas }); barra.poner(n.pr, color);
-    caja.querySelector('[data-paso="-1"]').disabled = !k; caja.querySelector('[data-paso="1"]').disabled = !n.h.length;
-    caja.querySelector('.sr-paso-txt').innerHTML = n.t === 'castigo' ? ASI_SIGUE : n.t === 'mia' ? '<button type="button" data-paso="volver">↩ Volver a la partida</button>'
-      : `${k ? `<b>${esc(etq(k))}</b>` : '<b>Al empezar</b>'}${libre ? '<small>Mueve cualquier pieza y prueba</small>' : ''}`;
-    alVer(n.t ? null : k);
-    if (fin) { n.pr = reglas(n.f).isCheckmate() ? (dentroDe(n.f) ? 0 : 100) : 50; barra.poner(n.pr, color); }
-    else if (libre && !sola) setTimeout(() => { if (yo === tk) pensar(n, yo); }, 180);
-    else if (n.pr == null) barraDe(n.f).then(p => { if (p != null) n.pr ??= p; if (p != null && yo === tk) barra.poner(n.pr, color); }).catch(() => {});
-    return yo;
-  }
-  // Cada vez más hondo, hasta que cambies de posición
-  async function pensar(n, yo) {
-    M.parar(); let dibujada = '';
-    const poner = x => {
-      if (yo !== tk || !x?.pv?.length || x.depth < 9) return; const p = M.probGanar(M.cpDe(x)); n.pr = dentroDe(n.f) ? p : 100 - p; barra.poner(n.pr, color);
-      if (dibujada !== x.pv[0]) { dibujada = x.pv[0]; tab.formas([...n.formas, { orig: dibujada.slice(0, 2), dest: dibujada.slice(2, 4), brush: 'blue' }]); }
-    };
-    try { const r = await M.buscar({ fen: n.f, depth: 20, alInfo: l => { if (yo !== tk) M.parar(); else poner(l[0]); } }); poner(r.lineas[0]); } catch { /* sin Stockfish, el tablero sigue */ }
-  }
-  const ir = k => { if (N[k]) ver(k); };
-  function jugar(uci) {
-    const y = tras(N[act].f, uci), ya = N[act].h.find(i => N[i].u === uci); tab.sonar(y.san); ver(ya ?? nuevo(act, y, { t: 'mia' }));
-  }
-  // Ir a una jugada que quizá no sea de la partida final (la del primer peón, por ejemplo)
-  function rama(ucis, formas) {
-    let k = 0; for (const u of ucis) { const ya = N[k].h.find(i => N[i].u === u); k = ya ?? nuevo(k, tras(N[k].f, u), { t: 'mia' }); }
-    N[k].formas = formas; ver(k);
-  }
-  const volver = () => { let k = act; while (N[k].t === 'mia') k = N[k].p; ver(k); };
-  // El castigo, solo: 2 segundos por jugada. En cuanto tocas algo, se para y sigues tú
-  async function castigo() {
-    if (!activo()) return; const antes = N[ult - 1]?.pr, despues = N[ult].pr; let yo = ver(ult, { sola: true });
-    if (antes != null && despues != null) { barra.poner(antes, color); await pausa(700); if (yo !== tk) return; barra.poner(despues, color); }
-    let k = ult; while (N[k].h.length && N[N[k].h[0]].t !== 'mia') { await pausa(k === ult ? 1300 : 2000); if (yo !== tk || !v.isConnected) return; k = N[k].h[0]; tab.sonar(N[k].s); yo = ver(k, { sola: true }); }
-    if (libre) { await pausa(1200); if (yo === tk && v.isConnected) pensar(N[k], yo); }
-  }
-  caja.addEventListener('click', e => { const b = e.target.closest('[data-paso]')?.dataset.paso; if (b === 'volver') volver(); else if (b) andar(+b); });
-  const andar = d => { const k = d < 0 ? N[act].p : N[act].h[0]; if (N[k]) { if (d > 0) tab.sonar(N[k].s); ver(k); } };
-  const teclas = e => {
-    if (!activo() || !v.isConnected || document.querySelector('dialog[open]') || /input|textarea|select/i.test(e.target.tagName)) return;
-    const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); andar(d); }
-  };
-  document.addEventListener('keydown', teclas); C.limpieza(() => document.removeEventListener('keydown', teclas));
-  return { cargar, castigo, activo, jugar, ir, rama, cerrar: () => { tk++; N = []; caja.hidden = true; } };
-}
-
-// ---------------------------------------------------------------------
 //  LA PARTIDA
 // ---------------------------------------------------------------------
 function partida(v, tipo) {
@@ -418,7 +347,7 @@ function partida(v, tipo) {
     alAjustar: (_l, lateral) => {   // en horizontal, el camino y el nombre van a la columna: el tablero, entero
       if (juego.classList.toggle('con-columna', lateral) !== !!$('.jg-der #sr-camino') || (lateral && bajito()) !== !!$('.jg-der .sr-paso')) alaColumna(lateral);
     }, alMover: uci => (guia ? guia(uci) : repaso.activo() ? repaso.jugar(uci) : mover(uci)) });
-  const repaso = crearRepaso({ v, tab, barra, caja: $('.sr-paso'), color, alVer: k => alVer(k) }); let alVer = () => {};
+  const repaso = crearRepaso({ v, tab, barra, caja: $('.sr-paso'), color, marca: j => (j.cae != null && marcaDe(j.cae) !== 'ok' ? SIGNO[marcaDe(j.cae)][0] : null), alVer: k => alVer(k) }); let alVer = () => {};
   C.limpieza(() => { token++; repaso.cerrar(); M.parar(); tab.cerrar(); if (fallos && !guardada) apuntar(null, true); });
   comunes(v, si => { if (si && !acabada && !caida) { MU.empezar(tema); MU.nivel(zona, 0); } }, !!reto);
   const fen = () => (js.length ? js.at(-1).fen : FEN_INICIAL), hechas = () => js.filter((_, k) => mia(k)).length;
@@ -664,20 +593,32 @@ function partida(v, tipo) {
 //  «SEGUIR POR AQUÍ»: has jugado una buena que no es la de tu línea. Stockfish hace de rival hasta la jugada 10 y solo
 //  te para si fallas. No cuenta en el repaso. ?ap= &l= (la línea) &ply= (hasta dónde) &san= (tu jugada) &volver=
 // ---------------------------------------------------------------------
+// (6.37.0) «Seguir hasta la 15» (?hasta=15): al acabar una línea entera, desde su última posición. De cada línea se guarda un solo
+// dato, en ajustes.sinRed.lineas = { id: { m (lo más lejos, sin caer), u (la última vez), k (dónde caíste esa vez), n, f } }: dice qué líneas conviene alargar.
+export const puedeSeguir = ej => !!ej && ej.fen0 === FEN_INICIAL && ej.jugadas.length >= 6 && ej.jugadas.length <= 2 * TOPE - 3 && !reglas(ej.jugadas.at(-1).fen).isGameOver();
+export const urlHasta15 = (a, l, volver) => `#/sin-red/seguir?ap=${a.id}&l=${l.id}&hasta=${TOPE}&volver=${encodeURIComponent(volver)}`;
+export const hastaDonde = l => { const x = datos().lineas[l.id]; return !x ? '' : x.m >= TOPE ? 'Ya la has llevado hasta la 15' : `Has llegado a la ${x.m}${x.k ? `; la última vez caíste en la ${x.k}` : ''}`; };
+// En Mi progreso → Juego: una fila corta
+function htmlLineas15() {
+  const l = []; for (const a of C.aperturas()) for (const x of a.lineas || []) { const y = datos().lineas[x.id]; if (y) l.push({ a, x, y }); }
+  if (!l.length) return ''; const ya = l.filter(z => z.y.m >= TOPE).length, caen = l.filter(z => z.y.m < TOPE).sort((p, q) => p.y.m - q.y.m);
+  return `<p>${ya === 1 ? '<b>1 línea</b> llevada' : `<b>${ya} líneas</b> llevadas`} hasta la 15, de ${l.length} que has probado.</p>${caen.length ? `<h3>En estas caes antes</h3><ul class="jue-aps">${caen.slice(0, 8).map(({ a, x, y }) => `<li><a href="#/linea/${a.id}?l=${x.id}">${esc(x.nombre || a.nombre)}<small>${esc(a.nombre)}</small></a><b>${y.m}</b></li>`).join('')}</ul>` : ''}`;
+}
 const vecesFallo = n => `${n} ${n === 1 ? 'fallo' : 'fallos'}`;
 function vSeguir(v, q) {
   const a = D.obtener('repertorio', q.get('ap')), l = a?.lineas?.find(x => x.id === q.get('l')), ej = l && C.leerPgn(l.pgn), volverA = q.get('volver') || (a ? '#/apertura/' + a.id : '#/repertorio');
   if (!ej) return C.ir('#/repertorio');
   const color = C.colorLinea(a, l), mia = k => (k % 2 === 0) === (color === 'white'), ply = Math.min(+q.get('ply') || 0, ej.jugadas.length);
   let js = ej.jugadas.slice(0, ply).map(j => ({ ...j })), token = 0, barra = null, caida = null, ocupado = false, fallos = 0, peor = null;
-  const c0 = reglas(js.length ? js.at(-1).fen : FEN_INICIAL); try { const m = c0.move(q.get('san')); js.push({ san: m.san, uci: m.from + m.to + (m.promotion || ''), fen: c0.fen(), comentario: '', formas: [] }); } catch { return C.ir(volverA); }
-  const desde = js.length, tope = Math.max(10, Math.floor(ply / 2) + 4), lim = limites(color);
-  v.innerHTML = `<div class="cab-vista"><a href="${esc(volverA)}" class="btn-ico" aria-label="Volver">${C.ico('atras')}</a><div class="ej-tit"><h1>Seguir por aquí</h1><small>${esc(a.nombre)} · hasta la jugada ${tope} · no cuenta en tu repaso</small></div></div>
+  const h15 = !!q.get('hasta'); if (h15) js = ej.jugadas.map(j => ({ ...j }));
+  const c0 = reglas(js.length ? js.at(-1).fen : FEN_INICIAL); if (!h15) try { const m = c0.move(q.get('san')); js.push({ san: m.san, uci: m.from + m.to + (m.promotion || ''), fen: c0.fen(), comentario: '', formas: [] }); } catch { return C.ir(volverA); }
+  const desde = js.length, tope = h15 ? TOPE : Math.max(10, Math.floor(ply / 2) + 4), lim = limites(color);
+  v.innerHTML = `<div class="cab-vista"><a href="${esc(volverA)}" class="btn-ico" aria-label="Volver">${C.ico('atras')}</a><div class="ej-tit"><h1>${h15 ? 'Seguir hasta la 15' : 'Seguir por aquí'}</h1><small>${esc(a.nombre)} · hasta la jugada ${tope} · no cuenta en tu repaso</small></div></div>
     <div class="jg-tarjeta sg-t" id="sg-t"><div class="jg-izq"><div class="jg-tab-caja"><div id="sg-tab"></div></div>${PASO}</div>
       <div class="jg-der"><div class="ad-msg" id="sg-msg" aria-live="polite"></div><p class="nota" id="sg-nombre"></p><div class="fila-btn" id="sg-bot"></div></div></div>`;
   const $ = s => v.querySelector(s), t = $('#sg-t'), fen = () => js.at(-1).fen, hechas = () => Math.ceil(js.length / 2);
   barra = barraVertical($('.jg-tab-caja'));
-  const tab = crearTableroJuego($('#sg-tab'), { fen: fen(), orientacion: color, color, pedirPromocion: C.pedirPromocion, caja: t, abajo: () => 205, abajoLateral: () => (window.innerHeight <= 600 ? 12 : 66), alAjustar: (_l, lat) => { t.classList.toggle('con-columna', lat); const paso = v.querySelector('.sr-paso'); if (lat && window.innerHeight <= 600) v.querySelector('.jg-der').prepend(paso); else v.querySelector('.jg-izq').append(paso); }, alMover: mover }); barra.colocar();
+  const tab = crearTableroJuego($('#sg-tab'), { fen: fen(), orientacion: color, color, pedirPromocion: C.pedirPromocion, caja: t, abajo: () => 205, abajoLateral: () => (window.innerHeight <= 600 ? 12 : 66), alAjustar: (_l, lat) => { t.classList.toggle('con-columna', lat); const paso = v.querySelector('.sr-paso'); if (lat && window.innerHeight <= 600) v.querySelector('.jg-der').prepend(paso); else v.querySelector('.jg-izq').append(paso); }, alMover: u => (repaso.activo() ? repaso.jugar(u) : mover(u)) }); barra.colocar();
   const repaso = crearRepaso({ v, tab, barra, caja: v.querySelector('.sr-paso'), color });
   C.limpieza(() => { token++; repaso.cerrar(); M.parar(); tab.cerrar(); });
   const decir = (h, cls = '') => { $('#sg-msg').className = 'ad-msg ' + cls; $('#sg-msg').innerHTML = h; }, bot = h => { $('#sg-bot').innerHTML = h; };
@@ -704,8 +645,11 @@ function vSeguir(v, q) {
       await rival(cands, tk);
     } catch (e) { if (tk === token) { console.error(e); ocupado = false; decir('Stockfish no responde. Vuelve y prueba otra vez.', 'ko'); } }
   }
+  // Hasta dónde llegas de verdad: la jugada de antes de tu primera caída
+  let apuntada = false;
+  const apuntar15 = (m, k) => { if (!h15 || apuntada) return; apuntada = true; guardar(d => { const y = d.lineas[l.id]; d.lineas[l.id] = { m: Math.max(m, y?.m || 0), u: m, ...(k ? { k } : {}), n: (y?.n || 0) + 1, f: C.hoy() }; }).catch(console.error); };
   async function caer(x, tk) {
-    fallos++; ocupado = false; caida = x; efecto('mal'); const k = js.length - 1, antes = k ? js[k - 1].fen : FEN_INICIAL;
+    fallos++; ocupado = false; caida = x; efecto('mal'); { const n = Math.floor((js.length - 1) / 2) + 1; apuntar15(n - 1, n); } const k = js.length - 1, antes = k ? js[k - 1].fen : FEN_INICIAL;
     const y = (await mirar(antes, { multipv: 1, depth: 14 }))[0], b = tras(antes, y.uci), j = await juzgar(b.fen, x.fen, antes); if (tk !== token) return;
     Object.assign(x, { castigo: j.castigo, antes: j.antes, despues: j.despues, ult: k });
     decir(`<b>${esc(etiqueta(js, k))}</b> ${esc(j.texto)} ${j.frase ? ` <b class="ju-frase">${esc(j.frase)}</b>` : ''}`, 'ko');
@@ -714,18 +658,25 @@ function vSeguir(v, q) {
   function verError() { if (!caida) return; token++; repaso.cargar(js.slice(), caida, { libre: false }); repaso.castigo(); }
   function final() {
     token++; repaso.cerrar(); M.parar(); if (caida) js.pop(); caida = null; ocupado = true; while (js.length > desde && !mia(js.length - 1)) js.pop();
+    if (js.length > desde) apuntar15(Math.floor((js.length - 1) / 2) + 1);
     const ev = js.at(-1).ev ?? 0, ver = color === 'white' ? ev : -ev; tab.poner({ fen: fen(), ultima: js.at(-1).uci }); barra.ver(true); barraDe(fen()).then(p => { if (p != null) barra.poner(p, color); }).catch(() => {});
     const como = ev >= 100 ? 'Quedas mejor' : ev >= 40 ? 'Quedas un poco mejor' : ev > lim.ambar ? 'Quedas igualado' : 'Quedas algo peor';
-    decir(`<b>${como} (${peones(ver)})</b> en la jugada ${Math.floor((js.length - 1) / 2) + 1}${fallos ? `, con ${vecesFallo(fallos)} corregidos`.replace('1 fallo corregidos', '1 fallo corregido') : ', sin fallos'}.${peor && js[peor.k] ? ` La que más te costó: <b>${esc(peor.txt)}</b> (${(peor.pierde / 100).toFixed(1).replace('.', ',')}).` : ''} Es buena, aunque no es tu línea.`, ev > lim.ambar ? 'ok' : '');
-    bot(`<a class="btn primario" href="${esc(volverA)}">Seguir con mi repaso</a><button type="button" class="btn" data-sg="anadir">Añadirla a mi apertura</button>`);
+    decir(`<b>${como} (${peones(ver)})</b> en la jugada ${Math.floor((js.length - 1) / 2) + 1}${fallos ? `, con ${vecesFallo(fallos)} corregidos`.replace('1 fallo corregidos', '1 fallo corregido') : ', sin fallos'}.${peor && js[peor.k] ? ` La que más te costó: <b>${esc(peor.txt)}</b> (${(peor.pierde / 100).toFixed(1).replace('.', ',')}).` : ''}${h15 ? '' : ' Es buena, aunque no es tu línea.'}`, ev > lim.ambar ? 'ok' : '');
+    if (js.length) { ocupado = false; repaso.cargar(js.slice(), null, { libre: true }); }   // y el tablero, libre
+    bot(`<a class="btn primario" href="${esc(volverA)}">${h15 ? 'Volver' : 'Seguir con mi repaso'}</a>${h15 ? '<button type="button" class="btn" data-sg="otra15">Otra vez</button>' : ''}<button type="button" class="btn" data-sg="anadir">Añadirla a mi apertura</button>`);
   }
   v.addEventListener('click', e => {
     const b = e.target.closest('[data-sg]'); if (!b) return;
     if (b.dataset.sg === 'error') return verError();
     if (b.dataset.sg === 'fin') return final();
+    if (b.dataset.sg === 'otra15') return C.pintar();
     if (b.dataset.sg === 'otra') { token++; repaso.cerrar(); js.pop(); caida = null; barra.ver(false); tab.poner({ fen: fen(), ultima: js.at(-1).uci, mio: true }); decir('Busca otra: te toca.'); return bot(terminar); }
     sessionStorage.setItem('mdp-borrador-linea', JSON.stringify({ pgn: aPgn({ fen0: FEN_INICIAL, comentario0: ej.comentario0 || '', formas0: [], jugadas: js.map(j => ({ san: j.san, uci: j.uci, fen: j.fen, comentario: j.comentario || '', formas: j.formas || [] })) }), nombre: '' }));
     C.ir(`#/editar-linea/${a.id}?l=nueva&borrador=1&volver=${encodeURIComponent(volverA)}`);
   });
-  APL.cargar().then(nombre); tab.poner({ fen: fen(), ultima: js.at(-1).uci }); mirarMia(js.at(-1), null, ++token);
+  APL.cargar().then(nombre); tab.poner({ fen: fen(), ultima: js.at(-1).uci });
+  if (h15 && !mia(js.length - 1)) {   // tu línea acaba con jugada del rival: te toca
+    const tk = ++token; decir('Aquí acaba tu línea. Sigue tú.'); bot(terminar); ocupado = true;
+    mirar(fen(), { multipv: 1, depth: 13 }).then(c => { js.at(-1).ev = c[0]?.cp ?? 0; }).catch(() => {}).then(() => { if (tk !== token) return; ocupado = false; tab.poner({ fen: fen(), ultima: js.at(-1).uci, mio: true }); });
+  } else mirarMia(js.at(-1), null, ++token);
 }
