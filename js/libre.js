@@ -1,8 +1,9 @@
 // =====================================================================
 //  MdP · libre.js — EL TABLERO LIBRE AL TERMINAR (del juego en la 6.36.0; en todos los ejercicios, 6.37.0)
 //  El mismo tablero, ya sin prisa. ◀ ▶ (o las flechas del teclado) recorren la partida o el ejercicio y el castigo. Con
-//  «libre», además, se mueven las piezas de los dos, desde cualquier sitio y hasta donde quieras, con la barra y la flecha
-//  azul de la mejor de Stockfish. No toca el resultado de nada.
+//  «libre», además, se mueven las piezas de los dos, desde cualquier sitio y hasta donde quieras, con la barra y las tres
+//  mejores de Stockfish: escritas debajo (tócalas y se juegan) y en flechas, crema o oscuras según quién mueve (6.38.0).
+//  No toca el resultado de nada.
 //  Un árbol: { f (fen), u (uci), s (san), p (de dónde viene), h (por dónde sigue), pr (la barra), formas, com (comentario),
 //    t: 'castigo' | 'mia', aparte: el castigo sale de un lado, no del final de la partida }
 //  tab: { poner, formas, sonar } (crearTableroJuego, o el «libre» de los ejercicios en tablero.js)
@@ -11,17 +12,22 @@
 import * as M from './motor.js';
 import { reglas } from './freestyle.js';
 import { barraDe, ASI_SIGUE } from './calculo.js';
-import { verSan, signoEn, FEN_INICIAL, escapar as esc } from './tablero.js';
+import { verSan, signoEn, flechasSF, FEN_INICIAL, escapar as esc } from './tablero.js';
 
 const pausa = ms => new Promise(ok => setTimeout(ok, ms));
 export const tras = (fen, uci) => { const c = reglas(fen), m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined }); return { san: m.san, uci, fen: c.fen() }; };
-export const PASO = '<div class="sr-paso" hidden><button type="button" data-paso="-1" aria-label="Anterior">◀</button><div class="sr-paso-txt" aria-live="polite"></div><button type="button" data-paso="1" aria-label="Siguiente">▶</button></div>';
+export const PASO = '<div class="sr-paso" hidden><button type="button" data-paso="-1" aria-label="Anterior">◀</button><div class="sr-paso-txt" aria-live="polite"></div><button type="button" data-paso="1" aria-label="Siguiente">▶</button><div class="sr-tres"></div></div>';
+
+// Las mejores jugadas, escritas: la ventaja (siempre desde las blancas) y cómo sigue
+export const ventaja = (fen, x) => { const s = fen.split(' ')[1] === 'w' ? 1 : -1; if (x.mate != null) { const m = x.mate * s; return `#${m < 0 ? '−' : ''}${Math.abs(m)}`; } const d = Math.round(x.cp * s / 10) / 10; return `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d).toFixed(1).replace('.', ',')}`; };
+export const lineaSF = (fen, x, max = 8) => { const c = reglas(fen); let t = ''; M.sanes(fen, x.pv, max).forEach((s, j) => { const f = c.fen().split(' '); c.move(s); t += `${j === 0 || f[1] === 'w' ? `${f[5]}${f[1] === 'b' ? '…' : '.'}` : ''}${verSan(s)} `; }); return esc(t.trim()); };
+export const htmlTres = (fen, l) => l.slice(0, 3).map(x => `<button type="button" data-uci="${x.pv[0]}"><b>${ventaja(fen, x)}</b><span>${lineaSF(fen, x)}</span></button>`).join('');
 
 //  marca(jugada): el signo (??, ?, ?!) que lleva una jugada, si lleva · volverA: lo que dice el botón de volver
 export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, volverA = 'Volver a la partida', alVer = () => {} }) {
   let N = [], act = 0, libre = false, tk = 0, ult = 0, principal = 0;
   const prob = ev => { const p = M.probGanar(ev); return color === 'white' ? p : 100 - p; }, dentroDe = f => f.split(' ')[1] === 'w';
-  const activo = () => N.length > 0;
+  const activo = () => N.length > 0, tres = caja.querySelector('.sr-tres');
   const nuevo = (p, y, x = {}) => { N.push({ f: y.fen, u: y.uci, s: y.san, p, h: [], pr: null, formas: [], ...x }); N[p].h.push(N.length - 1); return N.length - 1; };
   const roja = y => ({ orig: y.uci.slice(0, 2), dest: y.uci.slice(2, 4), brush: 'red' });
   const seguido = (k, l, x = {}) => { for (const [n, y] of l.entries()) k = nuevo(k, y, { t: 'castigo', pr: y.barra ?? null, formas: n % 2 ? [] : [roja(y)], ...x }); return k; };
@@ -53,7 +59,7 @@ export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, vo
     caja.querySelector('[data-paso="-1"]').disabled = !k; caja.querySelector('[data-paso="1"]').disabled = !n.h.length;
     caja.querySelector('.sr-paso-txt').innerHTML = deLado(n) ? `<button type="button" data-paso="volver">↩ ${volverA}</button>` : n.t === 'castigo' ? ASI_SIGUE
       : `${k ? `<b>${esc(etq(k))}</b>` : '<b>Al empezar</b>'}${libre ? '<small>Mueve cualquier pieza y prueba</small>' : ''}`;
-    alVer(n.t ? null : k, n);
+    if (tres) { tres.innerHTML = ''; tres.hidden = !libre || fin || quieto; } alVer(n.t ? null : k, n);
     if (quieto) return yo;
     if (fin) { n.pr = reglas(n.f).isCheckmate() ? (dentroDe(n.f) ? 0 : 100) : 50; barra.poner(n.pr, color); }
     else if (libre && !sola) setTimeout(() => { if (yo === tk) pensar(n, yo); }, 180);
@@ -63,11 +69,12 @@ export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, vo
   // Cada vez más hondo, hasta que cambies de posición
   async function pensar(n, yo) {
     M.parar(); let dibujada = '';
-    const poner = x => {
-      if (yo !== tk || !x?.pv?.length || x.depth < 9) return; const p = M.probGanar(M.cpDe(x)); n.pr = dentroDe(n.f) ? p : 100 - p; barra.poner(n.pr, color);
-      if (dibujada !== x.pv[0]) { dibujada = x.pv[0]; tab.formas([...n.formas, { orig: dibujada.slice(0, 2), dest: dibujada.slice(2, 4), brush: 'blue' }]); }
+    const poner = l => {
+      l = l.filter(y => y.pv?.length); const [x] = l; if (yo !== tk || !v.isConnected || !x || x.depth < 9) return; const p = M.probGanar(M.cpDe(x)); n.pr = dentroDe(n.f) ? p : 100 - p; barra.poner(n.pr, color);
+      if (tres) tres.innerHTML = htmlTres(n.f, l);
+      const us = l.slice(0, 3).map(y => y.pv[0]); if (dibujada !== us.join()) { dibujada = us.join(); tab.formas([...flechasSF(n.f, us), ...n.formas]); }
     };
-    try { const r = await M.buscar({ fen: n.f, depth: 20, alInfo: l => { if (yo !== tk) M.parar(); else poner(l[0]); } }); poner(r.lineas[0]); } catch { /* sin Stockfish, el tablero sigue */ }
+    try { const r = await M.buscar({ fen: n.f, depth: 20, multipv: 3, alInfo: l => { if (yo !== tk) M.parar(); else poner(l); } }); poner(r.lineas); } catch { /* sin Stockfish, el tablero sigue */ }
   }
   const ir = k => { if (N[k]) ver(k); };
   function jugar(uci) {
@@ -92,7 +99,7 @@ export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, vo
     if (libre) { await pausa(1200); if (yo === tk && v.isConnected) pensar(N[k], yo); }
     return yo === tk;
   }
-  caja.addEventListener('click', e => { const b = e.target.closest('[data-paso]')?.dataset.paso; if (b === 'volver') volver(); else if (b) andar(+b); });
+  caja.addEventListener('click', e => { const u = e.target.closest('[data-uci]')?.dataset.uci; if (u) return jugar(u); const b = e.target.closest('[data-paso]')?.dataset.paso; if (b === 'volver') volver(); else if (b) andar(+b); });
   const andar = d => { const k = d < 0 ? N[act].p : N[act].h[0]; if (N[k]) { if (d > 0) tab.sonar(N[k].s); ver(k); } };
   const teclas = e => {
     if (!caja.isConnected) return document.removeEventListener('keydown', teclas);

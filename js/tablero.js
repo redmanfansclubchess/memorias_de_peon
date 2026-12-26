@@ -336,6 +336,7 @@ function montar(el, config, ajuste = null) {
   el.innerHTML = '<div class="cg-caja"></div>';
   const quitarAjuste = ajuste ? encajarAlto(el, ajuste) : () => {};
   const api = Chessground(el.firstChild, Object.assign({ coordinates: true, blockTouchScroll: true, animation: { duration: 180 }, trustAllEvents: location.hostname === '127.0.0.1' }, config));   // en local, las pruebas automáticas mueven las piezas
+  Object.assign(api.state.drawable.brushes, pincelesSF);
   // Redibujar solo si el tamaño cambia de verdad (en píxeles enteros) y, como
   // mucho, una vez por fotograma. Sin esto, Safari puede entrar en un bucle:
   // redibujar mueve medio píxel, eso avisa de otro cambio, y vuelta a empezar.
@@ -618,11 +619,11 @@ export function crearVisor(contenedor, ej, { orientacion = 'white', material: co
     const j = ply ? l.jugadas[ply - 1] : null;
     api.set({ fen, lastMove: j ? [j.uci.slice(0, 2), j.uci.slice(2, 4)] : undefined, check: reglas(fen).inCheck() ? colorDe(fen) : false });
     const det = !vari && !motor && ply ? detalles?.[ply - 1] : null;
-    let mejor = null;
-    if (det?.mejor) { try { const m = reglas(fenDe(l, ply - 1)).move(det.mejor); if (m) mejor = { orig: m.from, dest: m.to, brush: 'paleGrey' }; } catch (e) { /* jugada que no cuadra: sin flecha */ } }
+    let mejor = [];
+    if (det?.mejor) { try { const f = fenDe(l, ply - 1), m = reglas(f).move(det.mejor); if (m) mejor = flechasSF(f, [m.from + m.to]); } catch (e) { /* jugada que no cuadra: sin flecha */ } }
     const gravedad = !vari && !motor && ply ? (errores?.[ply - 1] || '').slice(-1) : '';
     const signo = SIGNO_ERROR[gravedad] || j?.marca;
-    api.setAutoShapes(recogido ? [] : [...formasDe(l, ply), ...(mejor ? [mejor] : []), ...(SIGNO_COLOR[signo] ? [signoEn(j.uci.slice(2, 4), signo)] : [])]);
+    api.setAutoShapes(recogido ? [] : [...formasDe(l, ply), ...mejor, ...(SIGNO_COLOR[signo] ? [signoEn(j.uci.slice(2, 4), signo)] : [])]);
     const txt = (vari ? 'Otra buena · ' : motor && ply > motor.k ? 'Stockfish · ' : '') + (ply ? etiquetaJugada(l, ply) : (ej.jugadas.length ? 'Posición inicial' : ''));
     // La línea de Stockfish de este error: se ve en el tablero, a tu ritmo, y vuelves a la partida
     const vm = contenedor.querySelector('.v-motor');
@@ -1295,6 +1296,15 @@ export const signoEn = (sq, tipo) => ({ orig: sq, customSvg: { html: `<g class="
   ? `<path d="${SIGNO_TRAZO[tipo]}" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>`
   : `<text x="78" y="32" text-anchor="middle" font-family="system-ui, -apple-system, Roboto, sans-serif" font-weight="800" font-size="${tipo.length > 1 ? 25 : 30}" fill="#fff">${tipo}</text>`}</g>` } });
 
+// (6.38.0) Las jugadas de Stockfish, en toda la app: crema si mueven blancas, oscuras si mueven negras. La mejor, gruesa; las
+// otras dos, finas. Cada flecha va sobre un borde del color contrario, para que se vea en todas las casillas. Los colores que
+// usas tú (verde, amarillo, rojo y azul) quedan para lo que dices tú
+export const pincelesSF = Object.fromEntries([['B', '#fff6df', '#4a3421'], ['N', '#2b2622', '#fffaf0']].flatMap(([k, color, borde]) => [
+  [`sf${k}1`, { key: `sf${k}1`, color, opacity: 1, lineWidth: 10 }], [`sf${k}1b`, { key: `sf${k}1b`, color: borde, opacity: .9, lineWidth: 13.5 }],
+  [`sf${k}2`, { key: `sf${k}2`, color, opacity: 1, lineWidth: 5 }], [`sf${k}2b`, { key: `sf${k}2b`, color: borde, opacity: .8, lineWidth: 8 }]]));
+export const flechasSF = (fen, ucis) => { const k = fen.split(' ')[1] === 'w' ? 'B' : 'N';
+  return ucis.slice(0, 3).map((u, i) => [u, i ? 2 : 1]).reverse().flatMap(([u, g]) => ['b', ''].map(b => ({ orig: u.slice(0, 2), dest: u.slice(2, 4), brush: `sf${k}${g}${b}` }))); };
+
 // Una capa sobre el tablero que recoge los toques cuando las piezas no se ven donde de verdad están
 // (previsualizar y calcular): casilla de salida y casilla de llegada, tocando o arrastrando.
 //  esSuya(sq): hay una pieza de quien mueve (cambias de idea) · intentar(o, d): la jugada elegida
@@ -1893,6 +1903,7 @@ export function crearTableroJuego(contenedor, { fen = FEN_INICIAL, orientacion =
     sonar: san => sonidoDe(san),
     formas: f => api.setAutoShapes(f || []),
     girar: () => api.toggleOrientation(),
+    ponerBando: c => { color = c; api.set({ orientation: c }); },   // (6.38.0) el medio juego: el bando se elige con el tablero delante
     quitarAnticipada: () => api.cancelPremove(),
     mio: () => ultimoMio,
     cerrar,

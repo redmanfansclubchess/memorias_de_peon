@@ -15,7 +15,7 @@ import * as PA from './partidas.js';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
 import { reglas, fen960, al960Azar } from './freestyle.js';
 import * as NA from './aperturas.js';
-import { FEN_INICIAL, crearTableroJuego, verSan, diagrama, efecto, escapar as esc, material, barraVertical } from './tablero.js';
+import { FEN_INICIAL, flechasSF, crearTableroJuego, verSan, diagrama, efecto, escapar as esc, material, barraVertical } from './tablero.js';
 
 // Lo que viene de app.js (iconos, avisos, ajustes, repertorio…)
 let C = null;
@@ -940,7 +940,7 @@ function pintar() {
   const { v, tab } = vista, ultima = G.jug.at(-1);
   const mio = !G.fin && !G.pausa && deQuien() === 'y';
   const formas = [];
-  if (pistaEst && pistaEst.fen === ch.fen() && pistaEst.nivel >= 2 && pistaEst.mejor?.uci) formas.push({ orig: pistaEst.mejor.uci.slice(0, 2), dest: pistaEst.mejor.uci.slice(2, 4), brush: 'blue' });
+  if (pistaEst && pistaEst.fen === ch.fen() && pistaEst.nivel >= 2 && pistaEst.mejor?.uci) formas.push(...flechasSF(ch.fen(), [pistaEst.mejor.uci]));
   const sal = G.ml && G.pausa && G.pausa.tipo !== 'fin' ? G.ml.salidas.at(-1) : null;
   if (sal?.quien === 'yo') formas.push({ orig: sal.esperado.uci.slice(0, 2), dest: sal.esperado.uci.slice(2, 4), brush: 'green' });   // la jugada de tu línea
   tab.poner({ fen: ch.fen(), ultima: ultima?.u || null, mio, anticipar: !G.fin && !G.pausa && deQuien() === 'm', formas });
@@ -988,7 +988,7 @@ function pintar() {
     av.hidden = false;
   } else if (pistaEst && pistaEst.fen === ch.fen()) {
     av.className = 'jg-aviso pista';
-    av.innerHTML = pistaEst.cargando ? '<p>Pensando una pista…</p>' : `<p>💡 ${esc(pistaEst.frase || 'Pista')}${pistaEst.nivel >= 2 ? ' <b>La flecha azul es la mejor jugada.</b>' : ' <small>(Pide otra pista para ver la jugada.)</small>'}</p>`;
+    av.innerHTML = pistaEst.cargando ? '<p>Pensando una pista…</p>' : `<p>💡 ${esc(pistaEst.frase || 'Pista')}${pistaEst.nivel >= 2 ? ' <b>La flecha es la mejor jugada.</b>' : ' <small>(Pide otra pista para ver la jugada.)</small>'}</p>`;
     av.hidden = false;
   } else av.hidden = true;
   pintarBarra();

@@ -11,7 +11,7 @@
 import * as M from './motor.js';
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
 import { reglas } from './freestyle.js';
-import { crearTableroJuego, verSan, aPgn, escapar as esc, material, barraVertical } from './tablero.js';
+import { crearTableroJuego, verSan, flechasSF, aPgn, escapar as esc, material, barraVertical } from './tablero.js';
 
 let C = null;
 export function iniciar(ctx) { C = ctx; }
@@ -144,7 +144,7 @@ export function vAnalisis(v) {
   }
   function pintar() {
     const nodo = A.n[A.act];
-    const formas = flecha && ultimas?.fen === nodo.f && ultimas.l[0]?.pv?.[0] ? [{ orig: ultimas.l[0].pv[0].slice(0, 2), dest: ultimas.l[0].pv[0].slice(2, 4), brush: 'blue' }] : [];
+    const formas = flecha && ultimas?.fen === nodo.f && ultimas.l[0]?.pv?.[0] ? flechasSF(nodo.f, ultimas.l.filter(x => x.pv?.length).map(x => x.pv[0])) : [];
     tab.poner({ fen: nodo.f, ultima: nodo.u, mio: !reglas(nodo.f).isGameOver(), formas });
     pintarMaterial();
     const caja = v.querySelector('#an-jugadas');
@@ -179,8 +179,8 @@ export function vAnalisis(v) {
       sans.forEach((s, j) => { const f = c.fen().split(' '); c.move(s); html += `${j === 0 || f[1] === 'w' ? `${f[5]}.${f[1] === 'b' ? '..' : ''}` : ''}${esc(verSan(s))} `; });
       return `<button type="button" class="an-linea${i === 0 ? ' mejor' : ''}" data-uci="${y.pv[0]}"><b>${txt(y)}</b><span>${html}</span></button>`;
     }).join('') + `<small class="an-prof">Profundidad ${x.depth}</small>`;
-    // la flecha azul de la mejor, solo si cambia (para no repintar el tablero a cada profundidad)
-    if (flecha && x.pv?.[0] && dibujada !== fen + x.pv[0]) { dibujada = fen + x.pv[0]; tab.formas([{ orig: x.pv[0].slice(0, 2), dest: x.pv[0].slice(2, 4), brush: 'blue' }]); }
+    // las flechas de las tres, solo si cambian (para no repintar el tablero a cada profundidad)
+    const us = l.filter(y => y.pv?.length).map(y => y.pv[0]), k = fen + us.join(); if (flecha && us.length && dibujada !== k && v.isConnected) { dibujada = k; tab.formas(flechasSF(fen, us)); }
   }
   v.querySelector('#an-lineas').addEventListener('click', e => { const b = e.target.closest('[data-uci]'); if (b) jugar(b.dataset.uci); });
   v.querySelector('#an-jugadas').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) ir(+b.dataset.k); });

@@ -278,14 +278,14 @@ async function pruebas() {
       if (z[4]) { await w(300); $(`.modal [data-p="${z[4]}"]`)?.click(); }
       await w(700);
     }
-    apunta(salas === 3 && /Copa de/.test($('#sr-msg')?.innerText || '') && !!D.lista('ajustes')[0].datos.finales?.pos[P.i]?.g, 'Final sin red: se gana hasta el mate y queda su copa');
+    apunta(salas === 3 && /Copa (oro|plata|bronce)/.test($('#sr-msg')?.innerText || '') && !!D.lista('ajustes')[0].datos.finales?.pos[P.i]?.g, 'Final sin red: se gana hasta el mate y queda su copa');
     apunta($('#sr-final').innerText.includes(P.c) && !!$('.sr-paso')?.offsetParent, 'Final sin red: al terminar dice cómo se llama y deja el tablero libre');
     await ir('#/cuaderno', 800); const plegadas = $$('#vista .cu-sub').length;
     const fi = $$('#vista .cu-ficha').find(d => +d.querySelector('small').textContent.split(' ')[0] > 0);
     fi.closest('.cu-grupo').open = true; fi.querySelector('.cu-nombre b').click(); await w(200); fi.querySelector('.cu-gr > summary')?.click(); await w(200);
     apunta(!plegadas && fi.open && fi.querySelectorAll('.cu-sub').length > 0, 'Cuaderno: los ejercicios se crean al abrir su ficha');
     await ir('#/progreso?tab=juego&de=final', 1200);
-    apunta(/Palmarés/.test($('main').innerText) && $$('.jue-elige a').length === 2, 'Mi progreso → Juego: Apertura o Final');
+    apunta(/Palmarés/.test($('main').innerText) && $$('.jue-elige a').length === 3 && $$('.sr-vitrina:not(.dos) > span').length === 6, 'Mi progreso → Juego: los tres juegos, con sus seis premios');
     const ts = Array.from({ length: 60 }, (_, k) => ({ id: 't' + k, k, tipo: 'ejemplo', proxima: hoy, ...(k < 8 ? { ultimo_resultado: 'bien', intervalo_dias: 9, repeticiones: 2, proxima: R.sumarDias(hoy, 1 + k % 5) } : {}) })), ya = new Set();
     let rep = 0, rec = new Set();
     for (let i = 0; i < 6; i++) {
@@ -293,6 +293,34 @@ async function pruebas() {
       for (const y of r.sesion) { if (ya.has(y.id)) rep++; ya.add(y.id); Object.assign(ts[y.k], R.planificar(y, 'bien', hoy, [])); }
     }
     apunta(!rep, 'Repasar 5: lo que has hecho bien hoy no vuelve hoy');
+    // (6.38.0) Lo que aún no toca no se adelanta mientras quede algo nuevo
+    const pron = Array.from({ length: 30 }, (_, k) => ({ id: 'v' + k, tipo: 'ejemplo', proxima: R.sumarDias(hoy, 2), ultimo_resultado: 'bien', intervalo_dias: 9, repeticiones: 2 })), nue = Array.from({ length: 30 }, (_, k) => ({ id: 'n' + k, tipo: 'ejemplo', proxima: hoy }));
+    apunta([null, () => 's'].every(nivel => R.seleccionarTanda([...pron, ...nue], 10, { nivel }).sesion.every(y => y.id[0] === 'n') && R.seleccionarTanda(pron, 10, { nivel }).sesion.length === 10), 'Repasar 10: no adelanta lo que aún no toca; llena con nuevas');
+  }
+  // (6.38.0) «Medio juego sin red», las tres mejores jugadas y la Rutina con las dos listas
+  {
+    const M = await imp('motor.js'), L = await (await W.fetch('/app/js/medio.json')).json();
+    apunta(L.length === 200 && new Set(L.map(p => p.i)).size === 200 && L.filter(p => p.a).length === 70 && L.every(p => p.f && p.r && p.c && Number.isFinite(p.v)), 'Medio juego: 200 posiciones, 70 de ellas desde una apertura');
+    await ir('#/medio-sin-red', 1000); const puertas = $$('.sr-puertas a').length;
+    const P = L.find(p => p.f.split(' ')[1] === 'w' && Math.abs(p.v) < 60);
+    await ir('#/medio-sin-red/libre?p=' + P.i, 1800);
+    const listas = $$('main details').length, cambiar = /Inicio → Rutina/.test($('.md-cambiar')?.innerText || ''); $('[data-bando="w"]')?.click();
+    let planes = 0, jugadas = 0;
+    for (let i = 0; i < 12 && !$('[data-md="otra"]'); i++) {
+      await hasta(() => ($$('[data-plan]').length && !$('[data-plan][aria-pressed="true"]')) || $('[data-md="otra"]'), 25000); if ($('[data-md="otra"]')) break;
+      if ($$('[data-plan]').length === 3) planes++;
+      $('[data-plan]')?.click(); await w(300);
+      const z = (await M.buscar({ fen: fenTab('w'), depth: 13 })).lineas[0].pv[0]; await mueve(z); jugadas++;
+      if (z[4]) { await w(300); $(`.modal [data-p="${z[4]}"]`)?.click(); }
+      await w(900);
+    }
+    const fin = await hasta(() => $('[data-md="otra"]'), 20000), g = D.lista('ajustes')[0].datos.medio;
+    apunta(puertas === 2 && listas >= 2 && cambiar && planes >= jugadas - 1 && (jugadas >= 9 || /mate|tablas/i.test($('#sr-msg')?.innerText || '')), `Medio juego: dos puertas, las listas antes de elegir y tres planes por jugada (${planes} de ${jugadas})`);
+    apunta(!!fin && g?.partidas?.length === 1 && !!g.pos[P.i], 'Medio juego: diez jugadas, el final y sus números guardados');
+    $('[data-paso="-1"]')?.click(); await w(400); $('[data-paso="-1"]')?.click();   // si acabó en mate, un paso atrás
+    apunta(!!await hasta(() => $$('.sr-tres [data-uci]').length >= 1, 9000), 'Tablero libre: las mejores jugadas (tres, si las hay)' + ($$('.sr-tres [data-uci]').length >= 1 ? '' : ' · ' + $$('.sr-tres [data-uci]').length + ' · ' + ($('.sr-paso')?.innerText || '').slice(0, 60) + ' · ' + W.location.hash));
+    await ir('#/rutina', 600);
+    apunta($$('ol.rutina').length === 2 && /30 segundos/i.test($('main').innerText), 'Rutina: tus pasos y el análisis en 30 segundos');
   }
   // (6.29.0) Voz, letra y Mi progreso
   const V = await imp('voz.js');
@@ -390,7 +418,7 @@ async function pruebas() {
     await ir('#/sin-red/seguir?ap=' + mia.id + '&l=' + lb.id + '&ply=4&san=Bc4', 1500); await hasta(() => /Te toca/.test(sg()), 15000); await w(300); await mueve('c4a6');
     const cae2 = await hasta(() => $('[data-sg=otra]'), 15000); $('[data-sg=otra]')?.click(); await w(500); $('[data-sg=fin]')?.click(); await w(800);
     apunta(!!cae2 && /1 fallo corregido/.test(sg()), 'Seguir por aquí: castiga, se corrige y termina');
-    await ir('#/progreso?tab=juego', 1000); apunta($$('.jue').length === 6 && !!$('.pest-juego.on') && /No llegaste/.test($('.jue-tab')?.innerText || ''), 'Mi progreso → Juego: las estadísticas');
+    await ir('#/progreso?tab=juego', 1000); apunta($$('.jue').length >= 6 && !!$('.pest-juego.on') && /No llegaste/.test($('.jue-tab')?.innerText || ''), 'Mi progreso → Juego: las estadísticas');
     // (6.36.0) El reto del día: la puerta, las 120 aperturas legales y el arranque guiado
     await ir('#/sin-red/reto', 1000); apunta(/120 días/.test($('main').innerText) && !!$('a[href="#/sin-red/reto?ya=1"]') && W.document.body.classList.contains('sr-azul'), 'Reto: la puerta, en azul');
     const RT = await imp('retos.js'), FS = await imp('freestyle.js'), tt = RT.todos(), dd = new Date(), hoyR = RT.retoDe(new Date(dd - dd.getTimezoneOffset() * 6e4).toISOString().slice(0, 10));

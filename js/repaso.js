@@ -226,21 +226,21 @@ export function seleccionarTanda(tarjetas, n, { hoy = hoyISO(), azar = Math.rand
   let F = repartir(falladas, Math.min(nKFall, resto), grupo);
   let C = repartir(consolidar, resto - F.length, grupo);
   if (F.length + C.length < resto) F = F.concat(repartir(falladas.filter(t => !F.includes(t)), resto - F.length - C.length, grupo));
-  if (F.length + C.length < resto) {   // adelantar: las que antes tocarían
-    const usadas = new Set([...F, ...C]);
-    const adelantar = vistas.filter(t => !usadas.has(t)).sort((a, b) => (recientes.has(a.id) - recientes.has(b.id)) || porFecha(a, b));
-    C = C.concat(repartir(adelantar, resto - F.length - C.length, grupo));
-  }
-  // Quien empieza aún no tiene qué repasar: la tanda se completa con más nuevas
+  // (6.38.0) Los huecos, con más nuevas: lo que aún no toca no se adelanta (era lo que se repetía de un día para otro).
+  // Solo cuando ya no queda ninguna nueva se adelantan las que antes tocarían
   const huecos = resto - F.length - C.length;
   if (huecos > 0) nuevas.push(...repartir(nuevasDisp.filter(t => !nuevas.includes(t)), huecos, grupo));
+  if (F.length + C.length + nuevas.length < n) {
+    const usadas = new Set([...F, ...C]), adelantar = vistas.filter(t => !usadas.has(t)).sort((a, b) => (recientes.has(a.id) - recientes.has(b.id)) || porFecha(a, b));
+    C = C.concat(repartir(adelantar, n - F.length - C.length - nuevas.length, grupo));
+  }
   const sesion = intercalar(F, C, nuevas, grupo);
   if (ficha) sesion.splice(Math.max(1, Math.floor(sesion.length / 2)), 0, ficha);   // nunca la primera
   const nNuevas = nuevas.length + (ficha && esNueva(ficha) ? 1 : 0);
   return { sesion, nuevas: nNuevas, faltanNuevas: Math.max(0, kNuevas + (ficha && esNueva(ficha) ? 1 : 0) - nNuevas), conFicha: !!ficha };
 
-  // La tanda por niveles. Primero, lo fallado que toca; después se llenan los cupos: con lo nuevo (sus 2 o 1), lo que toca,
-  // lo que tocaría antes y, si a un cupo no le queda nada visto, más nuevas. Los huecos que sobren, con lo más cercano a tu nivel.
+  // La tanda por niveles. Primero, lo fallado que toca; después se llenan los cupos: con lo nuevo (sus 2 o 1), lo que toca
+  // y, si a un cupo no le queda nada que toque, más nuevas. Los huecos que sobren, con lo más cercano a tu nivel.
   function porNivel() {
     const total = n + (ficha ? 1 : 0), borde = Math.max(1, Math.round(total / 5)), cupo = { f: borde, d: borde, s: Math.max(0, n - 2 * borde) };
     const elegidas = [], usadas = new Set(); let conNuevas = 0;
@@ -248,12 +248,13 @@ export function seleccionarTanda(tarjetas, n, { hoy = hoyISO(), azar = Math.rand
     const llena = (lista, tope, vale) => { for (const t of repartir(lista.filter(x => !usadas.has(x)), lista.length, grupo)) { if (elegidas.length >= n || tope <= 0) return; if (vale(t)) { mete(t); tope--; } } };
     const hay = t => cupo[nivel(t)] > 0, cerca = t => nivel(t) !== 'x', todo = () => true;
     llena(falladas, nKFall, todo);
-    const vistasOrden = [...consolidar, ...vistas.filter(t => t.ultimo_resultado !== 'mal' && !tocan.includes(t)).sort((a, b) => (recientes.has(a.id) - recientes.has(b.id)) || porFecha(a, b))];
-    // Lo nuevo, primero donde menos hay visto: así los cupos se llenan sin pasarse de nuevas
-    const vistasDe = { f: 0, s: 0, d: 0, x: 0 }; for (const t of vistasOrden) vistasDe[nivel(t)]++;
-    llena([...nuevasDisp].sort((a, b) => (vistasDe[nivel(a)] > 0) - (vistasDe[nivel(b)] > 0)), kNuevas, hay);
-    llena(vistasOrden, n, hay); llena(nuevasDisp, n, hay);
-    llena(falladas, n, todo); llena(vistasOrden, n, cerca); llena(nuevasDisp, n, cerca); llena([...vistasOrden, ...nuevasDisp], n, todo);
+    // Lo nuevo, primero donde menos toca: así los cupos se llenan sin pasarse de nuevas
+    const tocanDe = { f: 0, s: 0, d: 0, x: 0 }; for (const t of consolidar) tocanDe[nivel(t)]++;
+    llena([...nuevasDisp].sort((a, b) => (tocanDe[nivel(a)] > 0) - (tocanDe[nivel(b)] > 0)), kNuevas, hay);
+    llena(consolidar, n, hay); llena(nuevasDisp, n, hay);
+    llena(falladas, n, todo); llena(consolidar, n, cerca); llena(nuevasDisp, n, cerca); llena([...consolidar, ...nuevasDisp], n, todo);
+    // (6.38.0) Lo que aún no toca, solo si ya no queda nada nuevo
+    llena(vistas.filter(t => !tocan.includes(t)).sort((a, b) => (recientes.has(a.id) - recientes.has(b.id)) || porFecha(a, b)), n, todo);
     const F = elegidas.filter(t => !esNueva(t) && t.ultimo_resultado === 'mal'), C = elegidas.filter(t => !esNueva(t) && t.ultimo_resultado !== 'mal'), N = elegidas.filter(esNueva);
     const sesion = intercalar(F, C, N, grupo); if (ficha) sesion.splice(Math.max(1, Math.floor(sesion.length / 2)), 0, ficha);
     const nn = conNuevas + (ficha && esNueva(ficha) ? 1 : 0);
