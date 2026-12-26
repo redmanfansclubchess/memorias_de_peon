@@ -68,7 +68,6 @@ export function tarjeta() {
 // ---------------------------------------------------------------------
 export function htmlJuego() {
   const d = datos(), ps = d.partidas, r = resumen(), n = ps.length;
-  if (!n) return `<p class="intro">Cuando juegues a «Medio juego sin red», aquí verás tus copas, tus distintivos y los planes que mejor ves.</p>${tarjeta()}`;
   const tarj = (t, h, sub = '', ancha = '') => `<section class="tarjeta jue${ancha}"><h2>${t}</h2>${sub ? `<p class="nota">${sub}</p>` : ''}${h}</section>`, cifra = (x, t) => `<div><b>${x}</b><span>${t}</span></div>`;
   const s = (l, k) => l.reduce((a, p) => a + (p[k] || 0), 0), pct = (a, b) => (b ? Math.round(a / b * 100) + ' %' : '–'), media = l => { const y = l.filter(p => p.pr != null); return y.length ? Math.round(s(y, 'pr') / y.length) + ' %' : '–'; };
   const conOjo = ps.filter(p => p.o != null), detras = ps.filter(p => p.v0 <= -50);
@@ -76,9 +75,9 @@ export function htmlJuego() {
   const tabla = `<table class="jue-tab"><tr><th></th><th>Partidas</th><th>Premios</th><th>Planes</th><th>Precisión</th></tr>${[1, 2, 3].map(k => { const l = ps.filter(p => p.n === k); return `<tr><td><b>${NIVELES[k][0]}</b><small>Stockfish ${NIVELES[k][1]}</small></td><td><b>${l.length || '–'}</b></td><td><b>${l.length ? l.filter(p => p.p).length : '–'}</b></td><td>${pct(s(l, 'pl'), s(l, 'pt'))}</td><td>${media(l)}</td></tr>`; }).join('')}</table>`;
   const pl = Object.entries(d.planes).filter(([k, x]) => PLANES[k] && x[1] >= 2).map(([k, [a, b]]) => ({ k, a, b, q: a / b })), bien = pl.filter(x => x.q >= .5).sort((a, b) => b.q - a.q || b.b - a.b).slice(0, 5), mal = pl.filter(x => x.q < .5).sort((a, b) => a.q - b.q || b.b - a.b).slice(0, 5);
   const listaP = l => `<ul class="jue-aps">${l.map(x => `<li><span>${nombrePlan(x.k)}</span><b>${x.a}<small>de ${x.b}</small></b></li>`).join('')}</ul>`;
-  return `<div class="jue-malla">
+  return `${n ? '' : '<p class="intro">Aún no hay ninguna partida terminada. Cuenta cuando juegas las 10 jugadas o te quedas sin peones.</p>'}<div class="jue-malla">
     ${tarj('Palmarés', `<div class="sr-cifras">${cifra(n, n === 1 ? 'partida' : 'partidas')}${cifra(pct(s(ps, 'pl'), s(ps, 'pt')), 'planes acertados')}${cifra(media(ps), 'precisión')}${cifra(r.nCopas, r.nCopas === 1 ? 'copa' : 'copas')}</div>${vitrina(r)}`)}
-    ${tarj('Distintivos', `<ul class="md-dist">${dist(laurel(), 'Gran estratega', '8 planes de 10', ps.filter(p => p.lau).length, n, 'partidas')}${dist(OJO, 'Buen ojo', 'Eliges el bando que va mejor', s(conOjo, 'o'), conOjo.length, 'elecciones')}${dist(SUBE, 'Remontada', 'Empiezas peor y lo igualas o lo superas', ps.filter(p => p.rem).length, detras.length, 'veces que ibas peor')}</ul>`)}
+    ${tarj('Distintivos', `<ul class="md-dist">${dist(laurel(), 'Gran estratega', '8 de cada 10 planes', ps.filter(p => p.lau).length, n, 'partidas')}${dist(OJO, 'Buen ojo', 'Eliges el bando que va mejor', s(conOjo, 'o'), conOjo.length, 'elecciones')}${dist(SUBE, 'Remontada', 'Empiezas peor y lo igualas o lo superas', ps.filter(p => p.rem).length, detras.length, 'veces que ibas peor')}</ul>`)}
     ${tarj('Por niveles', tabla)}
     ${tarj('Tus planes', bien.length || mal.length ? `${bien.length ? `<h3>Los que mejor ves</h3>${listaP(bien)}` : ''}${mal.length ? `<h3>Los que se te escapan</h3>${listaP(mal)}` : ''}` : '<p class="nada peq">Con un par de partidas más, aquí verás cuáles reconoces y cuáles se te escapan.</p>')}</div>${tarjeta()}`;
 }
@@ -89,11 +88,11 @@ export function htmlJuego() {
 const FRASE = 'Manos bajo el culo, como Tarrasch. Piensa y luego mueve.';
 const AYUDA = { tit: 'Cómo se juega', html: `<ul>
   <li><b>Mira la posición</b> sin prisa, sacada de una partida de maestros, y elige con quién te quedas. Luego sabrás quién iba mejor, y cuánto. Elegir mal no te quita nada.</li>
-  <li><b>10 jugadas.</b> En cada una, elige tu plan entre tres y luego mueve. Hasta que no mueves no se dice si el plan era bueno. A veces valen dos.</li>
+  <li><b>10 jugadas.</b> En cada una, elige tu plan entre tres y luego mueve. Hasta que no mueves no se dice si el plan era bueno. Solo uno es el bueno, y entonces verás qué hacía la jugada. Si no hay ningún plan claro, solo mueves.</li>
   <li><b>Tienes dos peones.</b> Cae uno con cada error, y sigues desde ahí: no se vuelve atrás. Si cae el segundo, se acabó.</li>
   <li><b>Fallar solo el plan</b> no tira ningún peón: ves cuál era y su flecha.</li>
   <li><b>Oro</b>, con una imprecisión como mucho. <b>Plata</b>, con dos o tres. <b>Bronce</b>, con más. Si se te cayó un peón, en vez de copa es medalla.</li>
-  <li><b>Gran estratega:</b> 8 planes de 10. <b>Buen ojo:</b> eliges el bando que va mejor. <b>Remontada:</b> empiezas peor y acabas igualado o por delante.</li>
+  <li><b>Gran estratega:</b> aciertas 8 de cada 10 planes. <b>Buen ojo:</b> eliges el bando que va mejor. <b>Remontada:</b> empiezas peor y acabas igualado o por delante.</li>
   <li><b>Al terminar</b> ves cómo siguió la partida real y mueves lo que quieras en el tablero, con las tres mejores jugadas de Stockfish.</li>
   <li><b>Las dos listas</b> de antes de elegir, el análisis en 30 segundos y tu rutina de pensamiento, <b>se pueden cambiar</b> en <b>Inicio → Rutina</b>, con «Editar». Aquí solo se leen; lo que cambies allí sale aquí.</li>
   <li>Nada de esto toca tu Elo, tu repaso ni tus ticks.</li></ul>` };
@@ -146,8 +145,7 @@ async function partida(v, sub, { ap, pid, bando }) {
   const P = POS.find(p => p.i === (pid || (dejada?.hash === aqui && dejada.id))) || siguiente(suyas, d0, nivel); dejada = null; if (!P) return C.ir('#/medio-sin-red');
   const estrena = !d0.pos[P.i], turnoW = P.f.split(' ')[1] === 'w', puerta = `#/medio-sin-red/${sub}`, dePuerta = ap ? `?a=${encodeURIComponent(ap)}&` : '?';
   let color = 'white', js = [], turnos = [], x = null, preg = null, elegido = -1, token = 0, fallos = 0, im = 0, v0 = null, buenOjo = null, fase = 'mirar', guardada = false, repaso = null, ultCaida = null, mateado = false;
-  // En qué jugadas se buscan dos planes buenos (dos o tres de las diez) y en cuántas sale el plan del error (la mitad, si se puede)
-  let quedanDos = Math.random() < .5 ? 2 : 3, quedanError = 5;
+  let quedanError = 5;   // en cuántas de las diez sale un plan que lleva a un error (la mitad, si se puede)
   const deMi = cpBlancas => (color === 'white' ? cpBlancas : -cpBlancas), fen = () => (js.length ? js.at(-1).fen : P.f), base = +P.f.split(' ')[5] || 1;
   const probB = cp => { const p = M.probGanar(cp); return color === 'white' ? p : 100 - p; };   // cp, desde mi lado
   const etqEn = (f, san) => { const g = f.split(' '); return `${g[5]}${g[1] === 'b' ? '…' : '.'}${verSan(san)}`; }, antesDe = k => (k ? js[k - 1].fen : P.f), etq = k => etqEn(antesDe(k), js[k].san);
@@ -165,11 +163,11 @@ async function partida(v, sub, { ap, pid, bando }) {
   C.limpieza(() => { token++; repaso?.cerrar(); M.parar(); tab.cerrar(); if (fallos && !guardada) apuntar(null); });
   comunes(v, si => { if (si) MU.empezar('calma'); }, AYUDA);
   const decir = (t, s = '', cls = '') => { const m = $('#sr-msg'); m.className = 'sr-msg ' + cls; m.innerHTML = `<b>${t}</b>${s ? `<small>${s}</small>` : ''}`; }, botones = h => { $('#sr-botones').innerHTML = h; };
-  function pintarLema(cae = false) {
-    const quedan = VIDAS - fallos + (cae ? 1 : 0), n = Math.min(JUGADAS, turnos.length + (fase === 'jugar' ? 1 : 0));
-    $('#fin-lema').innerHTML = fase === 'mirar' ? `<span class="fin-txt md-frase"><b>${FRASE}</b></span>`
-      : `<span class="fin-peones${cae ? ' cae' : ''}" role="img" aria-label="${VIDAS - fallos} ${VIDAS - fallos === 1 ? 'peón' : 'peones'}">${Array.from({ length: VIDAS }, (_, i) => `<i class="${i < quedan ? '' : 'no'}">${pieza('pawn', color)}</i>`).join('')}</span>
-      <span class="fin-txt"><b>Jugada ${Math.max(1, n)} de ${JUGADAS}</b><small>Juegas con ${color === 'white' ? 'blancas' : 'negras'}</small></span><button type="button" class="md-guia-btn" data-md="guia">Guía de planes</button>`;
+  // El camino: diez casillas, la de cada jugada con su color, y tu peón (o la dama, si llegas) donde estás
+  function pintarLema(que = 'pawn') {
+    if (fase === 'mirar') { $('#fin-lema').innerHTML = `<span class="fin-txt md-frase"><b>${FRASE}</b></span>`; return; }
+    const cae = que === 'cae', hechas = turnos.length, n = Math.min(JUGADAS, Math.max(1, hechas + (fase === 'jugar' ? 1 : 0))), reserva = fase !== 'fin' && fallos < VIDAS - (cae ? 0 : 1);
+    $('#fin-lema').innerHTML = `<div class="sr-camino${cae ? ' cae' : ''}" role="img" aria-label="Jugada ${n} de ${JUGADAS}. ${VIDAS - fallos === 1 ? 'Te queda un peón' : fallos ? 'Sin peones' : 'Dos peones'}">${reserva ? `<em class="sr-reserva" title="Tu peón de reserva">${pieza('pawn', color)}</em>` : ''}${Array.from({ length: JUGADAS }, (_, i) => `<span class="${i < hechas ? `h${{ i: ' c1', m: ' cx', b: ' cx' }[turnos[i].tipo] || ''}` : ''}">${i + 1 === n ? pieza(cae ? 'pawn' : que, color) : i + 1 === JUGADAS ? '<b>♛</b>' : ''}</span>`).join('')}</div>${fase === 'fin' ? '' : '<button type="button" class="md-guia-btn" data-md="guia">Guía</button>'}`;
   }
   // --- 1. Mirar y elegir bando ---
   const lista30 = (l, t, s) => `<details class="sr-como md-lista"><summary>${t}<small>${s}</small></summary><ol>${l.map(p => `<li>${esc(p)}</li>`).join('')}</ol></details>`;
@@ -182,7 +180,7 @@ async function partida(v, sub, { ap, pid, bando }) {
   }
   let previa = null;
   function elegir(b, revancha = false) {
-    color = b === 'b' ? 'black' : 'white'; fase = 'jugar'; $('#sr-final').innerHTML = ''; tab.ponerBando(color); pintarLema(); botones('<button type="button" class="sr-btn" data-md="terminar">Terminar</button>');
+    color = b === 'b' ? 'black' : 'white'; fase = 'jugar'; $('#sr-final').innerHTML = ''; tab.ponerBando(color); pintarLema(); botones('');
     repaso = crearRepaso({ v, tab, barra, caja: $('.sr-paso'), color, marca: j => ({ b: '??', m: '?', i: '?!' }[j.tipo] || null) });
     v0 = deMi(P.v); const igual = Math.abs(v0) <= IGUAL, bien = v0 > 0; if (estrena && !revancha && !igual) buenOjo = bien ? 1 : 0;
     barra.colocar(); barra.ver(true); barra.poner(probB(v0), color);
@@ -195,17 +193,18 @@ async function partida(v, sub, { ap, pid, bando }) {
     const c = $('#md-planes'); c.hidden = false;
     c.innerHTML = preg ? preg.ops.map((o, i) => `<button type="button" data-plan="${i}" aria-pressed="${i === elegido}">${nombrePlan(o.p)}</button>`).join('') : '<button type="button" disabled>…</button>'.repeat(3);
   }
-  async function turno(msg = null, ya = null) {
+  async function turno(msg = null, ya = null, luego = null) {
     const tk = ++token, u = js.at(-1); fase = 'jugar'; x = preg = null; elegido = -1; pintarLema(); tab.poner({ fen: fen(), ultima: u?.uci }); pintarPlanes();
     if (msg) decir(...msg);
     try {
       x = await ya || await mirar(fen(), { ultima: u ? { a: u.uci.charCodeAt(2) - 97 + (u.uci[3] - 1) * 8, come: u.san.includes('x') } : null }); if (tk !== token) return; if (!x) throw new Error('sin jugadas');
       const quedan = JUGADAS - turnos.length, toca = n => n > 0 && Math.random() < n / quedan * 1.6;
-      preg = pregunta(x, { dos: toca(quedanDos), conError: toca(quedanError) }) || { ops: [], valen: [] };
-      if (preg.ops.filter(o => o.bueno).length > 1) quedanDos--; if (preg.ops.some(o => o.error)) quedanError--;
+      preg = pregunta(x, { conError: toca(quedanError) }) || { ops: [], valen: [] };
+      if (preg.ops.some(o => o.error)) quedanError--;
       if (u) u.ev = x.mejor; pintarPlanes();
       if (!preg.ops.length) { elegido = 0; $('#md-planes').hidden = true; dejarMover(); }   // no hay plan que preguntar: solo mueves
-      if (!msg && turnos.length) decir('¿Cuál es tu plan?', 'Elígelo y luego mueve');
+      if (!preg.ops.length) { if (!msg || luego) decir('Aquí, solo mueve', luego ? luego[1] : 'No hay un plan que mande'); }
+      else if (luego) decir(...luego); else if (!msg && turnos.length) decir('¿Cuál es tu plan?', 'Elígelo y luego mueve');
     } catch (e) { if (tk === token) { console.error(e); decir('Stockfish se ha parado', 'Sal y vuelve a entrar', 'rojo'); } }
   }
   const dejarMover = () => tab.poner({ fen: fen(), ultima: js.at(-1)?.uci, mio: true });
@@ -226,56 +225,58 @@ async function partida(v, sub, { ap, pid, bando }) {
       if (cae >= 8 && !fin) { decir('Stockfish mira tu jugada…'); const a = await ver(antes, 16), b = -await ver(j.fen, 16); if (tk !== token) return; cp = b; cae = caida(a, b); }   // antes de tirar un peón, se asegura
       const tipo = cae >= 15 ? 'b' : cae >= 10 ? 'm' : cae >= 5 ? 'i' : 'ok', planBien = !!op?.bueno;
       Object.assign(j, { ev: cp, cae, tipo }); const t = { k: js.length - 1, op, mejor: mejorOp, planBien, conPlan: !!op, cae, tipo, buena: sab.jugadas[0].uci, fen: antes }; turnos.push(t);
+      if (cae < 10) pintarLema();
       if (tipo === 'i') im++;
       if (tipo === 'm' || tipo === 'b') return caer(t, sab, tk, fin);
-      const nom = mejorOp ? nombrePlan(mejorOp.p) : '', floja = tipo === 'i';
+      // El porqué: si tu jugada ya lleva el plan, qué hace la tuya; si no, con cuál se hacía
+      const nom = mejorOp ? nombrePlan(mejorOp.p) : '', floja = tipo === 'i', suyo = o => y?.planes.find(z => z.p === o.p)?.q, con = o => (o.uci && o.uci !== uci ? `Con <b>${esc(etqEn(antes, tras(antes, o.uci).san))}</b>. ` : '') + (o.q || '');
       const msg = !op ? [floja ? 'Había algo mejor' : '¡Buena jugada!', '', floja ? 'ambar' : 'bien']
-        : planBien ? [op.mejor ? (floja ? 'Buen plan, jugada floja' : '¡Buen plan!') : 'Vale, pero había uno mejor', `${op.mejor ? nom : `Lo mejor: ${nom.toLowerCase()}`}${floja && !op.mejor ? '. Y la jugada, floja' : ''}`, floja ? 'ambar' : 'bien']
-          : [`El plan era ${nom.toLowerCase()}`, floja ? 'Y había una jugada mejor' : 'La jugada, bien', floja ? 'ambar' : ''];
+        : planBien ? [floja ? 'Buen plan, jugada floja' : '¡Buen plan!', suyo(op) || con(op), floja ? 'ambar' : 'bien']
+          : [`El plan era ${nom.toLowerCase()}`, `${floja || mejorOp.uci === uci ? '' : 'Tu jugada, bien. '}${con(mejorOp)}`, floja ? 'ambar' : ''];
       decir(...msg); const flecha = op && !planBien; if (floja) tab.formas([signoEn(uci.slice(2, 4), '?!')]);
       if (flecha) tab.formas([...flechasSF(antes, [mejorOp.uci]), ...(floja ? [signoEn(uci.slice(2, 4), '?!')] : [])]);
       if (fin || turnos.length >= JUGADAS) { await pausa(flecha ? 2200 : 1000); if (tk === token) acabar(fin); return; }
-      rival(tk, flecha ? 2200 : floja ? 1300 : 700, msg);
+      rival(tk, flecha ? 2600 : floja ? 1800 : 1300, msg, op ? ['¿Y ahora, qué plan?', `<i>Antes:</i> ${nom.toLowerCase()}. ${msg[1].replace('Tu jugada, bien. ', '')}`] : null);
     } catch (e) { if (tk === token) { console.error(e); js.pop(); fase = 'jugar'; dejarMover(); pintarPlanes(); decir('Stockfish se ha parado', 'Prueba otra vez', 'rojo'); } }
   }
-  async function rival(tk, espera, msg = null) {
+  async function rival(tk, espera, msg = null, luego = null) {
     try {
       const [r] = await Promise.all([M.jugadaMotor(fen(), NIVELES[nivel][1], { ply: 99 }), pausa(espera)]); if (tk !== token) return;
       const y = tras(fen(), r.uci); js.push(y); tab.poner({ fen: y.fen, ultima: y.uci }); tab.sonar(y.san);
       const c = reglas(y.fen); if (c.isCheckmate()) { fallos = VIDAS; mateado = true; y.ev = -10000; return final(null); } if (c.isDraw() || c.isStalemate()) { y.ev = 0; return acabar('tablas'); }
-      turno(msg);
+      turno(msg, null, luego);
     } catch (e) { if (tk === token) { console.error(e); decir('Stockfish se ha parado', 'Sal y vuelve a entrar', 'rojo'); } }
   }
   // Un error: cae un peón, se ve bajar la barra y se sigue desde ahí. Lo que venía (el castigo) no se enseña hasta el final
   async function caer(t, sab, tk, fin) {
     fallos++; const j = js.at(-1), ultima = fallos >= VIDAS, A = probB(sab.mejor), B = probB(j.ev); ultCaida = { ult: t.k, js: js.slice(), castigo: null, antes: A, despues: B };
-    $('#md-planes').hidden = true; tab.formas([signoEn(j.uci.slice(2, 4), t.tipo === 'b' ? '??' : '?')]); pintarLema(true); MU.caer(); efecto('mal'); if (navigator.vibrate) try { navigator.vibrate([60, 40, 120]); } catch { /* no hay */ }
+    $('#md-planes').hidden = true; tab.formas([signoEn(j.uci.slice(2, 4), t.tipo === 'b' ? '??' : '?')]); pintarLema('cae'); MU.caer(); efecto('mal'); if (navigator.vibrate) try { navigator.vibrate([60, 40, 120]); } catch { /* no hay */ }
     barra.ver(true); barra.poner(A, color); setTimeout(() => { if (tk === token) barra.poner(B, color); }, 700);
     const tit = t.op?.error ? `${nombrePlan(t.op.p)} era un error` : t.tipo === 'b' ? 'Error grave: cae un peón' : 'Error: cae un peón'; decir(tit, 'A ver qué cuesta…', 'caido'); botones('');
     let frase = '';
     if (!fin) try { const q = await juzgar(tras(t.fen, t.buena).fen, j.fen, t.fen); if (tk !== token) return; frase = q.frase; ultCaida.castigo = q.castigo; } catch { /* sin explicación */ }
     if (tk !== token) return; else frase ||= fin ? 'Con eso son tablas.' : '';
-    t.frase = frase; const buena = `Lo bueno era <b>${esc(etqEn(t.fen, tras(t.fen, t.buena).san))}</b>${t.mejor ? `: ${nombrePlan(t.mejor.p).toLowerCase()}` : ''}.`;
+    t.frase = frase; const buena = `Lo bueno era <b>${esc(etqEn(t.fen, tras(t.fen, t.buena).san))}</b>${t.mejor ? `: ${nombrePlan(t.mejor.p).toLowerCase()}. ${t.mejor.q || ''}` : '.'}`;
     const texto = `${esc(frase)} ${conSigno(sab.mejor)} → ${conSigno(j.ev)}<br>${buena}`; ultCaida.texto = [tit, texto];
     if (ultima || fin) return ultima ? final(null) : (await pausa(2200), tk === token && acabar(fin));
     decir(tit, texto, 'caido');
     if (turnos.length >= JUGADAS) { botones('<button type="button" class="sr-btn oro" data-md="fin">Ver cómo acabas</button>'); return; }
     botones('<button type="button" class="sr-btn oro" data-md="seguir">Seguir con el otro peón</button><button type="button" class="sr-btn" data-md="terminar">Terminar</button>');
   }
-  function seguir() { if (fase !== 'juzgar') return; barra.ver(false); botones('<button type="button" class="sr-btn" data-md="terminar">Terminar</button>'); decir('Te queda un peón', 'Sigues desde aquí'); rival(++token, 500, ['Te queda un peón', 'Elige plan y mueve']); }
+  function seguir() { if (fase !== 'juzgar') return; barra.ver(false); botones(''); pintarLema(); decir('Te queda un peón', 'Sigues desde aquí'); rival(++token, 500, ['Te queda un peón', 'Elige plan y mueve']); }
   // --- 4. El final ---
   function acabar(fin = null) { token++; final((fallos ? 'm-' : '') + (im <= 1 ? 'oro' : im <= 3 ? 'plata' : 'bronce'), fin); }
   function apuntar(p) {
     if (guardada) return Promise.resolve(null); guardada = true;
     const con = turnos.filter(t => t.conPlan), pl = con.filter(t => t.planBien).length, v1 = js.findLast(j => j.ev != null)?.ev ?? v0, tope = n => Math.max(-10000, Math.min(10000, Math.round(n)));
-    const z = { f: C.hoy(), i: P.i, n: nivel, c: color === 'white' ? 'w' : 'b', p, j: turnos.length, pl, pt: con.length, pr: turnos.length ? Math.round(turnos.reduce((s, t) => s + M.precisionJugada(t.cae), 0) / turnos.length) : null, im, ...(buenOjo == null ? {} : { o: buenOjo }), ...(pl >= LAUREL ? { lau: 1 } : {}), ...(p && v0 <= -50 && v1 >= -IGUAL ? { rem: 1 } : {}), v0, v1: tope(v1), ...(P.a ? { a: P.a } : {}) };
+    const z = { f: C.hoy(), i: P.i, n: nivel, c: color === 'white' ? 'w' : 'b', p, j: turnos.length, pl, pt: con.length, pr: turnos.length ? Math.round(turnos.reduce((s, t) => s + M.precisionJugada(t.cae), 0) / turnos.length) : null, im, ...(buenOjo == null ? {} : { o: buenOjo }), ...(con.length >= 6 && pl >= con.length * LAUREL / 10 ? { lau: 1 } : {}), ...(p && v0 <= -50 && v1 >= -IGUAL ? { rem: 1 } : {}), v0, v1: tope(v1), ...(P.a ? { a: P.a } : {}) };
     return guardar(d => {
       d.partidas.push(z); const y = d.pos[P.i] || {}; d.pos[P.i] = { u: Date.now(), v: (y.v || 0) + 1, l: [...new Set([...(y.l || []), nivel])] };
       for (const t of con) { const k = t.mejor.p, [a, b] = d.planes[k] || [0, 0]; d.planes[k] = [a + (t.planBien ? 1 : 0), b + 1]; }
     }).then(() => z, e => { console.error(e); return z; });
   }
   async function final(p, fin = null, dejado = false) {
-    token++; fase = 'fin'; $('#md-planes').hidden = true; pintarLema();
+    token++; fase = 'fin'; $('#md-planes').hidden = true; pintarLema(p ? 'queen' : dejado ? 'pawn' : 'cae');
     let z = null; if (dejado && !fallos) guardada = true; else z = await apuntar(p); if (!v.isConnected) return;
     raiz.dataset.zona = p === 'oro' ? 4 : 0; if (p) MU.coronar(p === 'oro'); const con = turnos.filter(t => t.conPlan), pl = con.filter(t => t.planBien).length, malas = turnos.filter(t => t.tipo === 'm' || t.tipo === 'b').length;
     const ultimo = js.findLast(j => j.ev != null)?.ev, sales = fin === 'mate' ? '¡Has dado mate!' : fin ? 'Acaba en tablas.' : ultimo == null ? '' : `Acabas ${Math.abs(ultimo) <= IGUAL ? 'igualado' : ultimo > 0 ? 'por delante' : 'por detrás'}, ${conSigno(ultimo)}.`;
@@ -291,7 +292,7 @@ async function partida(v, sub, { ap, pid, bando }) {
       ${turnos.length ? `<section class="sr-panel"><div class="sr-cifras md-cif"><div><b>${z?.pr ?? Math.round(turnos.reduce((s, t) => s + M.precisionJugada(t.cae), 0) / turnos.length)} %</b><span>precisión</span></div><div><b>${pl}<i> de ${con.length}</i></b><span>planes</span></div><div><b>${im}</b><span>${im === 1 ? 'imprecisión' : 'imprecisiones'}</span></div><div><b>${malas}</b><span>${malas === 1 ? 'error' : 'errores'}</span></div></div></section>` : ''}
       <section class="sr-panel fin-que"><h2>Cómo siguió la partida</h2><p>${quien(P.wt, P.w)} – ${quien(P.bt, P.b)} <small>${P.r.replace('1/2-1/2', '½-½')}</small><br><small>${esc(P.t)}${P.t.includes(P.y) ? '' : `, ${P.y}`}</small></p>
         <p class="sr-jugadas">${m.map((q, k) => `${!k && !q.t ? `${base}…` : q.t ? ` ${q.t}` : ''}<button type="button" data-sigue="${k}">${verSan(q.s)}</button>`).join('')}</p></section>
-      ${turnos.length ? `<details class="sr-como md-turnos"><summary>Tus planes, jugada a jugada</summary><ol class="sr-claves">${turnos.map(t => `<li><button type="button" data-ir="${t.k + 1}"><b>${etq(t.k)}</b> <span class="${{ b: 'b', m: 'm', i: 'i' }[t.tipo] || 'ok'}">${{ b: 'error grave', m: 'error', i: 'imprecisión' }[t.tipo] || 'bien'}</span>${t.op ? `<small>${t.planBien ? '✓' : '✗'} ${nombrePlan(t.op.p)}${t.op.mejor ? '' : ` · ${t.planBien ? 'mejor' : 'era'}: ${nombrePlan(t.mejor.p).toLowerCase()}`}</small>` : ''}</button></li>`).join('')}</ol></details>` : ''}`;
+      ${turnos.length ? `<details class="sr-como md-turnos"><summary>Tus planes, jugada a jugada</summary><ol class="sr-claves">${turnos.map(t => `<li><button type="button" data-ir="${t.k + 1}"><b>${etq(t.k)}</b> <span class="${{ b: 'b', m: 'm', i: 'i' }[t.tipo] || 'ok'}">${{ b: 'error grave', m: 'error', i: 'imprecisión' }[t.tipo] || 'bien'}</span>${t.op ? `<small>${t.planBien ? '✓' : '✗'} ${nombrePlan(t.op.p)}${t.op.mejor ? '' : ` · ${t.planBien ? 'mejor' : 'era'}: ${nombrePlan(t.mejor.p).toLowerCase()}`}${t.mejor.q ? `<br>${t.mejor.uci === js[t.k].uci ? '' : `Con ${esc(etqEn(t.fen, tras(t.fen, t.mejor.uci).san))}. `}${t.mejor.q}` : ''}</small>` : ''}</button></li>`).join('')}</ol></details>` : ''}`;
     maestro = m.map(q => q.u);
     if (js.length) repaso.cargar(js, roto ? ultCaida : null, { libre: true, fen0: P.f, en: roto ? ultCaida.ult + 1 : null }); else repaso.cargar([], null, { libre: true, fen0: P.f });
     if (roto) repaso.castigo();

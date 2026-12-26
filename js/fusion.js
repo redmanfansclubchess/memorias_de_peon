@@ -28,6 +28,8 @@ const CONTADORES = [
   ['ajustes', 'datos', 'woodpecker', 'ciclo', 'curso', /^(seg|bien|regular|mal)$/],
   ['ajustes', 'datos', 'calculoEst', /^(bien|fallos|no)$/],
   ['ajustes', 'datos', 'finales', 'pos', '*', /^(v|g|b|s|sn)$/],
+  ['ajustes', 'datos', 'medio', 'pos', '*', 'v'],
+  ['ajustes', 'datos', 'medio', 'planes', '*', /^[01]$/],
   ['tarjetas', /^(aciertos|fallos)$/],
 ];
 // Marcas que nunca empeoran (6.37.0, «Final sin red»): la mejor copa y el récord
@@ -40,7 +42,7 @@ const encaja = (ruta, patron) => patron.length === ruta.length && patron.every((
   p === '*' || (p instanceof RegExp ? p.test(String(ruta[i])) : p === ruta[i]));
 const esContador = ruta => CONTADORES.some(p => encaja(ruta, p));
 const llevaContadores = ruta => CONTADORES.some(p => p.length > ruta.length && encaja(ruta, p.slice(0, ruta.length)));
-const esConjunto = ruta => CONJUNTOS.has(ruta.at(-1)) || PADRES_CONJUNTO.has(ruta.at(-2));
+const esConjunto = ruta => (ruta[2] === 'medio' && (ruta.at(-1) === 'partidas' || ruta.at(-1) === 'l')) || CONJUNTOS.has(ruta.at(-1)) || PADRES_CONJUNTO.has(ruta.at(-2));
 const conId = arr => arr.length > 0 && arr.every(x => esObjeto(x) && x.id != null);
 
 // b = base, l = local, s = servidor. c = { localGana, hayBase }:
@@ -56,6 +58,7 @@ export function fusionarValor(b, l, s, ruta, c) {
   if (typeof l === 'number' && typeof s === 'number') { const m = MEJOR.find(x => encaja(ruta, x[0])); if (m) return m[1](l, s); }
   if (igual(l, s)) {
     // Iguales en los dos lados pero con contadores dentro: cada lado sumó lo suyo
+    if (c.hayBase && Array.isArray(l) && !igual(l, b) && llevaContadores(ruta)) return l.map((x, i) => fusionarValor(Array.isArray(b) ? b[i] : 0, x, s[i], [...ruta, i], c));
     if (c.hayBase && esObjeto(l) && !igual(l, b) && llevaContadores(ruta)) return fusionarObjeto(esObjeto(b) ? b : {}, l, s, ruta, c);
     return l;
   }
@@ -67,6 +70,7 @@ export function fusionarValor(b, l, s, ruta, c) {
   if (esObjeto(l) && esObjeto(s)) return fusionarObjeto(esObjeto(b) ? b : {}, l, s, ruta, c);
   if (Array.isArray(l) && Array.isArray(s)) {
     const bb = Array.isArray(b) ? b : [];
+    if (llevaContadores(ruta)) return l.map((x, i) => fusionarValor(bb[i], x, s[i], [...ruta, i], c));   // [acertados, veces]
     if ((conId(l) || !l.length) && (conId(s) || !s.length)) return fusionarPorId(bb, l, s, ruta, c);
     if (esConjunto(ruta)) return fusionarConjunto(bb, l, s, c);
   }

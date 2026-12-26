@@ -4,7 +4,7 @@
 //  le pone nombre, siempre con una lista cerrada. Un plan solo se da por bueno si se ve; si no se ve ninguno, no se pregunta.
 //  · PLANES: la lista, con su explicación (la guía del juego)
 //  · mirar(fen, { ultima }): las mejores jugadas, con lo que cuesta cada una y su plan
-//  · pregunta(x): tres planes: uno bueno (a veces dos), uno que lleva a un error (una de cada dos veces) y relleno
+//  · pregunta(x): tres planes: uno bueno (solo uno, el de la mejor jugada), uno que lleva a un error (una de cada dos veces) y relleno
 //  by Manuel Esteve
 // =====================================================================
 import * as M from './motor.js';
@@ -87,104 +87,121 @@ const alfilMalo = (b, i) => { const w = blanca(b[i]), col = (X(i) + Y(i)) % 2, P
 const zona = (b, w) => { const k = rey(b, w), f = w ? 8 : -8; return new Set([k, ...rayos(b, k, TODO, true)].flatMap(i => [i, i + f]).filter(i => i >= 0 && i < 64)); };
 
 const CLARO = 5.2;
+// (6.39.0) Para contar el porqué: las piezas por su nombre, sin notación
+const sq = i => 'abcdefgh'[X(i)] + (Y(i) + 1), col = i => 'abcdefgh'[X(i)], EL = { p: 'el peón', n: 'el caballo', b: 'el alfil', r: 'la torre', q: 'la dama', k: 'el rey' }, UN = { p: 'un peón', n: 'un caballo', b: 'un alfil', r: 'una torre', q: 'la dama' }, SIN = x => x.replace(/^(el|la) /, ''), May = x => x[0].toUpperCase() + x.slice(1), min = x => x[0].toLowerCase() + x.slice(1);
+// Qué se gana entre dos posiciones: «una torre por un caballo»
+function trueque(b0, b1, w) {
+  const pierde = l => ['q', 'r', 'b', 'n', 'p'].flatMap(c => Array(Math.max(0, b0.filter(x => x === (l ? c.toUpperCase() : c)).length - b1.filter(x => x === (l ? c.toUpperCase() : c)).length)).fill(c));
+  const el = pierde(!w), yo = pierde(w); for (const c of [...yo]) { const k = el.findIndex(x => Math.abs(VAL[x] - VAL[c]) < .5); if (k >= 0) { el.splice(k, 1); yo.splice(yo.indexOf(c), 1); } }
+  const di = l => { const n = {}; for (const c of l) n[c] = (n[c] || 0) + 1; const t = Object.entries(n).map(([c, k]) => (k === 1 ? UN[c] : `${k === 2 ? 'dos' : k} ${{ p: 'peones', n: 'caballos', b: 'alfiles', r: 'torres', q: 'damas' }[c]}`)); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] || ''; };
+  return el.length ? di(el) + (yo.length ? ` por ${di(yo)}` : '') : '';
+}
 // ---------------------------------------------------------------------
 //  QUÉ HACE ESTA JUGADA → [{ p: plan, n: lo claro que está }], de más a menos claro
 //  pv: la jugada y lo que sigue · ctx: { ultima: { a, come }, amenaza: lo que el rival ganaría si pasaras, en centipeones }
 // ---------------------------------------------------------------------
 export function planesDe(fen, pv, ctx = {}) {
-  const tarde = ctx.tarde ?? +fen.split(' ')[5] > 18, t0 = leer(fen), w = t0.w, b = t0.b, u = pv[0], a = I(u), d = I(u.slice(2)), p = b[a].toLowerCase(), f = w ? 1 : -1, r = new Map(), pon = (k, n) => { if (n > (r.get(k) || 0)) r.set(k, n); };
+  const tarde = ctx.tarde ?? +fen.split(' ')[5] > 18, t0 = leer(fen), w = t0.w, b = t0.b, u = pv[0], a = I(u), d = I(u.slice(2)), p = b[a].toLowerCase(), f = w ? 1 : -1, r = new Map(), pq = {}, pon = (k, n, q = '') => { if (n > (r.get(k) || 0)) { r.set(k, n); pq[k] = q; } }, yo = EL[p], Yo = May(yo), en = sq(d), va = `${Yo} de ${sq(a)}`;
   const ts = [t0]; for (const x of pv.slice(0, 9)) { if (!ts.at(-1).b[I(x)]) break; ts.push(mueve(ts.at(-1), x)); }
   const t1 = ts[1], n1 = t1.b, come = t1.come, kE = rey(b, !w), kY = rey(b, w), jaque = atacan(n1, kE, w).length > 0, enJaque = atacan(b, kY, !w).length > 0;
   const damas = b.includes('Q') && b.includes('q'), mio = piezasDe(b, w), suyo = piezasDe(b, !w), pocas = mio <= 13 && suyo <= 13;
   // El material, medido donde la línea se queda quieta
   let q = ts.length - 1; while (q > 1 && ts[q].come) q--; const m0 = saldo(b, w), m = k => saldo(ts[Math.min(k, ts.length - 1)].b, w) - m0, dm = m(q);
   const mE = estructura(b, !w), mE1 = estructura(ts[q].b, !w), mY = estructura(b, w), mY1 = estructura(n1, w), mYq = estructura(ts[q].b, w);
-  const responde = ts[2]?.come && I(pv[1].slice(2)) === d, quieta = !come && !jaque;
+  const responde = ts[2]?.come && I(pv[1].slice(2)) === d, quieta = !come && !jaque, vuelve = !!(come && ctx.ultima?.come && ctx.ultima.a === d);
+  // Su amenaza (g): ¿la evitas de verdad? Si en la línea buena la hace igual, no era por eso
+  const gu = ctx.golpeU, gd = gu ? I(gu.slice(2)) : -1, evita = !gu || (pv[1] !== gu && !(ts[2]?.come && I(pv[1].slice(2)) === gd)), huye = gd === a;
 
-  if (enJaque) pon('defender', 9);
-  if (come && ctx.ultima?.come && ctx.ultima.a === d) pon('recuperar', 10);
-  if (ctx.mate > 0) pon('rey', 9.5);
-  const entrega = m(2) <= -2 && m(4) <= -1.5 && m(3) <= -1;
-  if (entrega) pon('sacrificar', 9);
-  if (dm >= 1.9) pon('ganar', come && !responde ? 8.6 : 7.6); else if (dm >= .9) pon('ganar', come === 'p' && m(2) >= .9 ? 7 : 5.2);
+  if (enJaque) pon('defender', 9, 'Estás en jaque: lo primero es salir de él.');
+  if (vuelve) pon('recuperar', 10, `Te acababan de comer en ${en}, y ${yo} vuelve a comer ahí.`);
+  if (ctx.mate > 0) pon('rey', 9.5, ctx.mate === 1 ? 'Es mate.' : `Hay mate en ${ctx.mate}, y empieza aquí.`);
+  const entrega = (ctx.cp ?? 0) > -100 && m(2) <= -2 && m(4) <= -1.5 && m(3) <= -1;
+  const gana = dm >= .9 ? trueque(b, ts[q].b, w) : ''; if (entrega) pon('sacrificar', 9, `Entregas material a propósito: ${dm >= .9 && gana ? `unas jugadas después has ganado ${gana}` : dm >= -.5 ? 'unas jugadas después lo has recuperado' : 'el ataque que consigues vale más'}.`);
+  const igualan = come && come !== 'p' && responde && Math.abs(VAL[come] - VAL[p]) < .5;   // un cambio es un cambio, aunque después se gane algo
+  // Qué ataca la pieza desde ahí: lo que vale más que ella o no tiene defensa
+  const a_ = i => EL[n1[i].toLowerCase()].replace(/^el /, 'al ').replace(/^la /, 'a la ') + ` de ${sq(i)}`, presas = alcance(n1, d).filter(k => n1[k] && blanca(n1[k]) !== w && n1[k].toLowerCase() !== 'p' && (n1[k].toLowerCase() === 'k' || VAL[n1[k].toLowerCase()] > VAL[p] + .5 || !atacan(n1, k, !w).length)).sort((x, y) => (VAL[n1[y].toLowerCase()] || 99) - (VAL[n1[x].toLowerCase()] || 99)).slice(0, 2);
+  const caza = x => (presas.length ? `${Yo} ${presas[0] === kE ? `da jaque${presas[1] != null ? ` y ataca ${a_(presas[1])}` : ''}` : `ataca ${presas.length > 1 ? 'a la vez ' : ''}${presas.map(a_).join(' y ')}`}: con las mejores jugadas, acabas ganando ${x}.` : `La jugada fuerza las cosas: aunque él acierte en todo, acabas ganando ${x}.`);
+  if (vuelve || igualan) { /* ni recuperar ni cambiar es ganar */ } else if (dm >= 1.9) pon('ganar', come && !responde ? 8.6 : 7.6, come && !responde ? `${va} come en ${en}: ganas ${gana || UN[come]}.` : caza(gana || 'material')); else if (dm >= .9) pon('ganar', come === 'p' && m(2) >= .9 ? 7 : 5.2, come === 'p' && m(2) >= .9 ? `El peón de ${en} se puede comer: es un peón de más.` : caza(gana || 'un peón'));
 
   // Cambios
+  const porque = m0 >= .9 ? ' Con material de más, cada cambio te acerca a ganar.' : '', cambio = (x, i) => `Cambias ${SIN(yo) === 'dama' ? 'las damas: sin ellas hay menos peligro para los dos reyes' : `tu ${SIN(yo)} por su ${SIN(EL[x])} de ${sq(i)}`}.${porque || (x !== 'q' && libres(b, i) > libres(b, a) + 1 ? ' Esa pieza suya hacía más que la tuya.' : '')}`;
   if (come && come !== 'p' && responde && Math.abs(VAL[come] - VAL[p]) < .5) {
-    pon(p === 'q' || (ts[2] && piezasDe(ts[2].b, w) <= 10) ? 'final' : 'cambiar', 7.2); if (p !== 'q') pon('cambiar', 7);
-    if (p === 'b' && alfilMalo(b, a)) pon('mala', 8);
+    pon(p === 'q' || (ts[2] && piezasDe(ts[2].b, w) <= 10) ? 'final' : 'cambiar', 7.2, p === 'q' ? cambio(come, d) : `${cambio(come, d)} Ya quedan pocas piezas.`); if (p !== 'q') pon('cambiar', 7, cambio(come, d));
+    if (p === 'b' && alfilMalo(b, a) && libres(b, a) <= 3) pon('mala', 8, `Tu alfil de ${sq(a)} estaba tapado por tus peones: lo cambias por ${UN[come]} que sí jugaba.`);
   } else if (quieta && 'nbrq'.includes(p)) {
     const rival = alcance(n1, d).find(k => n1[k] && blanca(n1[k]) !== w && Math.abs(VAL[n1[k].toLowerCase()] - VAL[p]) < .5 && (p === 'n' || p === 'b' || alcance(n1, k).includes(d)));
     const fin = ts[Math.min(5, ts.length - 1)].b, tipo = rival != null ? n1[rival].toLowerCase() : '', hay = (x, c, l) => x.filter(z => z === (l ? c.toUpperCase() : c)).length;
-    if (rival != null && hay(fin, p, w) < hay(b, p, w) && hay(fin, tipo, !w) < hay(b, tipo, !w)) { pon(p === 'q' ? 'final' : 'cambiar', 6.6); if (p === 'q') pon('cambiar', 6); if (p === 'b' && alfilMalo(b, a)) pon('mala', 7); }
+    if (rival != null && hay(fin, p, w) < hay(b, p, w) && hay(fin, tipo, !w) < hay(b, tipo, !w)) { const o = p === 'q' ? `La dama ofrece el cambio de damas desde ${en}.${porque}` : `${Yo} ofrece el cambio desde ${en}: por su ${SIN(EL[tipo])} de ${sq(rival)}.${porque}`; pon(p === 'q' ? 'final' : 'cambiar', 6.6, o); if (p === 'q') pon('cambiar', 6, o); if (p === 'b' && alfilMalo(b, a) && libres(b, a) <= 3) pon('mala', 7, `Tu alfil de ${sq(a)} está tapado por tus peones: ofreces cambiarlo por su ${SIN(EL[tipo])}.`); }
   }
 
   if (p === 'r' || p === 'q') {
     const sin = (x, l) => !peones(n1, l).some(i => X(i) === x), x1 = X(d), x0 = X(a), abierta = x => sin(x, true) && sin(x, false);
-    if (quieta && x1 !== x0) { if (abierta(x1) && !abierta(x0)) pon('columna', p === 'r' ? 7 : 5); else if (sin(x1, w) && !sin(x0, w) && p === 'r') pon('columna', 6.2); }
-    if (quieta && p === 'r' && x1 !== x0 && abierta(x1)) pon('columna', 6);
-    if (quieta && p === 'r' && abierta(x1) && n1.some((c, i) => i !== d && X(i) === x1 && c === (w ? 'R' : 'r'))) pon('columna', 7);
-    if (p === 'r' && sube(d, w) === 6 && sube(a, w) !== 6) pon('septima', come ? 6.6 : 7.8);
+    if (quieta && x1 !== x0) { if (abierta(x1) && !abierta(x0)) pon('columna', p === 'r' ? 7 : 5, `${Yo} va a la columna ${col(d)}, que no tiene peones.`); else if (sin(x1, w) && !sin(x0, w) && p === 'r') pon('columna', 6.2, `La torre va a la columna ${col(d)}, donde no te tapa ningún peón tuyo.`); }
+    if (quieta && p === 'r' && x1 !== x0 && abierta(x1)) pon('columna', 6, `La torre va a la columna ${col(d)}, que no tiene peones.`);
+    if (quieta && p === 'r' && abierta(x1) && n1.some((c, i) => i !== d && X(i) === x1 && c === (w ? 'R' : 'r'))) pon('columna', 7, `Doblas las torres en la columna ${col(d)}, que está abierta.`);
+    if (p === 'r' && sube(d, w) === 6 && sube(a, w) !== 6) pon('septima', come ? 6.6 : 7.8, `La torre entra en ${en}, tu séptima fila: molesta a sus peones y encierra al rey.`);
   }
 
   if (p === 'p') {
     const y = sube(d, w), toca = alcance(n1, d).filter(k => n1[k] && blanca(n1[k]) !== w), palanca = toca.some(k => 'pP'.includes(n1[k])), ala = X(kE) >= 5 ? [5, 6, 7] : X(kE) <= 2 ? [0, 1, 2] : [], pasado = mY.pasados.includes(a), miAla = ala.length && ala.includes(X(kY));
-    if (pasado && quieta) pon('avanzar', y >= 4 ? 7.6 : 6.4);
-    if (!pasado && mY1.pasados.includes(d)) pon('pasado', pocas ? 7.6 : 6.4);
-    else if (mYq.pasados.length > mY.pasados.length && dm < .9) pon('pasado', pocas ? 6.8 : 5);
-    if (come === 'p') pon('abrir', 6.3); else if (palanca && y >= 3) pon('abrir', X(d) >= 2 && X(d) <= 5 ? 6.6 : 6.4);
-    if (ala.includes(X(d)) && !miAla && y >= 3 && damas && !come) pon('avalancha', y >= 4 || (ala.includes(X(d)) && X(d) >= 6) ? 7 : 6);
-    if (!come && [27, 28, 35, 36].includes(d)) pon('centro', palanca ? 6.2 : 6.6);
-    if (!come && !pasado && y >= 3) pon('espacio', toca.some(k => 'nbrqNBRQ'.includes(n1[k])) ? 6.2 : y >= 4 ? 5.6 : 5.2);
+    if (pasado && quieta) pon('avanzar', y >= 4 ? 7.6 : 6.4, `Tu peón de ${sq(a)} está pasado: en ${en} se queda a ${7 - y === 1 ? 'un paso' : `${7 - y} pasos`} de coronar.`);
+    if (!pasado && mY1.pasados.includes(d)) pon('pasado', pocas ? 7.6 : 6.4, `El peón llega a ${en} y ya no tiene peones rivales delante ni a los lados.`);
+    else if (mYq.pasados.length > mY.pasados.length && dm < .9) pon('pasado', pocas ? 6.8 : 5, `Con lo que viene, tu peón de ${sq(mYq.pasados.find(i => !mY.pasados.includes(i)) ?? d)} queda pasado.`);
+    const suP = toca.find(k => 'pP'.includes(n1[k])); if (come === 'p') pon('abrir', 6.3, `Cambias peones en ${en} y se abre la columna ${col(a)} para tus piezas.`); else if (palanca && y >= 3) pon('abrir', X(d) >= 2 && X(d) <= 5 ? 6.6 : 6.4, `El peón llega a ${en} y choca con el de ${sq(suP)}: si se cambian, se abren líneas.`);
+    if (ala.includes(X(d)) && !miAla && y >= 3 && damas && !come) pon('avalancha', y >= 4 || (ala.includes(X(d)) && X(d) >= 6) ? 7 : 6, `El peón avanza a ${en}, contra su enroque; el tuyo está en otro lado.`);
+    if (!come && [27, 28, 35, 36].includes(d)) pon('centro', palanca ? 6.2 : 6.6, `El peón ocupa ${en}, en pleno centro.`);
+    const echa = toca.find(k => 'nbrqNBRQ'.includes(n1[k])); if (!come && !pasado && y >= 3) pon('espacio', echa != null ? 6.2 : y >= 4 ? 5.6 : 5.2, echa != null ? `El peón ataca ${EL[n1[echa].toLowerCase()].replace('el ', 'al ').replace('la ', 'a la ')} de ${sq(echa)}, que tiene que irse.` : `El peón avanza a ${en}: más sitio para tus piezas y menos para las suyas.`);
     // Un pasito que le quita una casilla a una pieza suya
-    if (quieta && y <= 2) { const quita = alcance(n1, d).some(k => sube(k, w) >= 2 && b.some((c, i) => c && 'nb'.includes(c.toLowerCase()) && blanca(c) !== w && alcance(b, i).includes(k))); if (quita) pon('profilaxis', 6); else if (X(d) >= 2 && X(d) <= 5) pon('centro', 5.2); }
-    if (toca.some(k => mE.debiles.includes(k))) pon('peonDebil', 5);
+    if (quieta && y <= 2) { let quien = null; const quita = alcance(n1, d).find(k => sube(k, w) >= 2 && b.some((c, i) => c && 'nb'.includes(c.toLowerCase()) && blanca(c) !== w && alcance(b, i).includes(k) && (quien = c.toLowerCase()))); if (quita != null) pon('profilaxis', 6, `Con el peón en ${en}, su ${SIN(EL[quien])} ya no puede ir a ${sq(quita)}.`); else if (X(d) >= 2 && X(d) <= 5) pon('centro', 5.2, `El peón de ${en} sostiene el centro.`); }
+    const flojo = toca.find(k => mE.debiles.includes(k)); if (flojo != null) pon('peonDebil', 5, `Ataca su peón de ${sq(flojo)}, que ningún otro peón defiende.`);
   } else if (p === 'k') {
-    if (Math.abs(d - a) === 2) pon('salvo', 9);
-    else if (!damas) { const c = i => Math.abs(X(i) - 3.5) + Math.abs(Y(i) - 3.5); if (c(d) < c(a) || sube(d, w) > sube(a, w)) pon('activar', 7); else pon('salvo', 4.5); }
-    else if (!enJaque) pon('salvo', 6);
+    if (Math.abs(d - a) === 2) pon('salvo', 9, 'Enrocas: el rey se esconde y la torre sale a jugar.');
+    else if (!damas) { const c = i => Math.abs(X(i) - 3.5) + Math.abs(Y(i) - 3.5); if (c(d) < c(a) || (sube(d, w) > sube(a, w) && sube(d, w) >= 2)) pon('activar', 7, `Ya no hay damas: el rey va a ${en} y es una pieza más.`); else pon('salvo', 4.5, `El rey se aparta a ${en}.`); }
+    else if (!enJaque) pon('salvo', 6, `El rey se aparta a ${en}, donde estará más tranquilo.`);
   } else {
     const casa = ((p === 'n' && [1, 6].includes(X(a))) || (p === 'b' && [2, 5].includes(X(a)))) && sube(a, w) === 0;
-    if (casa && !come) pon(tarde ? 'peor' : 'desarrollo', 7);   // pasada la 18, ya no se dice «desarrollo»: es tu peor pieza
+    if (casa && !come) pon(tarde ? 'peor' : 'desarrollo', 7, `${va} seguía en su casa, y ahora juega desde ${en}.`);   // pasada la 18, ya no se dice «desarrollo»: es tu peor pieza
     const apoyo = atacan(n1, d, w).some(i => 'pP'.includes(n1[i]));
-    if (!come && p !== 'q' && agujero(b, d, w)) { if (p === 'n') pon('casilla', apoyo ? 7.6 : atacan(n1, d, w).length ? 6.6 : 5.5); else if (p === 'b' && apoyo) pon('casilla', 6.2); else if (p === 'r' && apoyo) pon('casilla', 6); }
+    if (!come && p !== 'q' && agujero(b, d, w)) { const q = `${Yo} va a ${en}: ningún peón suyo lo puede echar${apoyo ? ', y uno tuyo lo sostiene' : ''}.`.replace(p === 'r' ? 'lo puede' : '~', 'la puede').replace(p === 'r' ? 'tuyo lo' : '~', 'tuyo la'); if (p === 'n') pon('casilla', apoyo ? 7.6 : atacan(n1, d, w).length ? 6.6 : 5.5, q); else if (p === 'b' && apoyo) pon('casilla', 6.2, q); else if (p === 'r' && apoyo) pon('casilla', 6, q); }
     // El camino hacia ella: la misma pieza llega en la siguiente
-    if (quieta && p === 'n' && pv[2] && I(pv[2]) === d && !ts[3]?.come && agujero(b, I(pv[2].slice(2)), w) && sube(I(pv[2].slice(2)), w) >= 4) pon('casilla', 6.4);
-    if (quieta && (p === 'n' || p === 'b') && [27, 28, 35, 36].includes(d)) pon('centro', 5.6);
+    if (quieta && p === 'n' && pv[2] && I(pv[2]) === d && !ts[3]?.come && agujero(b, I(pv[2].slice(2)), w) && sube(I(pv[2].slice(2)), w) >= 4) pon('casilla', 6.4, `El caballo va camino de ${pv[2].slice(2, 4)}, donde ningún peón suyo lo puede echar.`);
+    if (quieta && (p === 'n' || p === 'b') && [27, 28, 35, 36].includes(d)) pon('centro', 5.6, `${Yo} se planta en ${en}, en pleno centro.`);
     if (quieta) {
       const g = libres(n1, d) - libres(b, a), peor = b.every((c, i) => !c || i === a || blanca(c) !== w || !'nbrNBR'.includes(c) || libres(b, i) >= libres(b, a));
-      pon('peor', peor && g >= 2 ? 6 : g >= 3 ? 5.2 : g > 0 ? 4.2 : 3);
+      pon('peor', peor && g >= 2 ? 6 : g >= 3 ? 5.2 : g > 0 ? 4.2 : 3, g > 0 ? `${va} solo tenía ${libres(b, a)} ${libres(b, a) === 1 ? 'casilla buena' : 'casillas buenas'}; en ${en} tiene ${libres(n1, d)}.`.replace(libres(b, a) > 3 ? 'solo ' : '~', '').replace('solo tenía 0 casillas buenas', 'no tenía ninguna casilla buena') : `${Yo} busca un sitio mejor en ${en}.`);
     }
   }
 
   // Lo que ataca: peones débiles, pasados y el rey
   if ('nbrqk'.includes(p) && !come) {
     const antes = new Set(alcance(b, a)), ahora = alcance(n1, d).filter(k => !antes.has(k)), xr = p === 'r' || p === 'q' ? peones(n1, !w).filter(k => X(k) === X(d) && X(a) !== X(d)) : [];
-    if ([...ahora, ...xr].some(k => mE.debiles.includes(k))) pon('peonDebil', 6.3);
+    const bl = [...ahora, ...xr].find(k => mE.debiles.includes(k)); if (bl != null) pon('peonDebil', 6.3, `${Yo} apunta al peón de ${sq(bl)}, que ningún otro peón defiende.`);
     for (const s of mE.pasados) {
-      if (sube(s, !w) < 3) continue; const x = X(s) === X(d) && (Y(d) - Y(s)) * f < 0; if (x && Math.abs(Y(d) - Y(s)) === 1) pon('frenar', 7.4); else if ((x && p !== 'q') || ahora.includes(s)) pon('frenar', sube(s, !w) >= 4 ? 6.7 : 5.4);
+      if (sube(s, !w) < 3) continue; const x = X(s) === X(d) && (Y(d) - Y(s)) * f < 0; if (x && Math.abs(Y(d) - Y(s)) === 1) pon('frenar', 7.4, `${Yo} se pone delante de su peón pasado de ${sq(s)}, que ya no avanza.`); else if ((x && p === 'r') || ahora.includes(s)) pon('frenar', sube(s, !w) >= 4 ? 6.7 : 5.4, `${Yo} vigila su peón pasado de ${sq(s)}.`);
     }
-  } else if (mE.pasados.includes(d) && sube(d, !w) >= 3) pon('frenar', 6.5);
+  } else if (mE.pasados.includes(d) && sube(d, !w) >= 3) pon('frenar', 6.5, `Te comes su peón pasado de ${en}.`);
   if (p !== 'k' && p !== 'p' && damas) {
     const z = zona(b, !w), pega = (x, i) => alcance(x, i).filter(k => z.has(k)).length, cuantos = n1.reduce((s, c, i) => s + (c && blanca(c) === w && !'kKpP'.includes(c) && pega(n1, i) ? 1 : 0), 0), mas = pega(n1, d) - pega(b, a);
-    if (mas > 0 && cuantos >= 3) pon('rey', cuantos >= 4 || jaque ? 7 : 6.3); else if (mas > 0 && cuantos === 2) pon('rey', jaque ? 5.6 : 4.8);
+    const at = `${Yo} se suma al ataque: ya son ${cuantos} piezas mirando a su rey.`; if (mas > 0 && cuantos >= 3) pon('rey', cuantos >= 4 || jaque ? 7 : 6.3, at); else if (mas > 0 && cuantos === 2) pon('rey', jaque ? 5.6 : 4.8, at);
   }
-  if (jaque && !come && damas) pon('rey', 5.8);
+  if (jaque && !come && damas) pon('rey', 5.8, 'El jaque le obliga a responder y no le deja tiempo.');
   // Debilidades que se crean, y las propias que se tapan
-  if ((come || p === 'p') && mE1.debiles.length > mE.debiles.length && dm > -.9) pon('crear', mE1.debiles.length - mE.debiles.length > 1 ? 6.2 : 5.5);
+  if ((come || (p === 'p' && alcance(n1, d).some(k => n1[k] && 'pP'.includes(n1[k]) && blanca(n1[k]) !== w))) && mE1.debiles.length > mE.debiles.length && dm > -.9) pon('crear', mE1.debiles.length - mE.debiles.length > 1 ? 6.2 : 5.5, `Con lo que viene, su peón de ${sq(mE1.debiles.find(i => !mE.debiles.includes(i)) ?? mE1.debiles[0])} se queda sin otro peón que lo defienda.`);
   if (quieta && 'nbrq'.includes(p)) {
-    const antes = new Set(alcance(b, a)); for (const s of alcance(n1, d)) if (!antes.has(s) && agujero(b, s, !w) && sube(s, w) <= 4 && atacan(b, s, !w).some(i => 'nN'.includes(b[i])) && !b[s]) pon('tapar', 5.4);
+    const antes = new Set(alcance(b, a)); for (const s of alcance(n1, d)) if (!antes.has(s) && agujero(b, s, !w) && sube(s, w) <= 4 && atacan(b, s, !w).some(i => 'nN'.includes(b[i])) && !b[s] && !atacan(b, s, w).length) pon('tapar', 5.4, `${Yo} vigila ${sq(s)}, por donde se te podía colar su caballo.`);
   }
   // Amenazas del rival: pararlas, o crear una mayor
   const am = ctx.amenaza || 0;
-  if (!enJaque && am >= 130) { if (jaque || dm >= .9 || entrega) pon('contra', 6.9); else if (quieta || p === 'k') pon('defender', Math.max(0, ...r.values()) >= 6.5 ? 5.6 : 6.9); }   // si además hace otra cosa clara, ese es el plan (y defenderte también vale)
-  else if (!enJaque && am >= 70 && quieta) pon('profilaxis', 5.2);
-  if (ctx.zugzwang) pon('zugzwang', 9);
+  if (!enJaque && am >= 130) { const gol = ctx.golpe || 'algo serio'; if (jaque || (come && dm >= .9) || (dm >= 1.9 && !huye) || entrega) pon('contra', 6.9, `Él amenaza ${gol}, pero lo tuyo llega antes.`); else if (evita && (quieta || p === 'k')) pon('defender', Math.max(0, ...r.values()) >= 6.5 ? 5.6 : 6.9, `Él amenaza ${gol}: ${huye ? 'te quitas de ahí a tiempo' : 'con esto lo evitas'}.`); }   // si además hace otra cosa clara, ese es el plan (y defenderte también vale)
+  else if (!enJaque && am >= 70 && quieta && evita) pon('profilaxis', 5.2, `Él quería ${ctx.golpe || 'mejorar'}: se lo quitas antes.`);
+  if (ctx.zugzwang) pon('zugzwang', 9, 'Le toca mover, y cualquier jugada lo empeora.');
   // Una jugada tranquila que prepara la siguiente: el plan es el de la siguiente (torre a b1 para avanzar b4)
   if (!ctx.detras && quieta && !enJaque && pv[2] && ts.length > 3 && Math.max(0, ...r.values()) < 6.2) {
-    const c = ts[2]; if (c.b[I(pv[2])] && !(atacan(c.b, rey(c.b, w), !w).length)) for (const y of planesDe(aFen(c), pv.slice(2), { detras: true, tarde, ultima: { a: I(pv[1].slice(2)), come: c.come } })) if (y.n >= 6 && !['recuperar', 'defender', 'ganar', 'salvo', 'cambiar', 'final'].includes(y.p)) pon(y.p, y.n - .8);
+    // Solo si de verdad la prepara: es la misma pieza, le deja el paso libre o la apoya
+    const c = ts[2], de = I(pv[2]), al = I(pv[2].slice(2)), misma = de === d, paso = !misma && alcance(c.b, de).includes(al) && !(alcance(b, de).includes(al)) && b[de] === c.b[de], apoya = !misma && ts[3] && 'pP'.includes(c.b[de]) && alcance(ts[3].b, d).includes(al);
+    if (c.b[de] && (misma || paso || apoya) && !(atacan(c.b, rey(c.b, w), !w).length)) for (const y of planesDe(aFen(c), pv.slice(2), { detras: true, tarde, ultima: { a: I(pv[1].slice(2)), come: c.come } })) if (y.n >= 6 && !['recuperar', 'defender', 'ganar', 'salvo', 'cambiar', 'final'].includes(y.p)) pon(y.p, y.n - .8, y.q ? `${misma ? 'Es el primer paso' : 'Prepara la siguiente'}: ${min(y.q)}` : '');
   }
-  if (!ctx.detras && !Object.keys(PLANES).some(k => (r.get(k) || 0) >= CLARO)) pon(p === 'p' ? 'espacio' : p === 'k' ? 'salvo' : come ? 'cambiar' : 'peor', CLARO);   // nada urgente: mejorar lo que menos hace
-  return [...r].map(([k, n]) => ({ p: k, n })).sort((x, y) => y.n - x.n);
+  return [...r].map(([k, n]) => ({ p: k, n, q: pq[k] })).sort((x, y) => y.n - x.n);
 }
 
 // ---------------------------------------------------------------------
@@ -193,12 +210,12 @@ export function planesDe(fen, pv, ctx = {}) {
 const pierde = (mejor, cp) => M.probGanar(mejor) - M.probGanar(cp);
 export async function mirar(fen, { ultima = null, depth = 13, multipv = 10 } = {}) {
   const l = (await M.buscar({ fen, depth, multipv })).lineas.filter(x => x.pv?.length); if (!l.length) return null;
-  const mejor = M.cpDe(l[0]), t = leer(fen), enJaque = atacan(t.b, rey(t.b, t.w), !t.w).length > 0; let amenaza = 0;
+  const mejor = M.cpDe(l[0]), t = leer(fen), enJaque = atacan(t.b, rey(t.b, t.w), !t.w).length > 0; let amenaza = 0, golpe = '', golpeU = null;
   if (!enJaque) {   // ¿qué haría él si tú pasaras?
     const g = fen.split(' '); g[1] = g[1] === 'w' ? 'b' : 'w'; g[3] = '-'; g[4] = '0';
-    try { const y = (await M.buscar({ fen: g.join(' '), depth: Math.min(11, depth) })).lineas[0]; if (y) amenaza = Math.max(0, Math.min(1000, mejor) + Math.min(1000, M.cpDe(y))); } catch { /* sin amenaza */ }
+    try { const y = (await M.buscar({ fen: g.join(' '), depth: Math.min(11, depth) })).lineas[0]; if (y) { amenaza = Math.max(0, Math.min(1000, mejor) + Math.min(1000, M.cpDe(y))); const de = t.b[I(y.pv[0])]?.toLowerCase(), a = I(y.pv[0].slice(2)), que = t.b[a]?.toLowerCase(); golpeU = y.pv[0]; golpe = y.mate > 0 ? 'darte mate' : que ? `comerte ${EL[que]} de ${sq(a)}` : de ? `llevar ${EL[de]} a ${sq(a)}` : ''; } } catch { /* sin amenaza */ }
   }
-  const jugadas = l.map(x => { const cp = M.cpDe(x); return { uci: x.pv[0], cp, pv: x.pv, cae: Math.max(0, pierde(mejor, cp)), planes: planesDe(fen, x.pv, { ultima, amenaza: amenaza - 40, mate: x.mate }) }; });
+  const jugadas = l.map(x => { const cp = M.cpDe(x); return { uci: x.pv[0], cp, pv: x.pv, cae: Math.max(0, pierde(mejor, cp)), planes: planesDe(fen, x.pv, { ultima, amenaza: amenaza - 40, golpe, mate: x.mate, golpeU, cp }) }; });
   return { fen, mejor, amenaza, jugadas };
 }
 
@@ -209,13 +226,11 @@ const VECINOS = { defender: 'contra profilaxis salvo tapar', contra: 'defender g
   rey: 'avalancha sacrificar abrir contra', cambiar: 'final mala recuperar ganar crear', final: 'cambiar mala', mala: 'cambiar peor', desarrollo: 'peor salvo centro columna', peor: 'desarrollo casilla columna profilaxis centro tapar', columna: 'septima desarrollo peor peonDebil', septima: 'columna peonDebil rey', casilla: 'peor centro', peonDebil: 'crear ganar columna', crear: 'peonDebil abrir cambiar',
   pasado: 'avanzar abrir', avanzar: 'pasado espacio', frenar: 'peonDebil profilaxis defender', salvo: 'defender desarrollo activar profilaxis', activar: 'salvo peor', ganar: 'peonDebil contra cambiar recuperar', recuperar: 'ganar cambiar', sacrificar: 'abrir rey ganar', tapar: 'profilaxis defender peor', zugzwang: 'frenar profilaxis' };
 const RAROS = ['zugzwang', 'sacrificar', 'crear', 'tapar', 'profilaxis', 'septima', 'mala'];
-export function pregunta(x, { azar = Math.random, conError = true, dos = false } = {}) {
+export function pregunta(x, { azar = Math.random, conError = true } = {}) {
   if (!x) return null; const [j0] = x.jugadas, claro = j0.planes[0]; if (!claro || claro.n < CLARO) return null;
   const buenas = x.jugadas.filter(j => j.cae < 5), valen = new Map();
-  for (const j of buenas) for (const [i, y] of j.planes.entries()) if ((i < 2 || y.n >= CLARO) && !(valen.get(y.p)?.cae <= j.cae)) valen.set(y.p, { p: y.p, bueno: true, uci: j.uci, cae: j.cae, n: y.n, i });
-  const ops = [{ ...valen.get(claro.p), mejor: true, uci: j0.uci, cae: 0 }];
-  // Un segundo plan que también vale: el de otra jugada buena, aunque sea algo peor
-  if (dos) { const z = buenas.slice(1).find(j => j.planes[0]?.p !== claro.p && j.planes[0]?.n >= CLARO); if (z) ops.push({ p: z.planes[0].p, bueno: true, uci: z.uci, cae: z.cae }); }
+  for (const j of buenas) for (const [i, y] of j.planes.entries()) if ((i < 2 || y.n >= CLARO) && !(valen.get(y.p)?.cae <= j.cae)) valen.set(y.p, { p: y.p, bueno: true, uci: j.uci, cae: j.cae, n: y.n, i, q: y.q });
+  const ops = [{ ...valen.get(claro.p), mejor: true, uci: j0.uci, cae: 0, q: claro.q }];
   const usados = new Set([...valen.keys(), ...ops.flatMap(o => (VECINOS[o.p] || '').split(' '))]);
   // El plan del error: suena bien, pero su jugada pierde algo
   if (conError) { const malos = x.jugadas.filter(j => j.cae >= 10 && j.planes[0]?.n >= CLARO && !usados.has(j.planes[0].p)); if (malos.length) { const sin = malos.filter(j => j.planes[0].p !== 'sacrificar'), m = sin.length && azar() < .7 ? sin : malos, z = m[Math.floor(azar() * Math.min(3, m.length))]; ops.push({ p: z.planes[0].p, bueno: false, error: true, uci: z.uci, cae: z.cae }); usados.add(z.planes[0].p); } }

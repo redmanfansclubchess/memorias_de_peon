@@ -301,13 +301,15 @@ async function pruebas() {
   {
     const M = await imp('motor.js'), L = await (await W.fetch('/app/js/medio.json')).json();
     apunta(L.length === 200 && new Set(L.map(p => p.i)).size === 200 && L.filter(p => p.a).length === 70 && L.every(p => p.f && p.r && p.c && Number.isFinite(p.v)), 'Medio juego: 200 posiciones, 70 de ellas desde una apertura');
+    await ir('#/progreso?tab=juego&de=medio', 700); const vacias = $$('.jue-malla .tarjeta').length;   // (6.39.0) sin partidas, también las estadísticas
     await ir('#/medio-sin-red', 1000); const puertas = $$('.sr-puertas a').length;
     const P = L.find(p => p.f.split(' ')[1] === 'w' && Math.abs(p.v) < 60);
     await ir('#/medio-sin-red/libre?p=' + P.i, 1800);
     const listas = $$('main details').length, cambiar = /Inicio → Rutina/.test($('.md-cambiar')?.innerText || ''); $('[data-bando="w"]')?.click();
-    let planes = 0, jugadas = 0;
+    let planes = 0, jugadas = 0, sinPlan = 0, terminar = 0, casillas = 0;
     for (let i = 0; i < 12 && !$('[data-md="otra"]'); i++) {
-      await hasta(() => ($$('[data-plan]').length && !$('[data-plan][aria-pressed="true"]')) || $('[data-md="otra"]'), 25000); if ($('[data-md="otra"]')) break;
+      await hasta(() => ($$('[data-plan]').length && !$('[data-plan][aria-pressed="true"]')) || (/solo mueve/i.test($('#sr-msg')?.innerText || '') && $('#md-planes')?.hidden) || $('[data-md="otra"]'), 25000); if ($('[data-md="otra"]')) break;
+      if ($('#md-planes').hidden) sinPlan++; if ($('[data-md="terminar"]')) terminar++; casillas = Math.max(casillas, $$('.sr-camino > span').length);
       if ($$('[data-plan]').length === 3) planes++;
       $('[data-plan]')?.click(); await w(300);
       const z = (await M.buscar({ fen: fenTab('w'), depth: 13 })).lineas[0].pv[0]; await mueve(z); jugadas++;
@@ -315,7 +317,8 @@ async function pruebas() {
       await w(900);
     }
     const fin = await hasta(() => $('[data-md="otra"]'), 20000), g = D.lista('ajustes')[0].datos.medio;
-    apunta(puertas === 2 && listas >= 2 && cambiar && planes >= jugadas - 1 && (jugadas >= 9 || /mate|tablas/i.test($('#sr-msg')?.innerText || '')), `Medio juego: dos puertas, las listas antes de elegir y tres planes por jugada (${planes} de ${jugadas})`);
+    apunta(puertas === 2 && listas >= 2 && cambiar && planes + sinPlan >= jugadas - 1 && planes >= 4 && (jugadas >= 9 || /mate|tablas/i.test($('#sr-msg')?.innerText || '')), `Medio juego: dos puertas, las listas antes de elegir y tres planes por jugada (${planes} de ${jugadas}; ${sinPlan} sin plan claro)`);
+    apunta(vacias === 4 && casillas === 10 && !terminar, 'Medio juego: diez casillas, sin «Terminar» bajo los planes y estadísticas también sin partidas');
     apunta(!!fin && g?.partidas?.length === 1 && !!g.pos[P.i], 'Medio juego: diez jugadas, el final y sus números guardados');
     $('[data-paso="-1"]')?.click(); await w(400); $('[data-paso="-1"]')?.click();   // si acabó en mate, un paso atrás
     apunta(!!await hasta(() => $$('.sr-tres [data-uci]').length >= 1, 9000), 'Tablero libre: las mejores jugadas (tres, si las hay)' + ($$('.sr-tres [data-uci]').length >= 1 ? '' : ' · ' + $$('.sr-tres [data-uci]').length + ' · ' + ($('.sr-paso')?.innerText || '').slice(0, 60) + ' · ' + W.location.hash));
