@@ -12,7 +12,8 @@
 // =====================================================================
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
 import { reglas } from './freestyle.js';
-import { verSan, motivoError } from './tablero.js';
+import { verSan, motivoError, dePgn, completarFlechas } from './tablero.js';
+import { balance } from './calculo.js';
 import { sugerirConIdeas } from './comentar.js';
 
 // Los conceptos: clave → nombre (el de la ficha), grupo, tipo de error y qué repasar
@@ -55,6 +56,7 @@ export const GRUPOS = {
 
 const VALOR = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 const PIEZA = { p: 'el peón', n: 'el caballo', b: 'el alfil', r: 'la torre', q: 'la dama', k: 'el rey' };
+const enMinus = t => t[0].toLowerCase() + t.slice(1);   // solo la primera letra: «Rf6» no es «rf6»
 const mover = (c, m) => { try { return c.move(typeof m === 'string' ? m : { from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] || undefined }); } catch { return null; } };
 // «18.Cd5» o «18…Cd5» (en tu notación)
 const etq = (fen, san) => { const p = fen.split(' '); return `${p[5] || 1}.${p[1] === 'b' ? '..' : ''}${verSan(san)}`; };
@@ -109,7 +111,7 @@ export function explicarError(ej, x) {
       const defendida = c.isAttacked(r.to, yo);
       if (!defendida || VALOR[r.piece] < VALOR[r.captured]) {
         const quien = r.to === (mover(reglas(fen), mia.san)?.to) ? 'que acababas de mover ' : '';
-        return res('colgaste', `Con ${etq(fen, mia.san)} dejaste ${PIEZA[r.captured]} ${quien}en ${r.to} ${defendida ? `a tiro de ${PIEZA[r.piece]}, que vale menos` : 'sin defensa'}, y tu rival se lo llevó con ${etq(fenTras, resp.san)}. ${tMejor}.`);
+        return res('colgaste', `Con ${etq(fen, mia.san)} dejaste ${PIEZA[r.captured]} ${quien}en ${r.to} ${defendida ? `a tiro ${/^el /.test(PIEZA[r.piece]) ? 'del ' + PIEZA[r.piece].slice(3) : 'de ' + PIEZA[r.piece]}, que vale menos` : 'sin defensa'}, y tu rival se ${/^la /.test(PIEZA[r.captured]) ? 'la' : 'lo'} llevó con ${etq(fenTras, resp.san)}. ${tMejor}.`);
       }
     }
   }
@@ -144,21 +146,86 @@ export function explicarError(ej, x) {
       if (mot === 'directa') return res('directa', `${tMejor}: una jugada directa (${/[+#]/.test(mejor) ? 'jaque' : 'captura'}).${porque}`);
       // 4) DE PLAN
       const piezas = (fen.split(' ')[0].match(/[qrbnQRBN]/g) || []).length;
-      if (piezas === 0) return res('final-peones', `En el final de peones, ${tMejor.toLowerCase()}${tLinea()}.`);
+      if (piezas === 0) return res('final-peones', `En el final de peones, ${enMinus(tMejor)}${tLinea()}.`);
       if (x.ply < 20) {
         const m0 = reglas(fen).move(mia.san);
         if (m0?.piece === 'q' && x.ply < 14) return res('dama-pronto', `Sacaste la dama demasiado pronto con ${etq(fen, mia.san)}. ${tMejor}.`);
         if (ideas.includes('desarrollo')) return res('desarrollo', `En la apertura, mejor desarrollar: ${etq(fen, mejor)}.${porque}`);
         if (ideas.includes('centro')) return res('centro', `En la apertura, el centro: ${etq(fen, mejor)}.${porque}`);
-        return res('apertura', `En la apertura, ${tMejor.toLowerCase()}.${porque}`);
+        return res('apertura', `En la apertura, ${enMinus(tMejor)}.${porque}`);
       }
-      if (piezas <= 4) return res('final', `En el final, ${tMejor.toLowerCase()}${tLinea()}.`);
+      if (piezas <= 4) return res('final', `En el final, ${enMinus(tMejor)}${tLinea()}.`);
       const pos = ['ruptura', 'centro', 'columna', 'septima', 'puesto', 'pasado', 'ataque-rey', 'desarrollo'].find(i => ideas.includes(i));
       if (pos) return res(pos, `${tMejor}.${porque}`);
     }
   }
   // 5) Nada a simple vista: cálculo
   return res('calculo', `${tMejor}${tLinea()}. La diferencia se ve unas jugadas después.`);
+}
+
+// (6.40.0) UN ERROR TUYO, HECHO EJERCICIO, sin que tengas que escribir nada: la línea de Stockfish, cortada donde ya se ve
+// (de 1 a 4 jugadas tuyas, casi siempre 2 o 3), con un comentario en cada jugada, tus flechas y pistas que no nombran la pieza.
+//  ej: la partida leída · x: el error · signo: «??» · → { sol: el ejercicio leído, fen, pistas } o null
+export function ejercicioDeError(ej, x, signo = '') {
+  const fen = x.ply ? ej.jugadas[x.ply - 1]?.fen : ej.fen0, mia = ej.jugadas[x.ply]; if (!fen || !mia) return null;
+  const yo = fen.split(' ')[1], c = reglas(fen), pasos = [];
+  for (const s of (x.linea?.length ? x.linea : [x.mejor]).slice(0, 8)) { const m = mover(c, String(s || '').replace(/[?!]+$/, '')); if (!m) break;
+    pasos.push({ san: m.san, uci: m.from + m.to + (m.promotion || ''), a: m.to, come: !!m.captured, fen: c.fen(), mate: c.isCheckmate(), recapturable: c.isAttacked(m.to, yo === 'w' ? 'b' : 'w') }); }
+  if (!pasos.length) return null;
+  // El material se cuenta desde antes de la jugada del rival si acababa de comer: recuperar lo tuyo no es ganar
+  const antes = x.ply > 0 && /x/.test(ej.jugadas[x.ply - 1].san) ? (x.ply > 1 ? ej.jugadas[x.ply - 2].fen : ej.fen0) : fen;
+  const n = largo(antes, pasos, yo), l = pasos.slice(0, n);
+  const sol = dePgn(`[SetUp "1"]\n[FEN "${fen}"]\n\n${l.map(p => p.san).join(' ')} *`); if (sol.jugadas.length !== n) return null;
+  const pistas = {}, ex = explicarError(ej, x), previaRival = ej.jugadas[x.ply - 1] || null;
+  l.forEach((p, k) => {
+    const f = k ? l[k - 1].fen : fen, mio = k % 2 === 0, { texto, ideas } = sugerirConIdeas(f, p.uci, p.san, k ? l[k - 1] : previaRival);
+    // Los avisos («Cuidado», «Ojo») son para quien elige; aquí ya está elegida, y en la del rival chivarían la siguiente
+    const partes = [texto.replace(/(^|\s)(Cuidado|Ojo): [^.]*\./g, '').trim() || (mio ? 'La mejor para Stockfish: deja tus piezas mejor puestas.' : '')];
+    if (!mio) partes.push(reglas(f).moves().length === 1 ? 'Es su única jugada.' : 'Es su mejor respuesta, según Stockfish.');
+    if (k === 0) partes.push(`En la partida jugaste ${etq(fen, mia.san)}${signo}${costo(ej, x.ply, antes, yo) || evaluacion(x.ev)}.`);
+    if (k === n - 1 && !p.mate) { const b = balance(antes, p.fen, yo); if (b.saldo > 0 && (b.gana || b.corona)) partes.push(b.corona ? 'Y consigues una dama nueva.' : `En total, ganas ${b.gana}${b.pierde ? ` a cambio de ${b.pierde}` : ''}.`); else if (b.saldo <= -2 && b.pierde) partes.push(`Entregas ${b.pierde}${b.gana ? ` por ${b.gana}` : ''}, y aun así es lo mejor según Stockfish.`); }
+    sol.jugadas[k].comentario = partes.filter(Boolean).join(' ');
+    if (mio) pistas[k] = pistaDe(f, p, ideas, l, k, k === 0 ? ex : null);
+  });
+  completarFlechas(sol, yo);
+  return { sol, fen, pistas };
+}
+// Dónde cortar: en el mate; si ganas material, en cuanto lo tienes y ya no te lo quitan; si no, tras 2 o 3 jugadas tuyas
+function largo(antes, pasos, yo) {
+  const mate = pasos.findIndex((p, k) => p.mate && k % 2 === 0); if (mate >= 0 && mate < 7) return mate + 1;
+  const mias = [1, 3, 5, 7].filter(n => n <= pasos.length), gana = n => balance(antes, pasos[n - 1].fen, yo).saldo;
+  const quieta = n => (pasos[n] ? !pasos[n].come : !(pasos[n - 1].come && pasos[n - 1].recapturable));
+  const fin = mias.filter(quieta); if (!fin.length) return mias.includes(5) ? 5 : mias.at(-1);
+  const total = gana(fin.at(-1));
+  if (total > 0) return fin.find(n => gana(n) >= total);
+  // Un sacrificio no se corta a medias: hasta que recuperas lo que se recupera
+  return [3, 5, 7].find(n => fin.includes(n) && gana(n) >= total) || fin.at(-1);
+}
+// Lo que te costó de verdad en la partida, si se vio enseguida: « y perdiste un caballo»
+function costo(ej, ply, antes, yo) {
+  for (let k = ply + 1; k <= ply + 6 && ej.jugadas[k]; k++) {
+    if (/#/.test(ej.jugadas[k].san) && (k - ply) % 2) return ' y te dieron mate';
+    if (/x/.test(ej.jugadas[k + 1]?.san || '')) continue;   // a medio cambio no se cuenta
+    const b = balance(antes, ej.jugadas[k].fen, yo);
+    if (b.saldo <= -2 && b.pierde) return ` y perdiste ${b.pierde}${b.gana ? ` por ${b.gana}` : ''}`;
+  }
+  return '';
+}
+const evaluacion = ev => { const x = String(ev || '').split(' → '); return x.length === 2 ? `: la evaluación pasó de ${x.map(t => t.replace('.', ',')).join(' a ')}` : ''; };
+// Una pista que orienta sin decir la pieza ni la jugada
+function pistaDe(fen, p, ideas, l, k, ex) {
+  if (p.mate) return 'Hay mate: busca el jaque que no deja salida.';
+  if (l.at(-1).mate) return 'El rey rival está en peligro: mira todos tus jaques.';
+  if (ideas.includes('doble')) return '¿Puedes amenazar dos cosas a la vez?';
+  if (/\+/.test(p.san)) return 'Empieza por los jaques.';
+  if (reglas(fen).inCheck()) return 'Estás en jaque: elige bien cómo salir.';
+  if (p.come) return 'Mira qué puedes capturar y quién lo defiende.';
+  if (ideas.includes('clavada')) return 'Hay algo que se puede dejar inmóvil.';
+  if (ideas.includes('enfilada') || ideas.includes('descubierto')) return 'Mira las líneas y las diagonales: ¿qué hay detrás?';
+  if (ex?.grupo === 'descuido') return 'Antes de nada: ¿qué amenaza tu rival?';
+  if (k) return 'Sigue con la misma idea y no aflojes.';
+  if (ex?.tipo === 'apertura') return 'Centro, desarrollo y rey seguro: ¿qué te falta?';
+  return ex?.tipo === 'final' ? 'Calcula hasta el final: aquí cada tiempo cuenta.' : 'No hay prisa: ¿qué quiere tu rival y qué puedes mejorar tú?';
 }
 
 //  Resumen de muchos errores: [{ k, n, ej: [ {p, x, e} ] }] ordenado por veces

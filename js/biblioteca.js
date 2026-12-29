@@ -1282,20 +1282,21 @@ La clave es hacerlo **en el momento justo**, antes de que la primera ventaja des
     principio: 'Antes de calcular ninguna, haz la lista de todas tus candidatas.',
     explicacion: `Antes de calcular, **haz una lista** de las jugadas razonables de la posición, normalmente entre dos y cuatro. Son tus **jugadas candidatas**.
 - Así evitas el error típico de enamorarte de la primera jugada que ves.
-- Incluye siempre las **jugadas forzantes** (jaques, capturas y amenazas) y las jugadas «naturales» de la posición.
+- Incluye siempre las **jugadas forzadas** (jaques, capturas y amenazas) y las jugadas «naturales» de la posición.
 - Después, calcula cada una por orden y compáralas.
 La idea la popularizó Alexander Kotov en su libro *Piense como un gran maestro*.`,
     pista: 'Monta una posición del medio juego y marca con flechas de colores tus tres candidatas antes de calcular ninguna.',
   },
   {
-    id: 'cal-forzantes', bloque: 'Cálculo y visualización', tema: 'Jugadas forzantes',
-    titulo: 'Jugadas forzantes', en: 'Forcing moves', lichess: 'short', alias: ['jaques capturas y amenazas', 'forzantes'],
+    id: 'cal-forzantes', bloque: 'Cálculo y visualización', tema: 'Jugadas forzadas',
+    titulo: 'Jugadas forzadas', en: 'Forcing moves', lichess: 'short', alias: ['jaques capturas y amenazas', 'forzantes'],
     def: 'Jaques, capturas y amenazas: obligan al rival a responder y reducen el cálculo.',
     principio: 'Jaques, capturas y amenazas: míralos siempre primero, los tuyos y los suyos.',
-    explicacion: `Las jugadas forzantes son las que **obligan** al rival a responder de una forma concreta: **jaques**, **capturas** y **amenazas**.
-- Se miran primero porque reducen las respuestas del rival y hacen el cálculo más fácil y fiable.
-- Casi todas las combinaciones son una cadena de jugadas forzantes.
-- Revisa también **las del rival**: muchas veces la amenaza que no viste está en su próximo jaque.`,
+    explicacion: `Las jugadas **directas** son los **jaques**, las **capturas** y las **amenazas**: lo primero que se mira. Una jugada **forzada** es la que no deja elegir al rival; también se llama así su única respuesta.
+- Busca entre las directas y quédate con las que fuerzan: reducen las respuestas del rival y hacen el cálculo más fácil y fiable.
+- Casi todas las combinaciones son una cadena de jugadas forzadas.
+- Revisa también **las del rival**: muchas veces la amenaza que no viste está en su próximo jaque.
+En algunos libros las verás como «forzantes».`,
     pista: 'Monta una posición y marca en verde tus jaques, capturas y amenazas, y en rojo los del rival.',
   },
   {

@@ -100,7 +100,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; margin: 0; }
   margin: 8px 0 4px; padding-left: 12px; border-left: 4px solid var(--c, var(--acento)); color: var(--texto); }
 .mas-txt { display: inline-flex; align-items: center; gap: 4px; color: var(--acento); font-weight: 600; font-size: 14px; margin-top: 8px; }
 
-.acciones { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 4px 0 12px; }
+.acciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 12px; }
 .accion { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px; border-radius: var(--radio);
   background: var(--papel); border: 1px solid var(--linea); font-size: 14px; font-weight: 600; box-shadow: var(--sombra); }
 .accion .ico { color: var(--acento); }
@@ -1135,7 +1135,7 @@ main:has(.rep-tarjeta.con-columna) { padding-bottom: calc(var(--barra) + env(saf
   .ini-lado .atajos .ico { width: 20px; height: 20px; padding: 7px; box-sizing: content-box; border-radius: 10px;
     background: color-mix(in srgb, var(--acento) 12%, var(--papel)); }
   .ini-lado .acciones { order: 3; margin: 0; gap: 8px; }
-  .ini-lado .accion { flex-direction: row; justify-content: center; gap: 7px; padding: 9px 8px; font-size: 13.5px; border-radius: 12px; }
+  .ini-lado .accion { justify-content: center; gap: 4px; padding: 9px 4px; font-size: 13px; border-radius: 12px; }
   .ini-lado .accion .ico { width: 17px; height: 17px; }
 }
 
@@ -1349,9 +1349,13 @@ main:has(.rep-tarjeta.con-columna) { padding-bottom: calc(var(--barra) + env(saf
 .rep-cab .rep-cuenta { font-size: 13.5px; color: var(--suave); white-space: nowrap; }
 .rep-cab #wp-reloj { white-space: nowrap; }
 /* «Analizar en Lichess» y «Revisar este ejercicio», discretos y juntos */
-.rep-enlaces { display: flex; gap: 8px; margin-top: 18px; }
+.rep-enlaces { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .rep-enlaces .btn-lichess { margin: 0; width: auto; flex: 1 1 auto; white-space: nowrap; }
 .rep-enlaces #rep-revisar { flex: 0 0 auto; color: var(--suave); font-size: 13px; padding-inline: 12px; }
+.rep-enlaces #rep-quitar { color: var(--suave); font-size: 13px; padding-inline: 12px; }
+/* (6.40.0) en el móvil no cabían en una fila y ensanchaban la pantalla: el lápiz, con «Ver en Lichess»; lo demás, debajo */
+@media (max-width: 560px) { .rep-enlaces #rep-lichess { flex: 1 1 calc(100% - 64px); } .rep-enlaces .lapiz { order: 1; flex: 0 0 auto; } .rep-enlaces #rep-revisar, .rep-enlaces #rep-quitar { order: 2; flex: 1 1 0; padding-inline: 8px; white-space: normal; } .rep-enlaces > :not(button) { order: 3; } }
+.err-quitado { display: block; font-size: 12.5px; color: var(--suave); }
 .rep-tarjeta.con-columna .rep-enlaces { order: 5; }
 /* con el tablero a un lado, «Siguiente» se queda fijo abajo aunque el comentario sea largo */
 .rep-tarjeta.con-columna .rep-accion:has(> #rep-sig:not([hidden])) { position: sticky; z-index: 5;

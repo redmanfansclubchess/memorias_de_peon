@@ -309,7 +309,7 @@ export function analizar(p, ms, ej, rep) {
   r.comentarios[2] = propias;
   r.momentos = ms.length >= 2 ? ['hecho', `${ms.length} momentos`] : ms.length ? ['medio', '1 momento; ¿hubo alguno más?'] : ['falta', 'Ninguno marcado'];
   r.motor = p.analizada ? ['hecho', 'Analizada'] : ['falta', 'Sin analizar'];
-  const errores = ms.filter(m => m.tipo === 'error');
+  const errores = ms.filter(m => m.tipo === 'error' && !p.analisis?.quitados?.[m.ply]);   // lo que quitaste de tus tarjetas, hecho está
   const conEj = errores.filter(m => m.es_ejercicio).length;
   r.ejercicios = !ms.length ? ['falta', 'Primero marca los momentos'] : !errores.length ? ['hecho', 'Sin errores marcados']
     : conEj === errores.length ? ['hecho', `${conEj} ${conEj === 1 ? 'ejercicio' : 'ejercicios'}`] : [conEj ? 'medio' : 'falta', `${conEj} de ${errores.length} errores`];

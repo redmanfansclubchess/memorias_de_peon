@@ -118,6 +118,13 @@ export function fraseCastigo(fenAntes, fenFin, yo, cp) {
   if (cp < -50 && vale(debo) - vale(sobra) >= 2) return `Te quedas con ${decirPiezas(debo)}${vale(sobra) ? ` por ${decirPiezas(sobra)}` : ' de menos'}.`;
   return `No pierdes material, pero ${como}.`;
 }
+// (6.40.0) Qué material cambia de manos entre dos posiciones, visto por «yo»: { saldo, gana, pierde, corona }, en palabras
+export function balance(fenA, fenB, yo) {
+  const mio = yo === 'w', a = contar(fenA, mio), b = contar(fenB, mio), c = contar(fenA, !mio), d = contar(fenB, !mio), pierdo = {}, gano = {};
+  for (const k of 'qrbnp') { pierdo[k] = Math.max(0, a[k] - b[k]); gano[k] = Math.max(0, c[k] - d[k]); const x = Math.min(pierdo[k], gano[k]); pierdo[k] -= x; gano[k] -= x; }
+  const corona = b.q > a.q; if (corona) pierdo.p = Math.max(0, pierdo.p - 1);
+  return { saldo: cuenta(fenB, yo) - cuenta(fenA, yo), gana: decirPiezas(gano), pierde: decirPiezas(pierdo), corona };
+}
 // (6.36.0) Al enseñar un castigo se dice siempre: no es lo que tú harías, es lo mejor de los dos
 export const ASI_SIGUE = 'Así sigue, si los dos jugáis lo mejor';
 // La ventaja de una posición para la barra (probabilidad de ganar de las blancas), sin gastar mucho

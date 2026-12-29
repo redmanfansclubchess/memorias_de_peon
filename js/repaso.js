@@ -200,8 +200,12 @@ function intercalar(a, b, nuevas, grupo) {
 
 // Una tanda de repaso. conFicha: reserva un hueco para una ficha (la tarjeta de leerla y
 // decir si te la sabes), que si no casi nunca sale entre tantas líneas y ejercicios.
-export function seleccionarTanda(tarjetas, n, { hoy = hoyISO(), azar = Math.random, grupo = t => t.tipo, recientes = new Set(), conFicha = false, nivel = null } = {}) {
+export function seleccionarTanda(tarjetas, n, { hoy = hoyISO(), azar = Math.random, grupo = t => t.tipo, recientes = new Set(), conFicha = false, nivel = null, propios = [] } = {}) {
   let vivas = tarjetas.filter(t => !t.borrado_en);
+  // (6.40.0) propios: los errores de tus partidas que tienen su hueco en esta tanda (elegirPropios). Van además de
+  // las nuevas de siempre: son parte de la tanda, pero no gastan el cupo de nuevas
+  const enTotal = n; if (propios.length) { const ya = new Set(propios.map(t => t.id)); vivas = vivas.filter(t => !ya.has(t.id)); n -= propios.length; }
+  const conPropios = l => { const L = l.length + propios.length; propios.forEach((t, k) => l.splice(Math.min(l.length, Math.round((k + 1) * L / (propios.length + 1))), 0, t)); return l; };
   // (6.37.0) Lo que ya has hecho bien hoy no vuelve hoy: antes, al adelantar trabajo, salía lo de mañana, que era lo recién acertado
   const quedan = vivas.filter(t => !hechaHoy(t, hoy)); if (quedan.length >= n) vivas = quedan;
   const porFecha = (a, b) => String(a.proxima || hoy).localeCompare(String(b.proxima || hoy)) || azar() - 0.5;
@@ -213,7 +217,7 @@ export function seleccionarTanda(tarjetas, n, { hoy = hoyISO(), azar = Math.rand
       || fichas.filter(t => !esNueva(t)).sort(porFecha)[0] || null;
     if (ficha) { vivas = vivas.filter(t => t !== ficha); n -= 1; }
   }
-  const kNuevas = ficha && esNueva(ficha) ? Math.max(0, Math.round((n + 1) / 5) - 1) : Math.max(1, Math.round((n + (ficha ? 1 : 0)) / 5));   // 10 → 2 · 5 → 1
+  const kNuevas = Math.min(n, ficha && esNueva(ficha) ? Math.max(0, Math.round(enTotal / 5) - 1) : Math.max(1, Math.round(enTotal / 5)));   // 10 → 2 · 5 → 1
   const nKFall = Math.floor((n - kNuevas) / 2);
   const nuevasDisp = barajar(vivas.filter(esNueva), azar);
   const vistas = vivas.filter(t => !esNueva(t));
@@ -237,12 +241,12 @@ export function seleccionarTanda(tarjetas, n, { hoy = hoyISO(), azar = Math.rand
   const sesion = intercalar(F, C, nuevas, grupo);
   if (ficha) sesion.splice(Math.max(1, Math.floor(sesion.length / 2)), 0, ficha);   // nunca la primera
   const nNuevas = nuevas.length + (ficha && esNueva(ficha) ? 1 : 0);
-  return { sesion, nuevas: nNuevas, faltanNuevas: Math.max(0, kNuevas + (ficha && esNueva(ficha) ? 1 : 0) - nNuevas), conFicha: !!ficha };
+  return { sesion: conPropios(sesion), nuevas: nNuevas, faltanNuevas: Math.max(0, kNuevas + (ficha && esNueva(ficha) ? 1 : 0) - nNuevas), conFicha: !!ficha };
 
   // La tanda por niveles. Primero, lo fallado que toca; después se llenan los cupos: con lo nuevo (sus 2 o 1), lo que toca
   // y, si a un cupo no le queda nada que toque, más nuevas. Los huecos que sobren, con lo más cercano a tu nivel.
   function porNivel() {
-    const total = n + (ficha ? 1 : 0), borde = Math.max(1, Math.round(total / 5)), cupo = { f: borde, d: borde, s: Math.max(0, n - 2 * borde) };
+    const borde = Math.max(1, Math.round(enTotal / 5)), cupo = { f: borde, d: borde, s: Math.max(0, n - 2 * borde) };
     const elegidas = [], usadas = new Set(); let conNuevas = 0;
     const mete = t => { elegidas.push(t); usadas.add(t); const k = nivel(t); if (cupo[k] > 0) cupo[k]--; if (esNueva(t)) conNuevas++; };
     const llena = (lista, tope, vale) => { for (const t of repartir(lista.filter(x => !usadas.has(x)), lista.length, grupo)) { if (elegidas.length >= n || tope <= 0) return; if (vale(t)) { mete(t); tope--; } } };
@@ -258,8 +262,19 @@ export function seleccionarTanda(tarjetas, n, { hoy = hoyISO(), azar = Math.rand
     const F = elegidas.filter(t => !esNueva(t) && t.ultimo_resultado === 'mal'), C = elegidas.filter(t => !esNueva(t) && t.ultimo_resultado !== 'mal'), N = elegidas.filter(esNueva);
     const sesion = intercalar(F, C, N, grupo); if (ficha) sesion.splice(Math.max(1, Math.floor(sesion.length / 2)), 0, ficha);
     const nn = conNuevas + (ficha && esNueva(ficha) ? 1 : 0);
-    return { sesion, nuevas: nn, faltanNuevas: Math.max(0, kNuevas + (ficha && esNueva(ficha) ? 1 : 0) - nn), conFicha: !!ficha };
+    return { sesion: conPropios(sesion), nuevas: nn, faltanNuevas: Math.max(0, kNuevas + (ficha && esNueva(ficha) ? 1 : 0) - nn), conFicha: !!ficha };
   }
+}
+
+// (6.40.0) TUS ERRORES EN CADA TANDA: k tarjetas de errores de tus partidas. Primero lo que toca (lo fallado delante),
+// después lo que aún no has practicado. Lo que falte lo pone la app convirtiendo errores nuevos; y solo si ya no
+// queda ninguno (adelantar), se adelanta el que antes tocaría. Se reparten entre partidas distintas si se puede
+export function elegirPropios(tarjetas, k, { hoy = hoyISO(), azar = Math.random, recientes = new Set(), grupo = t => t.id, adelantar = false } = {}) {
+  const l = tarjetas.filter(t => !t.borrado_en && !hechaHoy(t, hoy)), fecha = t => String(t.proxima || hoy);
+  const toca = barajar(l.filter(t => tocaHoy(t, hoy)), azar).sort((a, b) => (recientes.has(a.id) - recientes.has(b.id)) || (b.ultimo_resultado === 'mal') - (a.ultimo_resultado === 'mal') || fecha(a).localeCompare(fecha(b)));
+  const nuevas = barajar(l.filter(esNueva), azar), luego = adelantar ? l.filter(t => !toca.includes(t) && !esNueva(t)).sort((a, b) => fecha(a).localeCompare(fecha(b))) : [];
+  const r = []; for (const g of [toca, nuevas, luego]) if (r.length < k) r.push(...repartir(g, k - r.length, grupo));
+  return r;
 }
 
 export function seleccionarExplorar(tarjetas, n = 3, { azar = Math.random, grupo = t => t.tipo } = {}) {
