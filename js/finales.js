@@ -1,7 +1,7 @@
 // =====================================================================
 //  MdP · finales.js — «FINAL SIN RED» (6.37.0), el juego de los finales, hermano de «Apertura sin red»
 //  Una posición ganada (hasta el mate) o de tablas (aguantar 15 jugadas) contra Stockfish, que se defiende a tope.
-//  Dos peones: cae uno si dejas escapar la victoria o pierdes las tablas, y sigues desde antes del error. Tardar no es fallo.
+//  Dos vidas (los dos peones): pierdes una si dejas escapar la victoria o pierdes las tablas, y sigues desde antes del error. Tardar no es fallo.
 //  · #/final-sin-red (la sala) · /1 · /2 · /3 (los niveles) · ?p=<id>: esa posición otra vez
 //  Las posiciones, en finales.json: [{ i (id), f (fen), o: 'g'|'t', n (nivel), m (mate en, solo con 5 piezas o menos), c (concepto) }],
 //  todas comprobadas con las tablas exactas. Durante la partida se preguntan a Lichess (solo se envía la posición) y, sin
@@ -19,7 +19,7 @@ import { reglas } from './freestyle.js';
 import { juzgar } from './calculo.js';
 import { crearRepaso, PASO, tras } from './libre.js';
 import { crearTableroJuego, conColumna, barraVertical, verSan, signoEn, efecto, escapar as esc } from './tablero.js';
-import { copa, medalla, vitrina, larga, pieza, cabecera, comunes, otroMundo } from './sinred.js';
+import { copa, medalla, vitrina, larga, fino, pieza, cabecera, comunes, otroMundo } from './sinred.js';
 
 let C = null;
 export function iniciar(ctx) { C = ctx; }
@@ -89,6 +89,10 @@ export function htmlJuego() {
   const sn = s(exacto, 'sn'), media = sn ? s(exacto, 's') / sn : null, coma = x => x.toFixed(1).replace('.', ','), nada = '<p class="nada peq">Aún no has jugado ninguno.</p>';
   const med = k => exacto.filter(y => y.x.c === 1 && (y.x.mc || 2) === k).length, unicos = l.filter(y => sinNumero(y.p));
   const premios = vitrina({ copas: { oro: de(exacto, 4), plata: de(exacto, 3), bronce: de(exacto, 2) }, medallas: { oro: med(4), plata: med(3), bronce: med(2) } }, { copas: unicos.filter(y => y.x.c >= 2).length, medallas: de(unicos, 1) });
+  // (6.41.0) Mis finales, por nombre: fuera, lo mejor; al tocar, cada posición
+  const vale = y => (y.x.c === 4 && sinNumero(y.p) ? 35 : y.x.c * 10 + (y.x.c === 1 && !sinNumero(y.p) ? y.x.mc || 2 : 0)), logro = y => (y.x.c ? `<span class="si">${dibujo(y.x.c, sinNumero(y.p), y.x.mc || 2)}${nombreC(y.x.c, sinNumero(y.p), y.x.mc || 2)}</span>` : '<span class="no">Se resiste</span>');
+  const por = new Map(); for (const y of l) { if (!por.has(y.p.c)) por.set(y.p.c, []); por.get(y.p.c).push(y); }
+  const mis = [...por].map(([n, a]) => ({ n, a: a.sort((x, y) => vale(y) - vale(x)) })).sort((x, y) => vale(y.a[0]) - vale(x.a[0]) || x.n.localeCompare(y.n));
   const cuesta = l.filter(y => y.x.d > 0).sort((a, b) => b.x.d - a.x.d);
   return `<div class="jue-malla">
     ${tarj('Palmarés', cifras(cifra(r.n, r.n === 1 ? 'final jugado' : 'finales jugados'), cifra(r.n ? Math.round(r.bien / r.n * 100) + ' %' : '–', 'conseguidos'), cifra(r.copas, r.copas === 1 ? 'copa' : 'copas'), cifra(POS.length, 'en total')) + premios, 'Una copa por posición, siempre la mejor. Las violetas, en las tablas y donde no se sabe el número.')}
@@ -96,6 +100,7 @@ export function htmlJuego() {
       + (media == null ? '' : `<p class="jue-zona">${media < .05 ? '<b>Los haces en lo mínimo.</b>' : `De media, <b>${coma(media)} ${media >= .95 && media < 1.05 ? 'jugada' : 'jugadas'} de más</b> que lo mejor.`}</p>`) : nada, 'Con 5 piezas o menos se sabe en cuántas jugadas es mate.')}
     ${tarj('Ganados, sin número', libres.length ? cifras(cifra(libres.filter(y => y.x.c >= 1).length, `ganados de ${libres.length}`), cifra(s(libres, 'b'), s(libres, 'b') === 1 ? 'vez bajaste tu récord' : 'veces bajaste tu récord')) : nada, 'Con más piezas, solo cuenta tu propia marca.')}
     ${tarj('Tablas', tablas.length ? cifras(cifra(s(tablas, 'g'), 'aguantadas'), cifra(s(tablas, 'v') - s(tablas, 'g'), 'escapadas')) : nada)}
+    ${tarj('Mis finales', larga('jue-ret', mis.map(({ n, a }, i) => fino(i + 1, esc(n), '', logro(a[0]), `<p>${s(a, 'g')} de ${s(a, 'v')} ${s(a, 'v') === 1 ? 'intento' : 'intentos'} · ${a.length} ${a.length === 1 ? 'posición vista' : 'posiciones vistas'}</p><ol>${a.map(y => `<li><a href="#/final-sin-red/${y.p.n}?p=${y.p.i}">${y.p.o === 'g' ? 'Ganar' : 'Tablas'} · ${NIVELES[y.p.n][0].toLowerCase()} · ${y.x.v} ${y.x.v === 1 ? 'vez' : 'veces'}</a> ${logro(y)}</li>`).join('')}</ol>`))), 'Lo mejor que has conseguido en cada uno. Tócalo para ver tus intentos y repetirlo.', ' ancha')}
     ${tarj('Los que más se te resisten', cuesta.length ? larga('jue-aps', cuesta.map(({ p, x }) => `<li><a href="#/final-sin-red/${p.n}?p=${p.i}">${esc(p.c)}</a><small>${p.o === 'g' ? 'ganar' : 'tablas'} · ${NIVELES[p.n][0].toLowerCase()}</small><small>${x.g || 0} de ${x.v} ${x.v === 1 ? 'vez' : 'veces'}</small><b>${x.d}</b></li>`)) : '<p class="nada peq">Ninguno, de momento.</p>', cuesta.length ? 'El número es lo que te queda por saldar: sube al fallar y baja al conseguirlo. Tócalo para jugarlo.' : '', ' ancha')}</div>${tarjeta()}`;
 }
 
@@ -106,9 +111,9 @@ const AYUDA = { tit: 'Cómo se juega', html: `<ul>
   <li><b>«¡Ganas, demuéstralo!»</b> Juega hasta dar mate.</li>
   <li><b>«¡Consigue tablas!»</b> Aguanta 15 jugadas sin perder, o acaba antes en tablas.</li>
   <li><b>Stockfish se defiende a tope.</b></li>
-  <li><b>Tienes dos peones.</b> Cae uno si dejas escapar la victoria o las tablas, y sigues desde antes del error. Si cae el segundo, se acabó. Tardar más no es un fallo.</li>
+  <li><b>Tienes dos vidas</b>, tus dos peones. Pierdes una si dejas escapar la victoria o las tablas, y sigues desde antes del error. Si pierdes la segunda, se acabó. Tardar más no es un fallo.</li>
   <li><b>Oro</b>, si lo haces como es (hasta 10 jugadas, clavado; con más, una de margen por cada diez). <b>Plata</b>, hasta la mitad más. <b>Bronce</b>, si tardas más.</li>
-  <li><b>Medalla</b>, si se te cayó un peón: de oro, plata o bronce, con la misma cuenta.</li>
+  <li><b>Medalla</b>, si perdiste una vida: de oro, plata o bronce, con la misma cuenta.</li>
   <li><b>Copa única:</b> en las tablas y en los finales de más de 5 piezas, donde no se sabe el número exacto. Ahí cuenta tu marca.</li>
   <li><b>Una copa por posición</b>, siempre la mejor: repetirla nunca te la quita.</li>
   <li><b>Al terminar</b> ves cómo se llama el final y mueves lo que quieras en el tablero, con la barra y las tres mejores jugadas de Stockfish.</li>
@@ -186,7 +191,7 @@ async function partida(v, nivel, pid) {
   const decir = (t, s = '', cls = '') => { const m = $('#sr-msg'); m.className = 'sr-msg ' + cls; m.innerHTML = `<b>${t}</b>${s ? `<small>${s}</small>` : ''}`; }, botones = h => { $('#sr-botones').innerHTML = h; };
   function pintarLema(cae = false) {
     const n = hechas() + (mia(js.length) && !acabada && !caida ? 1 : 0), quedan = VIDAS - fallos + (cae ? 1 : 0);
-    $('#fin-lema').innerHTML = `<span class="fin-peones${cae ? ' cae' : ''}" role="img" aria-label="${VIDAS - fallos} ${VIDAS - fallos === 1 ? 'peón' : 'peones'}">${Array.from({ length: VIDAS }, (_, i) => `<i class="${i < quedan ? '' : 'no'}">${pieza('pawn', color)}</i>`).join('')}</span>
+    $('#fin-lema').innerHTML = `<span class="fin-peones${cae ? ' cae' : ''}" role="img" aria-label="${VIDAS - fallos} ${VIDAS - fallos === 1 ? 'vida' : 'vidas'}">${Array.from({ length: VIDAS }, (_, i) => `<i class="${i < quedan ? '' : 'no'}">${pieza('pawn', color)}</i>`).join('')}</span>
       <span class="fin-txt"><b>${lema}</b><small>${gana ? `Jugada ${Math.max(1, n)}${ya?.r ? ` · tu récord, ${ya.r}` : ''}` : `Jugada ${Math.min(Math.max(1, n), TOPE)} de ${TOPE}`}</small></span>`;
   }
   const terminarBtn = () => botones('<button type="button" class="sr-btn" data-fin="terminar">Terminar</button>');
@@ -226,13 +231,13 @@ async function partida(v, nivel, pid) {
       Object.assign(caida, { castigo: j.castigo, antes: lado(gana ? 98 : 50), despues: lado(pierde ? 2 : 50), texto: porque, buena: etq(k, b) });
     } catch { if (tk !== token) return; caida.texto = porque; }
     if (ultima) return final(0);
-    decirCaida(); botones('<button type="button" class="sr-btn oro" data-fin="volver">Seguir con el otro peón</button><button type="button" class="sr-btn" data-fin="error">Ver el error</button><button type="button" class="sr-btn" data-fin="terminar">Terminar</button>'); verCastigo();
+    decirCaida(); botones('<button type="button" class="sr-btn oro" data-fin="volver">Seguir con la otra vida</button><button type="button" class="sr-btn" data-fin="error">Ver el error</button><button type="button" class="sr-btn" data-fin="terminar">Terminar</button>'); verCastigo();
   }
   // Mientras te queda un peón, la buena no se dice: vas a jugar desde ahí
-  const decirCaida = (conBuena = false) => { $('#sr-msg').className = 'sr-msg caido'; $('#sr-msg').innerHTML = `<p><b>Al suelo en la ${caida.num}</b></p><p>${esc(caida.texto || '')}</p>${conBuena && caida.buena ? `<p>Lo bueno era <b>${esc(caida.buena)}</b></p>` : ''}`; };
+  const decirCaida = (conBuena = false) => { $('#sr-msg').className = 'sr-msg caido'; $('#sr-msg').innerHTML = `<p><b>${acabada ? 'Al suelo' : 'Pierdes una vida'} en la ${caida.num}</b></p><p>${esc(caida.texto || '')}</p>${conBuena && caida.buena ? `<p>Lo bueno era <b>${esc(caida.buena)}</b></p>` : ''}`; };
   let ultCaida = null;
   function verCastigo() { const x = caida || ultCaida; if (!x) return; token++; if (caida && !acabada) repaso.cargar(x.js, x, { libre: false, fen0: P.f }); repaso.castigo(); }
-  function volver() { if (!caida) return; token++; repaso.cerrar(); barra.ver(false); js = js.slice(0, caida.ult); caida = null; raiz.dataset.zona = 0; MU.empezar(); teToca('Te queda un peón', 'Sigues desde antes del error'); }
+  function volver() { if (!caida) return; token++; repaso.cerrar(); barra.ver(false); js = js.slice(0, caida.ult); caida = null; raiz.dataset.zona = 0; MU.empezar(); teToca('Te queda una vida', 'Sigues desde antes del error'); }
   const colorMed = () => (unica ? 2 : colorDe(hechas(), P.m));   // la medalla, del color que habría tenido la copa
   function lograr(como) { token++; mirando = false; acabada = true; const n = hechas(); final(fallos ? 1 : unica ? 4 : colorDe(n, P.m), como); }
   function apuntar(c) {
@@ -251,7 +256,7 @@ async function partida(v, nivel, pid) {
     if (c) { if (c >= 3) MU.coronar(c === 4); else { MU.parar(); efecto('fin'); } }
     const mejor = P.m ? ` · lo mejor era en ${P.m}` : '', rec = !gana || c < 2 ? '' : !ya?.r ? ' · tu primera marca' : n < ya.r ? ` · ¡nuevo récord! Antes, ${ya.r}` : ` · tu récord, ${ya.r}`;
     if (c) {
-      decir(nombreC(c, unica, colorMed()), (gana ? `Mate en ${n}${mejor}${rec}` : como === 'mate' ? `¡Y encima has dado mate en ${n}` + '!' : como === '15' ? 'Has aguantado las 15 jugadas' : como === 'ahogado' ? `Tablas por ahogado en la ${n}` : `Tablas ${como} en la ${n}`) + (c === 1 ? '. Se te cayó un peón por el camino' : '') + '.', `premio ${unica ? 'unica' : COLOR[c === 1 ? colorMed() : c]}`);
+      decir(nombreC(c, unica, colorMed()), (gana ? `Mate en ${n}${mejor}${rec}` : como === 'mate' ? `¡Y encima has dado mate en ${n}` + '!' : como === '15' ? 'Has aguantado las 15 jugadas' : como === 'ahogado' ? `Tablas por ahogado en la ${n}` : `Tablas ${como} en la ${n}`) + (c === 1 ? '. Perdiste una vida por el camino' : '') + '.', `premio ${unica ? 'unica' : COLOR[c === 1 ? colorMed() : c]}`);
       $('#sr-msg').insertAdjacentHTML('afterbegin', dibujo(c, unica, colorMed()));
     } else if (cayendo) decirCaida(true); else decir('Lo dejas aquí', '');
     if (js.length) { caida = null; repaso.cargar(cayendo ? cayendo.js : js.slice(), cayendo, { libre: true, fen0: P.f }); }

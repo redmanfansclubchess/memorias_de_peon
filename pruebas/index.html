@@ -300,7 +300,7 @@ async function pruebas() {
   // (6.38.0) «Medio juego sin red», las tres mejores jugadas y la Rutina con las dos listas
   {
     const M = await imp('motor.js'), L = await (await W.fetch('/app/js/medio.json')).json();
-    apunta(L.length === 200 && new Set(L.map(p => p.i)).size === 200 && L.filter(p => p.a).length === 70 && L.every(p => p.f && p.r && p.c && Number.isFinite(p.v)), 'Medio juego: 200 posiciones, 70 de ellas desde una apertura');
+    apunta(L.length === 400 && new Set(L.map(p => p.i)).size === 400 && L.filter(p => p.a).length === 175 && L.every(p => p.f && p.r && p.c && Number.isFinite(p.v)), 'Medio juego: 400 posiciones, 175 de ellas desde una apertura');
     await ir('#/progreso?tab=juego&de=medio', 700); const vacias = $$('.jue-malla .tarjeta').length;   // (6.39.0) sin partidas, también las estadísticas
     await ir('#/medio-sin-red', 1000); const puertas = $$('.sr-puertas a').length;
     const P = L.find(p => p.f.split(' ')[1] === 'w' && Math.abs(p.v) < 60);
@@ -326,6 +326,14 @@ async function pruebas() {
     apunta($$('ol.rutina').length === 2 && /30 segundos/i.test($('main').innerText), 'Rutina: tus pasos y el análisis en 30 segundos');
   }
   // (6.29.0) Voz, letra y Mi progreso
+  {   // (6.41.0) Vidas, explicación de los errores, oro casi perfecto y lo mejor de cada reto
+    const X = await imp('explica.js'), P = await imp('planes.js'), M = await imp('motor.js'), F = await imp('fusion.js'), f = 'r5k1/pp2r1bp/5qp1/3p1pB1/3n4/5P1P/PP1QB1P1/R3RK2 b - - 0 25', x = await P.mirar(f), q = P.pregunta(x), c = (await imp('freestyle.js')).reglas(f), m = c.move('Qd6');
+    const e = await X.explicar({ antes: f, mia: { uci: m.from + m.to, san: m.san, fen: c.fen(), come: '' }, buena: x.jugadas[0].uci, yo: 'b', A: 85, B: -138, q: '' });
+    apunta(/Pierdes una torre/.test(e.material) && e.pasos.length >= 2 && !!e.buena.n && (!q || (q.ops.length === 3 && q.ops.some(o => o.mejor))), 'Medio juego: el error se explica con las piezas que caen y tres planes con el mejor');
+    apunta(X.regla(440, 120, 20) !== 'vida' && X.regla(334, 46, 23) === 'vida' && X.regla(20, -60, 9) !== 'vida' && X.regla(0, -300, 25) === 'vida', 'Medio juego: la vida se pierde al perder la ventaja o ir claramente peor, no si sigues ganando');
+    const r = F.fusionarValor({ n: 'A', p: null, k: 9 }, { n: 'A', p: null, k: 9, b: { p: 'oro' } }, { n: 'A', p: null, k: 9, b: { p: 'plata' } }, ['ajustes', 'datos', 'sinRed', 'retos', '2026-12-31'], { localGana: false, hayBase: true });
+    apunta(r.b?.p === 'oro' && F.rangoPremio({ p: 'm-oro' }) > F.rangoPremio({ k: 15 }), 'Retos: entre dos dispositivos se queda lo mejor');
+  }
   const V = await imp('voz.js');
   apunta(V.aVoz('Tras 12.Cf3 Cc6 ataca f7 [B14, cap. 3]') === 'Tras caballo efe tres, caballo ce seis ataca efe siete' && V.sanAVoz('Rxe8+') === 'torre por e ocho, jaque', 'Voz: lee la notación en español');
   await ir('#/partida/' + mod.id, 1500);

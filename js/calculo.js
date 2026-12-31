@@ -95,8 +95,8 @@ function hastaClaro(fenMia, linea, hayMate) {
 // «No pierdes material, pero te quedas como si te faltaran 2 peones». cp: cómo quedas tú, en centipeones
 const NOMBRE = { q: ['la dama', 'damas'], r: ['una torre', 'torres'], b: ['un alfil', 'alfiles'], n: ['un caballo', 'caballos'], p: ['un peón', 'peones'] };
 const NUM = ['', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho'], NUMF = ['', 'una', 'dos', 'tres', 'cuatro'];
-const decirPiezas = l => { const t = ['q', 'r', 'b', 'n', 'p'].filter(k => l[k] > 0).map(k => (l[k] === 1 ? NOMBRE[k][0] : `${('qr'.includes(k) ? NUMF : NUM)[l[k]] || l[k]} ${NOMBRE[k][1]}`)); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] || ''; };
-const contar = (fen, blancas) => { const r = { q: 0, r: 0, b: 0, n: 0, p: 0 }; for (const ch of fen.split(' ')[0]) { const k = ch.toLowerCase(); if (k in r && (ch !== k) === blancas) r[k]++; } return r; };
+export const decirPiezas = l => { const t = ['q', 'r', 'b', 'n', 'p'].filter(k => l[k] > 0).map(k => (l[k] === 1 ? NOMBRE[k][0] : `${('qr'.includes(k) ? NUMF : NUM)[l[k]] || l[k]} ${NOMBRE[k][1]}`)); return t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t.at(-1)}` : t[0] || ''; };
+export const contar = (fen, blancas) => { const r = { q: 0, r: 0, b: 0, n: 0, p: 0 }; for (const ch of fen.split(' ')[0]) { const k = ch.toLowerCase(); if (k in r && (ch !== k) === blancas) r[k]++; } return r; };
 export function fraseCastigo(fenAntes, fenFin, yo, cp) {
   const fin = reglas(fenFin); if (fin.isCheckmate()) return 'Es jaque mate.'; if (cp <= -9000) return 'No hay forma de evitar el mate.';
   const mio = yo === 'w', a = contar(fenAntes, mio), b = contar(fenFin, mio), c = contar(fenAntes, !mio), d = contar(fenFin, !mio), pierdo = {}, gano = {};

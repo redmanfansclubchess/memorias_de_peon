@@ -34,6 +34,8 @@ const CONTADORES = [
 ];
 // Marcas que nunca empeoran (6.37.0, «Final sin red»): la mejor copa y el récord
 const MEJOR = [[['ajustes', 'datos', 'finales', 'pos', '*', 'c'], Math.max], [['ajustes', 'datos', 'finales', 'pos', '*', 'r'], Math.min]];
+// (6.41.0) Lo que vale un premio de «Apertura sin red»: oro, plata, bronce, medallas y, sin premio, la jugada más lejana
+export const rangoPremio = x => ({ oro: 6, plata: 5, bronce: 4, 'm-oro': 3, 'm-plata': 2, 'm-bronce': 1, medalla: 1 }[x.p] || (x.k ?? (x.j ?? 0) + 1) / 100);
 // Listas que son conjuntos: se unen (lo añadido en cada lado se queda; lo quitado, se quita)
 const CONJUNTOS = new Set(['revisar', 'sesiones', 'hechas', 'vueltas', 'anteriores', 'etiquetas', 'conceptos', 'partidas_modelo']);
 const PADRES_CONJUNTO = new Set(['recorridos']);
@@ -67,6 +69,10 @@ export function fusionarValor(b, l, s, ruta, c) {
     if (igual(s, b)) return l;          // solo cambió aquí
   }
   // Cambió en los dos lados (o no hay base con la que comparar)
+  if (ruta[2] === 'sinRed' && ruta[3] === 'retos' && ruta.length === 5 && esObjeto(l) && esObjeto(s)) {   // el reto de un día: un intento entero, sin mezclar, y el mejor de los dos
+    const g = c.localGana ? l : s, m = [g, l, s, l.b, s.b].filter(x => x && (x.n == null || x.n === g.n)).reduce((x, y) => (rangoPremio(y) > rangoPremio(x) ? y : x)), { b: _, ...yo } = g;
+    return m === g ? yo : { ...yo, b: { p: m.p, ...(m.k ? { k: m.k } : {}), ...(m.s ? { s: m.s } : {}) } };
+  }
   if (esObjeto(l) && esObjeto(s)) return fusionarObjeto(esObjeto(b) ? b : {}, l, s, ruta, c);
   if (Array.isArray(l) && Array.isArray(s)) {
     const bb = Array.isArray(b) ? b : [];

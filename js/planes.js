@@ -4,10 +4,12 @@
 //  le pone nombre, siempre con una lista cerrada. Un plan solo se da por bueno si se ve; si no se ve ninguno, no se pregunta.
 //  · PLANES: la lista, con su explicación (la guía del juego)
 //  · mirar(fen, { ultima }): las mejores jugadas, con lo que cuesta cada una y su plan
-//  · pregunta(x): tres planes: uno bueno (solo uno, el de la mejor jugada), uno que lleva a un error (una de cada dos veces) y relleno
+//  · pregunta(x): tres planes: el de la mejor jugada y los de las otras buenas; los de jugadas peores, solo si no llegan a tres
+//  · casa(plan, planes): ¿el plan que elegiste es el de tu jugada?
 //  by Manuel Esteve
 // =====================================================================
 import * as M from './motor.js';
+import { reglas } from './freestyle.js';
 
 export const GRUPOS = { atacar: 'Atacar', debil: 'Debilidades', mejorar: 'Mejorar', cambiar: 'Cambiar', peones: 'Peones pasados', defender: 'Rey y defensa', especial: 'Especial' };
 export const PLANES = {
@@ -88,7 +90,8 @@ const zona = (b, w) => { const k = rey(b, w), f = w ? 8 : -8; return new Set([k,
 
 const CLARO = 5.2;
 // (6.39.0) Para contar el porqué: las piezas por su nombre, sin notación
-const sq = i => 'abcdefgh'[X(i)] + (Y(i) + 1), col = i => 'abcdefgh'[X(i)], EL = { p: 'el peón', n: 'el caballo', b: 'el alfil', r: 'la torre', q: 'la dama', k: 'el rey' }, UN = { p: 'un peón', n: 'un caballo', b: 'un alfil', r: 'una torre', q: 'la dama' }, SIN = x => x.replace(/^(el|la) /, ''), May = x => x[0].toUpperCase() + x.slice(1), min = x => x[0].toLowerCase() + x.slice(1);
+const sq = i => 'abcdefgh'[X(i)] + (Y(i) + 1); sq.I = I;
+const col = i => 'abcdefgh'[X(i)], EL = { p: 'el peón', n: 'el caballo', b: 'el alfil', r: 'la torre', q: 'la dama', k: 'el rey' }, UN = { p: 'un peón', n: 'un caballo', b: 'un alfil', r: 'una torre', q: 'la dama' }, SIN = x => x.replace(/^(el|la) /, ''), May = x => x[0].toUpperCase() + x.slice(1), min = x => x[0].toLowerCase() + x.slice(1);
 // Qué se gana entre dos posiciones: «una torre por un caballo»
 function trueque(b0, b1, w) {
   const pierde = l => ['q', 'r', 'b', 'n', 'p'].flatMap(c => Array(Math.max(0, b0.filter(x => x === (l ? c.toUpperCase() : c)).length - b1.filter(x => x === (l ? c.toUpperCase() : c)).length)).fill(c));
@@ -157,7 +160,7 @@ export function planesDe(fen, pv, ctx = {}) {
   } else if (p === 'k') {
     if (Math.abs(d - a) === 2) pon('salvo', 9, 'Enrocas: el rey se esconde y la torre sale a jugar.');
     else if (!damas) { const c = i => Math.abs(X(i) - 3.5) + Math.abs(Y(i) - 3.5); if (c(d) < c(a) || (sube(d, w) > sube(a, w) && sube(d, w) >= 2)) pon('activar', 7, `Ya no hay damas: el rey va a ${en} y es una pieza más.`); else pon('salvo', 4.5, `El rey se aparta a ${en}.`); }
-    else if (!enJaque) pon('salvo', 6, `El rey se aparta a ${en}, donde estará más tranquilo.`);
+    else if (!enJaque) pon('salvo', sube(a, w) === 0 && X(a) >= 2 && X(a) <= 5 ? 6 : 4.5, `El rey se aparta a ${en}, donde estará más tranquilo.`);   // (6.41.0) ya enrocado, moverlo no es «ponerlo a salvo»
   } else {
     const casa = ((p === 'n' && [1, 6].includes(X(a))) || (p === 'b' && [2, 5].includes(X(a)))) && sube(a, w) === 0;
     if (casa && !come) pon(tarde ? 'peor' : 'desarrollo', 7, `${va} seguía en su casa, y ahora juega desde ${en}.`);   // pasada la 18, ya no se dice «desarrollo»: es tu peor pieza
@@ -215,8 +218,9 @@ export async function mirar(fen, { ultima = null, depth = 13, multipv = 10 } = {
     const g = fen.split(' '); g[1] = g[1] === 'w' ? 'b' : 'w'; g[3] = '-'; g[4] = '0';
     try { const y = (await M.buscar({ fen: g.join(' '), depth: Math.min(11, depth) })).lineas[0]; if (y) { amenaza = Math.max(0, Math.min(1000, mejor) + Math.min(1000, M.cpDe(y))); const de = t.b[I(y.pv[0])]?.toLowerCase(), a = I(y.pv[0].slice(2)), que = t.b[a]?.toLowerCase(); golpeU = y.pv[0]; golpe = y.mate > 0 ? 'darte mate' : que ? `comerte ${EL[que]} de ${sq(a)}` : de ? `llevar ${EL[de]} a ${sq(a)}` : ''; } } catch { /* sin amenaza */ }
   }
-  const jugadas = l.map(x => { const cp = M.cpDe(x); return { uci: x.pv[0], cp, pv: x.pv, cae: Math.max(0, pierde(mejor, cp)), planes: planesDe(fen, x.pv, { ultima, amenaza: amenaza - 40, golpe, mate: x.mate, golpeU, cp }) }; });
-  return { fen, mejor, amenaza, jugadas };
+  const leerla = (pv, x = {}) => planesDe(fen, pv, { ultima, amenaza: amenaza - 40, golpe, golpeU, ...x });
+  const jugadas = l.map(x => { const cp = M.cpDe(x); return { uci: x.pv[0], cp, pv: x.pv, cae: Math.max(0, pierde(mejor, cp)), planes: leerla(x.pv, { mate: x.mate, cp }) }; });
+  return { fen, mejor, amenaza, jugadas, leerla };
 }
 
 // Tres planes. → null si no hay ninguno claro, o { ops: [{ p, bueno, mejor, uci, cae }], mejor } ya barajados
@@ -225,24 +229,31 @@ const baraja = (l, azar) => l.map(x => [azar(), x]).sort((a, b) => a[0] - b[0]).
 const VECINOS = { defender: 'contra profilaxis salvo tapar', contra: 'defender ganar rey sacrificar', profilaxis: 'defender tapar salvo frenar peor', centro: 'espacio abrir crear casilla', espacio: 'centro avalancha abrir profilaxis avanzar pasado', abrir: 'centro crear sacrificar avalancha espacio columna rey pasado', avalancha: 'rey espacio abrir',
   rey: 'avalancha sacrificar abrir contra', cambiar: 'final mala recuperar ganar crear', final: 'cambiar mala', mala: 'cambiar peor', desarrollo: 'peor salvo centro columna', peor: 'desarrollo casilla columna profilaxis centro tapar', columna: 'septima desarrollo peor peonDebil', septima: 'columna peonDebil rey', casilla: 'peor centro', peonDebil: 'crear ganar columna', crear: 'peonDebil abrir cambiar',
   pasado: 'avanzar abrir', avanzar: 'pasado espacio', frenar: 'peonDebil profilaxis defender', salvo: 'defender desarrollo activar profilaxis', activar: 'salvo peor', ganar: 'peonDebil contra cambiar recuperar', recuperar: 'ganar cambiar', sacrificar: 'abrir rey ganar', tapar: 'profilaxis defender peor', zugzwang: 'frenar profilaxis' };
-const RAROS = ['zugzwang', 'sacrificar', 'crear', 'tapar', 'profilaxis', 'septima', 'mala'];
-export function pregunta(x, { azar = Math.random, conError = true } = {}) {
+
+// (6.41.0) Los tres planes, con cabeza: el de la mejor jugada, los de las otras jugadas buenas y, solo si no llegan a tres,
+// los de jugadas peores que de verdad se pueden hacer ahí. Nunca uno que no tenga ninguna jugada detrás.
+//  → null si no hay ninguno claro, o { ops: [{ p, bueno, mejor, uci, cae, q }], mejor, valen: { plan: … } }
+const DE_SOBRA = ['peor', 'profilaxis', 'espacio', 'centro', 'rey', 'cambiar'];
+export function pregunta(x, { azar = Math.random } = {}) {
   if (!x) return null; const [j0] = x.jugadas, claro = j0.planes[0]; if (!claro || claro.n < CLARO) return null;
-  const buenas = x.jugadas.filter(j => j.cae < 5), valen = new Map();
-  for (const j of buenas) for (const [i, y] of j.planes.entries()) if ((i < 2 || y.n >= CLARO) && !(valen.get(y.p)?.cae <= j.cae)) valen.set(y.p, { p: y.p, bueno: true, uci: j.uci, cae: j.cae, n: y.n, i, q: y.q });
-  const ops = [{ ...valen.get(claro.p), mejor: true, uci: j0.uci, cae: 0, q: claro.q }];
-  const usados = new Set([...valen.keys(), ...ops.flatMap(o => (VECINOS[o.p] || '').split(' '))]);
-  // El plan del error: suena bien, pero su jugada pierde algo
-  if (conError) { const malos = x.jugadas.filter(j => j.cae >= 10 && j.planes[0]?.n >= CLARO && !usados.has(j.planes[0].p)); if (malos.length) { const sin = malos.filter(j => j.planes[0].p !== 'sacrificar'), m = sin.length && azar() < .7 ? sin : malos, z = m[Math.floor(azar() * Math.min(3, m.length))]; ops.push({ p: z.planes[0].p, bueno: false, error: true, uci: z.uci, cae: z.cae }); usados.add(z.planes[0].p); } }
-  // Relleno: primero, lo que en esta posición se puede intentar; si no, cualquiera
-  const flojas = x.jugadas.filter(j => j.cae >= 5).flatMap(j => j.planes.slice(0, 2).map(y => y.p)), resto = [...baraja([...new Set(flojas)], azar), ...baraja(posibles(x.fen), azar), ...baraja(Object.keys(PLANES), azar).sort((a, b) => RAROS.includes(a) - RAROS.includes(b))];
-  for (const p of resto) { if (ops.length >= 3) break; if (!usados.has(p) && !ops.some(o => o.p === p)) ops.push({ p, bueno: false }); }
-  return { ops: baraja(ops, azar), mejor: claro.p, valen: [...valen.keys()] };
+  const valen = new Map(); for (const j of x.jugadas.filter(j => j.cae < 5)) for (const [i, y] of j.planes.entries()) if ((i < 2 || y.n >= CLARO) && y.n >= 4 && !(valen.get(y.p)?.cae <= j.cae)) valen.set(y.p, { p: y.p, bueno: true, uci: j.uci, cae: j.cae, n: y.n, i, q: y.q });
+  const ops = [{ ...valen.get(claro.p), mejor: true, uci: j0.uci, cae: 0, q: claro.q }], mete = l => { for (const o of l) if (ops.length < 3 && !ops.some(y => y.p === o.p)) ops.push(o); };
+  const claros = [...valen.values()].filter(o => o.n >= CLARO).sort((a, b) => a.cae - b.cae || b.n - a.n), una = new Set([j0.uci]);
+  mete(claros.filter(o => !o.i && !una.has(o.uci) && una.add(o.uci))); mete(claros);   // primero, uno de cada jugada buena
+  if (ops.length < 3) {
+    const cerca = new Set([...valen.keys(), ...ops.flatMap(o => (VECINOS[o.p] || '').split(' '))]), lejos = l => l.filter(o => !cerca.has(o.p)), mal = j => ({ p: j.planes[0].p, bueno: false, uci: j.uci, cae: j.cae, q: j.planes[0].q });
+    const peores = x.jugadas.filter(j => j.cae >= 5 && j.planes[0]?.n >= CLARO).map(mal), reales = [...hacibles(x)].map(([p, uci]) => ({ p, bueno: false, uci }));
+    mete(baraja(lejos(peores), azar)); mete(baraja(lejos(reales), azar)); mete(peores.filter(o => !valen.has(o.p))); mete(reales.filter(o => !valen.has(o.p))); mete(DE_SOBRA.filter(p => !valen.has(p)).map(p => ({ p, bueno: false })));
+  }
+  return { ops: baraja(ops, azar), mejor: claro.p, valen: Object.fromEntries(valen) };
 }
-// Planes que no suenan absurdos aquí
-function posibles(fen) {
-  const { b, w } = leer(fen), l = ['rey', 'abrir', 'peor', 'centro', 'espacio', 'cambiar'], damas = b.includes('Q') && b.includes('q'), E = estructura(b, !w), Y0 = estructura(b, w), sin = [0, 1, 2, 3, 4, 5, 6, 7].some(x => !peones(b, w).some(i => X(i) === x));
-  if (E.debiles.length) l.push('peonDebil'); if (E.pasados.length) l.push('frenar'); if (Y0.pasados.length) l.push('avanzar'); else l.push('pasado'); if (sin) l.push('columna'); if (damas) l.push('avalancha', 'final'); else l.push('activar');
-  if (b.some((c, i) => (c === (w ? 'B' : 'b')) && alfilMalo(b, i))) l.push('mala'); if ([1, 2, 5, 6].some(x => 'nbNB'.includes(b[(w ? 0 : 56) + x] || '-') && blanca(b[(w ? 0 : 56) + x]) === w)) l.push(+fen.split(' ')[5] > 18 ? 'peor' : 'desarrollo');
-  return [...l, 'casilla', 'crear', 'defender', 'sacrificar', 'profilaxis'];
+// Los planes que alguna jugada legal lleva de verdad. «Poner el rey a salvo», solo si sigue en el centro
+function hacibles(x) {
+  const r = new Map(), { b, w } = leer(x.fen), k = rey(b, w), centro = sube(k, w) === 0 && X(k) >= 2 && X(k) <= 5;
+  for (const m of reglas(x.fen).moves({ verbose: true })) for (const y of x.leerla([m.from + m.to + (m.promotion || '')])) if (y.n >= CLARO && !r.has(y.p) && !['zugzwang', 'recuperar', 'sacrificar', 'contra'].includes(y.p) && (y.p !== 'salvo' || centro) && (y.p !== 'ganar' || m.captured)) r.set(y.p, m.from + m.to + (m.promotion || ''));
+  return r;
 }
+// ¿El plan que elegiste es el de la jugada que hiciste? También si se llama casi igual: «ganar» y «recuperar», por ejemplo
+const AFINES = [['ganar', 'recuperar'], ['espacio', 'avalancha'], ['espacio', 'avanzar'], ['peor', 'desarrollo'], ['peor', 'casilla'], ['peor', 'columna'], ['defender', 'profilaxis'], ['defender', 'tapar'], ['cambiar', 'final'], ['cambiar', 'mala'], ['rey', 'avalancha'], ['rey', 'sacrificar'], ['pasado', 'avanzar'], ['centro', 'espacio'], ['columna', 'septima'], ['peonDebil', 'ganar'], ['ganar', 'contra']];
+export const casa = (p, planes) => planes.some((y, i) => (y.p === p && y.n >= 3) || (!i && y.n >= 4.5 && AFINES.some(([a, b]) => (a === p && b === y.p) || (b === p && a === y.p))));
+export { leer, alcance, atacan, sq, VAL, EL, rey, blanca, planesDe as leerPlanes };

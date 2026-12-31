@@ -30,7 +30,7 @@ export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, vo
   const activo = () => N.length > 0, tres = caja.querySelector('.sr-tres');
   const nuevo = (p, y, x = {}) => { N.push({ f: y.fen, u: y.uci, s: y.san, p, h: [], pr: null, formas: [], ...x }); N[p].h.push(N.length - 1); return N.length - 1; };
   const roja = y => ({ orig: y.uci.slice(0, 2), dest: y.uci.slice(2, 4), brush: 'red' });
-  const seguido = (k, l, x = {}) => { for (const [n, y] of l.entries()) k = nuevo(k, y, { t: 'castigo', pr: y.barra ?? null, formas: n % 2 ? [] : [roja(y)], ...x }); return k; };
+  const seguido = (k, l, x = {}) => { for (const [n, y] of l.entries()) k = nuevo(k, y, { t: 'castigo', paso: n, pr: y.barra ?? null, formas: n % 2 ? [] : [x.verde ? { ...roja(y), brush: 'green' } : roja(y)], ...x }); return k; };
   // linea: las jugadas · caida: { ult, castigo, antes, despues } · en: dónde se queda (si no, al final) · quieto: el tablero
   // ya está ahí; no se redibuja ni piensa Stockfish hasta que toques algo
   function cargar(linea, caida, { libre: l, fen0 = FEN_INICIAL, formas0 = [], com0 = '', en = null, quieto = false }) {
@@ -40,7 +40,7 @@ export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, vo
     if (caida) {
       if (!N[ult].formas.length) N[ult].formas = [signoEn(N[ult].u.slice(2, 4), 'mal')];
       if (caida.despues != null) N[ult].pr = caida.despues; if (caida.antes != null && N[ult - 1]) N[ult - 1].pr ??= caida.antes;
-      seguido(k, caida.castigo || []);
+      seguido(k, caida.castigo || [], caida.x);
     }
     caja.hidden = false; barra.colocar(); if (!quieto) barra.ver(true); ver(en ?? principal, { quieto });
   }
@@ -50,6 +50,11 @@ export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, vo
     if (antes != null) N[desde].pr ??= antes;
     const k = nuevo(desde, primera, { t: 'castigo', aparte: true, pr: despues, formas: [signoEn(primera.uci.slice(2, 4), 'mal')] });
     seguido(k, resto, { aparte: true }); return k;
+  }
+  // (6.41.0) Una línea que sale de una jugada cualquiera de la partida. Devuelve por dónde empieza, y la segunda vez es la misma
+  function colgar(k, l, x) {
+    const ya = N[k].h.find(i => N[i].tx === x.tx && N[i].lado === x.lado); if (ya != null || !l.length) return ya ?? k;
+    const i = N.length; seguido(k, l, { aparte: true, ...x }); return i;
   }
   const etq = k => { const f = N[N[k].p].f.split(' '); return `${f[5]}${f[1] === 'b' ? '…' : '.'}${verSan(N[k].s)}`; };
   const deLado = n => n.t === 'mia' || n.aparte;
@@ -109,5 +114,5 @@ export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, vo
   document.addEventListener('keydown', teclas);
   // Lo que se ve ahora: el camino desde el principio (para llevarlo a Lichess)
   const camino = () => { const l = []; for (let k = act; k > 0; k = N[k].p) l.unshift({ uci: N[k].u, san: N[k].s, fen: N[k].f }); return { fen0: N[0].f, jugadas: l, principal: !N[act].t, ply: act }; };
-  return { cargar, castigo, solo, caida, activo, jugar, ir, rama, camino, cerrar: () => { tk++; N = []; caja.hidden = true; } };
+  return { cargar, castigo, solo, caida, colgar, activo, jugar, ir, rama, camino, cerrar: () => { tk++; N = []; caja.hidden = true; } };
 }
