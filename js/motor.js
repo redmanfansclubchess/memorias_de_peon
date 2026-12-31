@@ -91,6 +91,21 @@ export function buscar(o) {
   });
 }
 
+// (6.42.0) Una mirada que va a más mientras tú piensas, y que se corta cuando hace falta:
+//  hasta(d): en cuanto llegue a esa profundidad, para (si ya la pasó, ahora mismo) → la promesa de haber terminado
+//  en(z): lo que veía z escalones antes del último: { d, cp (de quien mueve), pv }. Dos miradas que no coinciden: está en duda
+export function sonda(fen, tope = 20, ms = 0) {
+  const h = new Map(); let corta = tope, fin = false;
+  const s = {
+    fen, get d() { return Math.max(0, ...h.keys()); }, get fin() { return fin; },
+    hasta: d => { corta = Math.min(corta, d); if (!fin && h.size && s.d >= corta) parar(); return s.listo; },
+    en: (z = 0) => { const d = s.d - z; let k = 0; for (const x of h.keys()) if (x <= d && x > k) k = x; return h.get(k) || h.get(Math.min(...h.keys())); },
+  };
+  const ver = l => { const x = l[0]; if (x?.pv?.length) h.set(x.depth, { d: x.depth, cp: cpDe(x), pv: x.pv }); };
+  s.listo = buscar({ fen, depth: tope, ...(ms ? { movetime: ms } : {}), alInfo: l => { ver(l); if (s.d >= corta) parar(); } }).then(r => { ver(r.lineas); fin = true; return s; });
+  return s;
+}
+
 // ---------------------------------------------------------------------
 //  Puntuaciones, probabilidad de ganar y precisión (fórmulas de Lichess)
 // ---------------------------------------------------------------------

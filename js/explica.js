@@ -106,27 +106,32 @@ export function pasos(fen0, jug, yo) {
 // antes: la posición en la que movías · previa: la de antes de que él moviera, si acababa de comer · mia: { fen } ·
 // buena: la uci de la mejor · yo: 'w' | 'b' · A, B: ver arriba · q: qué hacía la buena, en una frase
 //  → { motivo, material, pierdo, gano, castigo, pasos, buena: { n, uci, jug, pasos, q, gana }, visible }
-export async function explicar({ antes, previa = null, ultima = null, mia, buena, yo, A, B, q = '' }) {
+//  pvA, pvB: las líneas del repaso a fondo (la buena, desde su primera jugada; la tuya, desde la respuesta de él)
+export async function explicar({ antes, previa = null, ultima = null, mia, buena, yo, A, B, q = '', pvA = null, pvB = null }) {
   const f0 = suma(antes, yo), acaba = reglas(mia.fen).isGameOver(), cB = reglas(antes), mb = cB.move({ from: buena.slice(0, 2), to: buena.slice(2, 4), promotion: buena[4] }), fB = cB.fen();
-  let mal = acaba ? { jug: [] } : await linea(mia.fen, 15), cm = cierre(mia.fen, mal.jug, yo);
+  let mal = acaba ? { jug: [] } : await linea(mia.fen, 15, pvB), cm = cierre(mia.fen, mal.jug, yo);
   // Con la misma respuesta suya, ¿hay otra defensa tuya, igual de floja, en la que se vea antes lo que pierdes?
   if (mal.jug.length > 1 && B > -9000) {
     const f1 = mal.jug[0].fen, l = reglas(f1).isGameOver() ? [] : (await M.buscar({ fen: f1, depth: 13, multipv: 4 })).lineas.filter(x => x.pv?.length), top = l[0] ? M.cpDe(l[0]) : 0;
     const falta = Math.min(9, (Math.min(1000, A) - Math.max(-1000, B)) / 100), nota = c => -3 * Math.max(0, falta - (f0 - c.saldo)) - c.k / 2;   // manda la que mejor explica la bajada; a igualdad, la más corta
     for (const x of l) if (top - M.cpDe(x) <= 60 && x.pv.length >= 4) { const jug = [mal.jug[0]], c = reglas(f1); for (const u of x.pv.slice(0, PLIES)) { let m = null; try { m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); } catch { /* cortada */ } if (!m) break; jug.push({ uci: u, san: m.san, fen: c.fen(), come: m.captured || '' }); } const k = cierre(mia.fen, jug, yo); if (nota(k) > nota(cm) + .4) { mal = { jug }; cm = k; } }
   }
-  const bl = await linea(fB, 14), jb = [{ uci: buena, san: mb.san, fen: fB, come: mb.captured || '' }, ...bl.jug], cb = cierre(antes, jb, yo);
+  const bl = await linea(fB, 14, pvA?.[0] === buena && pvA.length > 1 ? pvA.slice(1) : null), jb = [{ uci: buena, san: mb.san, fen: fB, come: mb.captured || '' }, ...bl.jug], cb = cierre(antes, jb, yo);
   const mate = B <= -9000, dm = cm.saldo - f0, db = cb.saldo - f0, dif = db - dm;
   const castigo = mal.jug.slice(0, mate || dm <= -1 ? cm.k : corta(mal.jug, 5)), finM = castigo.at(-1)?.fen || mia.fen;
   // Si él acababa de comer y con la buena lo recuperabas, se cuenta desde antes de que comiera
   const ref = previa && dm < 0 && cb.saldo - suma(previa, yo) >= 0 ? previa : antes, x = caen(ref, finM, yo), pierde = decirPiezas(x.pierdo), gana = decirPiezas(x.gano), y = caen(antes, jb[cb.k - 1].fen, yo), ganaB = decirPiezas(y.gano), daB = decirPiezas(y.pierdo);
-  const valor = o => Object.entries(o).reduce((s, [k, n]) => s + PESO[k] * n, 0), pierdes = valor(x.pierdo) > valor(x.gano), peorAun = !mate && dif >= 1 && (Math.min(1000, A) - Math.max(-1000, B)) / 100 - dif >= 1.5 ? ' Y, además, tus piezas quedan peor colocadas.' : '', ganaba = dif >= 1 && db >= 1 && ganaB;
-  const material = mate ? 'Te dan mate.' : x.corona ? `Él consigue una dama nueva${pierde ? ` y pierdes ${pierde}` : ''}.` : dif >= 1 && pierdes ? `Pierdes ${pierde}${gana ? ` y solo ganas ${gana}` : ''}.${peorAun}`
-    : ganaba ? `No pierdes piezas, pero dejas escapar ${ganaB}${daB ? ` por ${daB}` : ''}.${peorAun}` : acaba ? 'La partida queda en tablas.' : 'No pierdes piezas: lo que empeora es tu posición.';
+  const cuadra = mate || (Math.min(1000, A) - Math.max(-1000, B)) / 100 >= dif * .6;   // (6.42.0) si el número no baja lo que diría esa pieza, no se dice
+  const valor = o => Object.entries(o).reduce((s, [k, n]) => s + PESO[k] * n, 0), pierdes = valor(x.pierdo) > valor(x.gano), peorAun = !mate && dif >= 1 && (Math.min(1000, A) - Math.max(-1000, B)) / 100 - dif >= 1.5 ? ' Y, además, tus piezas quedan peor colocadas.' : '', ganaba = dif >= 1 && db >= 1 && ganaB && cuadra;
+  const material = mate ? 'Te dan mate.' : x.corona ? `Él consigue una dama nueva${pierde ? ` y pierdes ${pierde}` : ''}.` : dif >= 1 && pierdes && cuadra ? `Pierdes ${pierde}${gana ? ` y solo ganas ${gana}` : ''}.${peorAun}`
+    : ganaba ? `No pierdes piezas, pero dejas escapar ${ganaB}${daB ? ` por ${daB}` : ''}.${peorAun}` : acaba ? 'La partida queda en tablas.' : '';
+  // Jaques sin parar: quien los da se salva
+  const sinParar = (l, i0) => { const s = l.filter((_, i) => i % 2 === i0).slice(0, 4); return s.length >= 3 && s.every(z => /\+$/.test(z.san)); };
+  const tablas = !mate && Math.abs(B) <= 15 && A >= 60 && sinParar(mal.jug, 0) ? 'Él se salva dándote jaques sin parar: tablas.' : Math.abs(A) <= 15 && B <= -60 && sinParar(jb, 0) ? 'Con la buena te salvabas dando jaques sin parar: tablas.' : !mate && Math.abs(B) <= 5 && A > CLARA && acaba ? 'La partida queda en tablas.' : '';
   const g = antes.split(' '), jug = jb.slice(0, ganaba || dif >= 1 ? corta(jb, Math.max(1, cb.k)) : corta(jb, 3)), sM = mate ? null : await siRecupera(mal.jug, yo), sB = await siRecupera(jb, yo), con = z => { if (!z) return null; const p = pasos(z.base, z.jug, yo); if (p[0]) p[0].t = p[0].t.replace(', que no tenía defensa', '').replace(/^se come/, 'recupera: se come').replace(/^comes/, 'recuperas: comes'); return { jug: z.jug, pasos: p }; };
   // Lo que él ya te hacía con su última jugada, si atacaba algo
   const v = ultima && pasos(ultima.fen0, [ultima], yo)[0], venia = v && /ataca|jaque/.test(v.t) ? v : null
-  return { motivo: motivo(A, B), material, pierdo: dif >= 1 && pierdes ? x.pierdo : {}, gano: dif >= 1 && pierdes ? x.gano : {}, venia, castigo, pasos: pasos(mia.fen, castigo, yo), si: con(sM), visible: mate || x.corona || dif >= 1,
+  return { motivo: motivo(A, B), material: tablas || material, tablas: !!tablas, pierdo: dif >= 1 && pierdes && cuadra ? x.pierdo : {}, gano: dif >= 1 && pierdes && cuadra ? x.gano : {}, venia, castigo, pasos: pasos(mia.fen, castigo, yo), si: con(sM), visible: mate || x.corona || (dif >= 1 && cuadra),
     buena: { n: `${g[5]}${g[1] === 'w' ? '.' : '…'}${verSan(mb.san)}`, uci: buena, jug, pasos: pasos(antes, jug, yo), si: con(sB), q: ganaba && /^Cambias/.test(q) ? '' : q, gana: ganaba ? `${ganaB}${daB ? ` por ${daB}` : ''}` : '' } };
 }
 export { turno };

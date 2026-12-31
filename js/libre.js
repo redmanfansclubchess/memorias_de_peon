@@ -24,7 +24,7 @@ export const lineaSF = (fen, x, max = 8) => { const c = reglas(fen); let t = '';
 export const htmlTres = (fen, l) => l.slice(0, 3).map(x => `<button type="button" data-uci="${x.pv[0]}"><b>${ventaja(fen, x)}</b><span>${lineaSF(fen, x)}</span></button>`).join('');
 
 //  marca(jugada): el signo (??, ?, ?!) que lleva una jugada, si lleva · volverA: lo que dice el botón de volver
-export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, volverA = 'Volver a la partida', alVer = () => {} }) {
+export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, volverA = 'Volver a la partida', alVer = () => {}, dos = false }) {   // dos: las dos barras, «Inicio» y «Final» (6.42.0)
   let N = [], act = 0, libre = false, tk = 0, ult = 0, principal = 0;
   const prob = ev => { const p = M.probGanar(ev); return color === 'white' ? p : 100 - p; }, dentroDe = f => f.split(' ')[1] === 'w';
   const activo = () => N.length > 0, tres = caja.querySelector('.sr-tres');
@@ -33,8 +33,8 @@ export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, vo
   const seguido = (k, l, x = {}) => { for (const [n, y] of l.entries()) k = nuevo(k, y, { t: 'castigo', paso: n, pr: y.barra ?? null, formas: n % 2 ? [] : [x.verde ? { ...roja(y), brush: 'green' } : roja(y)], ...x }); return k; };
   // linea: las jugadas · caida: { ult, castigo, antes, despues } · en: dónde se queda (si no, al final) · quieto: el tablero
   // ya está ahí; no se redibuja ni piensa Stockfish hasta que toques algo
-  function cargar(linea, caida, { libre: l, fen0 = FEN_INICIAL, formas0 = [], com0 = '', en = null, quieto = false }) {
-    tk++; libre = l; N = [{ f: fen0, u: null, p: -1, h: [], pr: null, formas: formas0, com: com0 }]; let k = 0;
+  function cargar(linea, caida, { libre: l, fen0 = FEN_INICIAL, formas0 = [], com0 = '', en = null, quieto = false, pr0 = null }) {
+    tk++; libre = l; N = [{ f: fen0, u: null, p: -1, h: [], pr: pr0, formas: formas0, com: com0 }]; let k = 0;
     for (const j of linea) { const m = marca(j); k = nuevo(k, j, { pr: j.ev == null ? null : prob(j.ev), formas: m ? [signoEn(j.uci.slice(2, 4), m)] : j.formas || [], com: j.com || '' }); }
     principal = k; ult = caida ? caida.ult + 1 : k;
     if (caida) {
@@ -42,7 +42,7 @@ export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, vo
       if (caida.despues != null) N[ult].pr = caida.despues; if (caida.antes != null && N[ult - 1]) N[ult - 1].pr ??= caida.antes;
       seguido(k, caida.castigo || [], caida.x);
     }
-    caja.hidden = false; barra.colocar(); if (!quieto) barra.ver(true); ver(en ?? principal, { quieto });
+    caja.hidden = false; barra.colocar(); if (dos) barra.doble(libre ? { blancas: pr0, abajo: color, alInicio: () => ver(0), alFinal: () => ver(principal) } : null); if (!quieto) barra.ver(true); ver(en ?? principal, { quieto });
   }
   // Un castigo que sale de un lado (en un ejercicio, tu jugada mala): desde la posición «desde». Devuelve por dónde empieza
   function caida(desde, primera, resto, { antes = null, despues = null } = {}) {
@@ -60,7 +60,7 @@ export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, vo
   const deLado = n => n.t === 'mia' || n.aparte;
   function ver(k, { sola = false, quieto = false } = {}) {
     const n = N[k]; act = k; const yo = ++tk, fin = reglas(n.f).isGameOver();
-    tab.poner({ fen: n.f, ultima: n.u, mio: libre && !fin, ambos: libre, formas: quieto ? null : n.formas }); if (!quieto) { barra.ver(true); barra.poner(n.pr, color); }
+    tab.poner({ fen: n.f, ultima: n.u, mio: libre && !fin, ambos: libre, formas: quieto ? null : n.formas }); if (!quieto) { barra.ver(true); barra.poner(n.pr, color); } if (dos) barra.rotulo(k === principal ? 'Final' : 'Ahora');
     caja.querySelector('[data-paso="-1"]').disabled = !k; caja.querySelector('[data-paso="1"]').disabled = !n.h.length;
     caja.querySelector('.sr-paso-txt').innerHTML = deLado(n) ? `<button type="button" data-paso="volver">↩ ${volverA}</button>` : n.t === 'castigo' ? ASI_SIGUE
       : `${k ? `<b>${esc(etq(k))}</b>` : '<b>Al empezar</b>'}${libre ? '<small>Mueve cualquier pieza y prueba</small>' : ''}`;
@@ -105,7 +105,7 @@ export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, vo
     return yo === tk;
   }
   caja.addEventListener('click', e => { const u = e.target.closest('[data-uci]')?.dataset.uci; if (u) return jugar(u); const b = e.target.closest('[data-paso]')?.dataset.paso; if (b === 'volver') volver(); else if (b) andar(+b); });
-  const andar = d => { const k = d < 0 ? N[act].p : N[act].h[0]; if (N[k]) { if (d > 0) tab.sonar(N[k].s); ver(k); } };
+  const andar = d => { if (!activo()) return; const k = d < 0 ? N[act].p : N[act].h[0]; if (N[k]) { if (d > 0) tab.sonar(N[k].s); ver(k); } };
   const teclas = e => {
     if (!caja.isConnected) return document.removeEventListener('keydown', teclas);
     if (!activo() || document.querySelector('dialog[open], .modal') || /input|textarea|select/i.test(e.target.tagName)) return;
@@ -114,5 +114,5 @@ export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, vo
   document.addEventListener('keydown', teclas);
   // Lo que se ve ahora: el camino desde el principio (para llevarlo a Lichess)
   const camino = () => { const l = []; for (let k = act; k > 0; k = N[k].p) l.unshift({ uci: N[k].u, san: N[k].s, fen: N[k].f }); return { fen0: N[0].f, jugadas: l, principal: !N[act].t, ply: act }; };
-  return { cargar, castigo, solo, caida, colgar, activo, jugar, ir, rama, camino, cerrar: () => { tk++; N = []; caja.hidden = true; } };
+  return { cargar, castigo, solo, caida, colgar, activo, jugar, ir, rama, camino, cerrar: () => { tk++; if (dos) barra.doble(null); N = []; caja.hidden = true; } };
 }

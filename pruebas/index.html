@@ -33,6 +33,7 @@ const ir = async (h, ms = 900) => { W.location.hash = h; await w(ms); };
 
 // Mover en cualquier tablero, y leer la posición que se ve
 const mueve = async u => {
+  W.document.dispatchEvent(new W.Event('scroll'));   // que el tablero vuelva a medirse, aunque la ventana esté tapada
   const b = $('cg-board'), r = b.getBoundingClientRect(), neg = !!b.closest('.orientation-black');
   const en = s => { let x = s.charCodeAt(0) - 97, y = 8 - +s[1]; if (neg) { x = 7 - x; y = 7 - y; } return { clientX: r.left + (x + .5) * r.width / 8, clientY: r.top + (y + .5) * r.height / 8, bubbles: true, cancelable: true, button: 0, view: W }; };
   for (const s of [u.slice(0, 2), u.slice(2, 4)]) { b.dispatchEvent(new W.MouseEvent('mousedown', en(s))); W.document.dispatchEvent(new W.MouseEvent('mouseup', en(s))); await w(80); }
@@ -161,7 +162,7 @@ async function pruebas() {
     }
     const juicio = () => ($('#rep-juicio')?.offsetParent ? $('#rep-juicio').innerText : '');
     const msg = () => ($('#rep-msg')?.offsetParent ? $('#rep-aviso').innerText : '');   // (6.30.0) el mensaje, en su caja
-    await ir('#/repaso?ejemplo=' + caso.igual.id + '&practica=1', 2500); mueve(caso.igual.uci);
+    await ir('#/repaso?ejemplo=' + caso.igual.id + '&practica=1', 2500); await hasta(() => $('cg-board piece'), 8000); await w(600); await mueve(caso.igual.uci);
     apunta(!!await hasta(() => /Buena, pero no es|No es fallo/.test(msg()) && juicio(), 15000), 'Otra jugada buena no es un fallo');
     $('.ju-dejar')?.click(); await w(600);
     apunta(/Sin contar/.test($('#rep-fin')?.innerText || ''), 'Se puede dejar sin contar');
@@ -279,6 +280,7 @@ async function pruebas() {
       await w(700);
     }
     apunta(salas === 3 && /Copa (oro|plata|bronce)/.test($('#sr-msg')?.innerText || '') && !!D.lista('ajustes')[0].datos.finales?.pos[P.i]?.g, 'Final sin red: se gana hasta el mate y queda su copa');
+    apunta($$('.jg-vbar.on').length === 2 && $$('.fin-cas [data-cas], .sr-camino [data-cas]').length >= 2, 'Final sin red: al terminar, una casilla por jugada y las dos barras');
     apunta($('#sr-final').innerText.includes(P.c) && !!$('.sr-paso')?.offsetParent, 'Final sin red: al terminar dice cómo se llama y deja el tablero libre');
     await ir('#/cuaderno', 800); const plegadas = $$('#vista .cu-sub').length;
     const fi = $$('#vista .cu-ficha').find(d => +d.querySelector('small').textContent.split(' ')[0] > 0);
@@ -300,25 +302,28 @@ async function pruebas() {
   // (6.38.0) «Medio juego sin red», las tres mejores jugadas y la Rutina con las dos listas
   {
     const M = await imp('motor.js'), L = await (await W.fetch('/app/js/medio.json')).json();
-    apunta(L.length === 400 && new Set(L.map(p => p.i)).size === 400 && L.filter(p => p.a).length === 175 && L.every(p => p.f && p.r && p.c && Number.isFinite(p.v)), 'Medio juego: 400 posiciones, 175 de ellas desde una apertura');
+    apunta(L.length === 550 && new Set(L.map(p => p.i)).size === 550 && L.filter(p => p.a).length === 539 && L.every(p => p.f && p.r && p.c && Number.isFinite(p.v)), 'Medio juego: 550 posiciones, 539 de ellas con su apertura');
     await ir('#/progreso?tab=juego&de=medio', 700); const vacias = $$('.jue-malla .tarjeta').length;   // (6.39.0) sin partidas, también las estadísticas
     await ir('#/medio-sin-red', 1000); const puertas = $$('.sr-puertas a').length;
     const P = L.find(p => p.f.split(' ')[1] === 'w' && Math.abs(p.v) < 60);
     await ir('#/medio-sin-red/libre?p=' + P.i, 1800);
     const listas = $$('main details').length, cambiar = /Inicio → Rutina/.test($('.md-cambiar')?.innerText || ''); $('[data-bando="w"]')?.click();
-    let planes = 0, jugadas = 0, sinPlan = 0, terminar = 0, casillas = 0;
-    for (let i = 0; i < 12 && !$('[data-md="otra"]'); i++) {
-      await hasta(() => ($$('[data-plan]').length && !$('[data-plan][aria-pressed="true"]')) || (/solo mueve/i.test($('#sr-msg')?.innerText || '') && $('#md-planes')?.hidden) || $('[data-md="otra"]'), 25000); if ($('[data-md="otra"]')) break;
-      if ($('#md-planes').hidden) sinPlan++; if ($('[data-md="terminar"]')) terminar++; casillas = Math.max(casillas, $$('.sr-camino > span').length);
-      if ($$('[data-plan]').length === 3) planes++;
-      $('[data-plan]')?.click(); await w(300);
-      const z = (await M.buscar({ fen: fenTab('w'), depth: 13 })).lineas[0].pv[0]; await mueve(z); jugadas++;
-      if (z[4]) { await w(300); $(`.modal [data-p="${z[4]}"]`)?.click(); }
-      await w(900);
+    // (6.42.0) La jugada se queda marcada, sin moverse, hasta que dices qué buscas; se puede cambiar antes
+    const teToca = () => { const lm = $$('square.last-move').map(x => x.cgKey), p = $$('cg-board piece').filter(x => lm.includes(x.cgKey) && !/ghost|fading/.test(x.className)); return !lm.length || (p.length && p.every(x => x.classList.contains('black'))); };
+    let preguntas = 0, jugadas = 0, quieta = 0, casillas = 0;
+    for (let i = 0; i < 24 && !$('.sr[data-fin]'); i++) {
+      await hasta(() => $('.sr[data-fin]') || $('[data-md="seguir"]') || $('[data-md="fin"]') || ($('#md-planes')?.hidden && teToca() && !/repasa/.test($('#sr-msg').innerText)), 25000); if ($('.sr[data-fin]')) break;
+      const s = $('[data-md="seguir"], [data-md="fin"]'); if (s) { s.click(); await w(700); continue; }
+      await w(350); casillas = Math.max(casillas, $$('.sr-camino > span').length); const f = fenTab('w'), l = (await M.buscar({ fen: f, depth: 13 })).lineas[0]; if (!l || !teToca()) continue;
+      await mueve(l.pv[0]); jugadas++; if (l.pv[0][4]) { await w(300); $(`.modal [data-p="${l.pv[0][4]}"]`)?.click(); } await w(250);
+      if (!$('#md-planes').hidden) { preguntas++; if (fenTab('w') === f) quieta++; $('.md-abre').click(); if ($$('[data-plan]').length !== 19) apunta(false, 'Medio juego: faltan palabras'); if ($('#md-lista').getBoundingClientRect().bottom > W.innerHeight + 1) apunta(false, 'Medio juego: la lista se sale'); $(`[data-plan="${['mejorar', 'nose', 'defender'][i % 3]}"]`).click(); }
+      await w(700);
     }
-    const fin = await hasta(() => $('[data-md="otra"]'), 20000), g = D.lista('ajustes')[0].datos.medio;
-    apunta(puertas === 2 && listas >= 2 && cambiar && planes + sinPlan >= jugadas - 1 && planes >= 4 && (jugadas >= 9 || /mate|tablas/i.test($('#sr-msg')?.innerText || '')), `Medio juego: dos puertas, las listas antes de elegir y tres planes por jugada (${planes} de ${jugadas}; ${sinPlan} sin plan claro)`);
-    apunta(vacias === 4 && casillas === 10 && !terminar, 'Medio juego: diez casillas, sin «Terminar» bajo los planes y estadísticas también sin partidas');
+    const fin = await hasta(() => $('.sr[data-fin] [data-md="otra"]'), 60000), g = D.lista('ajustes')[0].datos.medio;
+    apunta(puertas === 2 && listas >= 2 && cambiar && preguntas >= 6 && quieta === preguntas, `Medio juego: dos puertas, las listas antes de elegir y «¿Qué buscas con eso?» sin mover la pieza (${preguntas} de ${jugadas})`);
+    apunta(vacias === 4 && casillas === 10, 'Medio juego: diez casillas y estadísticas también sin partidas');
+    const tocables = $$('.sr-camino [data-cas]'); tocables[1]?.click(); await w(400);
+    apunta(tocables.length >= 6 && /Buscabas/.test($('#md-ver')?.innerText || '') && $$('.jg-vbar.on').length === 2 && Object.keys(g?.decisiones || {}).length > 0, 'Medio juego: al terminar, casillas que se tocan, las dos barras y las decisiones apuntadas');
     apunta(!!fin && g?.partidas?.length === 1 && !!g.pos[P.i], 'Medio juego: diez jugadas, el final y sus números guardados');
     $('[data-paso="-1"]')?.click(); await w(400); $('[data-paso="-1"]')?.click();   // si acabó en mate, un paso atrás
     apunta(!!await hasta(() => $$('.sr-tres [data-uci]').length >= 1, 9000), 'Tablero libre: las mejores jugadas (tres, si las hay)' + ($$('.sr-tres [data-uci]').length >= 1 ? '' : ' · ' + $$('.sr-tres [data-uci]').length + ' · ' + ($('.sr-paso')?.innerText || '').slice(0, 60) + ' · ' + W.location.hash));
@@ -327,9 +332,11 @@ async function pruebas() {
   }
   // (6.29.0) Voz, letra y Mi progreso
   {   // (6.41.0) Vidas, explicación de los errores, oro casi perfecto y lo mejor de cada reto
-    const X = await imp('explica.js'), P = await imp('planes.js'), M = await imp('motor.js'), F = await imp('fusion.js'), f = 'r5k1/pp2r1bp/5qp1/3p1pB1/3n4/5P1P/PP1QB1P1/R3RK2 b - - 0 25', x = await P.mirar(f), q = P.pregunta(x), c = (await imp('freestyle.js')).reglas(f), m = c.move('Qd6');
-    const e = await X.explicar({ antes: f, mia: { uci: m.from + m.to, san: m.san, fen: c.fen(), come: '' }, buena: x.jugadas[0].uci, yo: 'b', A: 85, B: -138, q: '' });
-    apunta(/Pierdes una torre/.test(e.material) && e.pasos.length >= 2 && !!e.buena.n && (!q || (q.ops.length === 3 && q.ops.some(o => o.mejor))), 'Medio juego: el error se explica con las piezas que caen y tres planes con el mejor');
+    const X = await imp('explica.js'), P = await imp('planes.js'), M = await imp('motor.js'), F = await imp('fusion.js'), f = 'r5k1/pp2r1bp/5qp1/3p1pB1/3n4/5P1P/PP1QB1P1/R3RK2 b - - 0 25', x = (await M.buscar({ fen: f, depth: 14 })).lineas[0], c = (await imp('freestyle.js')).reglas(f), m = c.move('Qd6');
+    const e = await X.explicar({ antes: f, mia: { uci: m.from + m.to, san: m.san, fen: c.fen(), come: '' }, buena: x.pv[0], yo: 'b', A: 85, B: -138, q: '' });
+    apunta(/Pierdes una torre/.test(e.material) && e.pasos.length >= 2 && !!e.buena.n, 'Medio juego: el error se explica con las piezas que caen');
+    const h = P.hechos('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', 'f1b5', { pv: ['f1b5'] }), h2 = P.hechos('6k1/5ppp/8/3p4/8/2N5/5PPP/3R2K1 w - - 0 1', 'c3d5', { pv: ['c3d5'] });
+    apunta(Object.keys(P.DECISIONES).length === 18 && h.desarrollar.v === true && h.ruptura.v === false && h.mejorar.v === null && h2.ganar.v === true && h2.desarrollar.v === false, 'Medio juego: comprueba lo que dices que buscas, y calla lo que no puede saber');
     apunta(X.regla(440, 120, 20) !== 'vida' && X.regla(334, 46, 23) === 'vida' && X.regla(20, -60, 9) !== 'vida' && X.regla(0, -300, 25) === 'vida', 'Medio juego: la vida se pierde al perder la ventaja o ir claramente peor, no si sigues ganando');
     const r = F.fusionarValor({ n: 'A', p: null, k: 9 }, { n: 'A', p: null, k: 9, b: { p: 'oro' } }, { n: 'A', p: null, k: 9, b: { p: 'plata' } }, ['ajustes', 'datos', 'sinRed', 'retos', '2026-12-31'], { localGana: false, hayBase: true });
     apunta(r.b?.p === 'oro' && F.rangoPremio({ p: 'm-oro' }) > F.rangoPremio({ k: 15 }), 'Retos: entre dos dispositivos se queda lo mejor');
@@ -409,16 +416,17 @@ async function pruebas() {
     } else apunta(false, 'Celada: su tarjeta no se creó');
     await ir('#/repertorio', 1200); apunta(!!$('a[href="#/sin-red"]'), 'Repertorio: «Apertura sin red», arriba');
     await ir('#/sin-red/blancas', 3500);
-    const MO = await imp('motor.js'), tocaYa = () => /toca|cuidado|milagro|recuperado/i.test($('#sr-msg b')?.textContent || ''), num = () => $('#sr-camino')?.getAttribute('aria-label') || '';
+    const MO = await imp('motor.js'), tocaYa = () => /te toca/i.test($('#sr-msg')?.innerText || ''), num = () => $('#sr-camino')?.getAttribute('aria-label') || '';
     let bien = 0;
     for (const u of ['e2e4', 'd2d4']) { await hasta(tocaYa, 8000); await w(250); const n = num(); await mueve(u); if (await hasta(() => num() !== n && tocaYa(), 15000)) bien++; }
     apunta(bien === 2 && !!$('#sr-nombre b')?.textContent, 'Sin red: juega, responde y dice la apertura');
     const falla = async () => { await w(250); const malas = (await MO.buscar({ fen: fenTab('w'), depth: 6, multipv: 40 })).lineas; await mueve(malas.at(-1).pv[0]); };
     apunta(!!$('.sr-reserva') && !$('.jg-vbar.on'), 'Sin red: el peón de reserva espera, y la barra no sale al jugar');
-    await falla(); apunta(!!await hasta(() => $('[data-sr=volver]'), 20000) && !!await hasta(() => $('.jg-vbar.on'), 6000), 'Sin red: al fallar, el castigo y la barra');
-    $('[data-sr=volver]')?.click(); await w(1200); apunta(!$('.jg-vbar.on') && !$('.sr-reserva') && !!await hasta(() => /toca|cuidado|milagro|recuperado|queda/i.test($('#sr-msg b')?.textContent || ''), 4000), 'Sin red: sigue el segundo peón, desde donde iba bien');
-    await falla(); apunta(!!await hasta(() => $('[data-sr=otra]'), 20000) && /precisión/.test($('.sr-marcas')?.innerText || '') && !!$('.sr-que:not([open])'), 'Sin red: al segundo fallo termina, con la precisión y «Qué ha pasado» cerrado');
-    await w(6000); apunta(!!$('.jg-vbar.on'), 'Sin red: al terminar, la barra se queda puesta');
+    await falla(); const solo = !!await hasta(() => $('[data-sr=volver]'), 20000) && /^Error/.test($('#sr-msg').innerText.trim()) && !$('.jg-vbar.on'); $('[data-sr=error]')?.click();
+    apunta(solo && !!await hasta(() => $('.jg-vbar.on'), 20000), 'Sin red: al fallar, solo la palabra; «Ver el error» enseña el castigo y la barra');
+    $('[data-sr=volver]')?.click(); await w(1200); apunta(!$('.jg-vbar.on') && !$('.sr-reserva') && !!await hasta(() => /queda|toca/i.test($('#sr-msg')?.innerText || ''), 4000), 'Sin red: sigue el segundo peón, desde donde iba bien');
+    await falla(); apunta(!!await hasta(() => $('.sr[data-fin] [data-sr=otra]'), 60000) && /precisión/.test($('.sr-marcas')?.innerText || '') && !!$('.sr-que:not([open])'), 'Sin red: al segundo fallo termina, con la precisión y «Qué ha pasado» cerrado');
+    await w(6000); const cas = $$('.sr-camino [data-cas]'); apunta($$('.jg-vbar.on').length === 2 && /Inicio/.test($('.vb-pie')?.innerText || '') && cas.length >= 2, 'Sin red: al terminar, las dos barras y las casillas que se tocan');
     // (6.36.0) El repaso: ◀ ▶ y mover las piezas de los dos, sin tocar el resultado
     { const pz = () => fenTab('x'), paso = d => $(`[data-paso="${d}"]`), t = () => $('.sr-paso-txt')?.innerText || '', partidas = () => D.lista('ajustes')[0]?.datos?.sinRed?.partidas?.length;
       for (let i = 0; i < 60 && !paso(-1).disabled; i++) paso(-1).click(); await w(500); const ini = pz(), np = partidas(); await mueve('g1f3'); await w(500); const uno = pz(); await mueve('b8c6'); await w(500);

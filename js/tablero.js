@@ -247,13 +247,29 @@ export function barraVertical(caja) {
   const b = caja.querySelector('.jg-vbar');
   // Pegada al tablero, y lo sigue si cambia de tamaño o de sitio (girar el móvil, un aviso que aparece…)
   let t = null;
-  const pegar = () => { b.style.left = `${t.offsetLeft + t.offsetWidth + 4}px`; b.style.top = `${t.offsetTop}px`; b.style.height = `${t.offsetHeight}px`; };
+  // (6.42.0) Al terminar un juego, dos: a la izquierda, cómo estabas al empezar (quieta); a la derecha, la de siempre
+  let ini = null, pie = null, al = {};
+  const sitio = (x, izq) => { x.style.left = `${izq}px`; x.style.top = `${t.offsetTop}px`; x.style.height = `${t.offsetHeight}px`; };
+  const pegar = () => { sitio(b, t.offsetLeft + t.offsetWidth + 4); if (ini) { sitio(ini, t.offsetLeft - 14); const an = `${t.offsetWidth + 32}px`; if (pie.style.width !== an) requestAnimationFrame(() => { if (pie) pie.style.width = an; }); } };
+  const pinta = (x, blancas, abajo) => { x.classList.toggle('mirando', blancas == null); x.classList.toggle('negras', abajo !== 'white'); x.firstElementChild.style.height = `${blancas ?? 50}%`; };
   const ojo = new ResizeObserver(() => { if (t?.isConnected) pegar(); });
   return {
     colocar: () => { if (t) return; t = caja.querySelector('.tablero'); if (t) { ojo.observe(t); ojo.observe(caja); } },
     ver: si => b.classList.toggle('on', !!si),
     // blancas: su probabilidad de ganar (0–100), o null mientras Stockfish la mira; abajo, el color que tienes tú abajo
-    poner: (blancas, abajo = 'white') => { b.classList.toggle('mirando', blancas == null); b.classList.toggle('negras', abajo !== 'white'); b.firstElementChild.style.height = `${blancas ?? 50}%`; },
+    poner: (blancas, abajo = 'white') => pinta(b, blancas, abajo),
+    // doble({ blancas, abajo, alInicio, alFinal }) las pone; doble(null), las quita. rotulo: lo que dice la de la derecha
+    doble: x => {
+      if (!x) { if (ini) { ini.remove(); pie.remove(); ini = pie = null; caja.classList.remove('dos'); window.dispatchEvent(new Event('resize')); } return; }
+      al = x; if (!ini) {
+        caja.classList.add('dos'); caja.insertAdjacentHTML('afterbegin', '<div class="jg-vbar ini on" role="img" aria-label="Cómo estabas al empezar"><i></i></div>'); ini = caja.firstElementChild;
+        caja.insertAdjacentHTML('afterend', '<div class="vb-pie"><button type="button">Inicio</button><button type="button">Final</button></div>'); pie = caja.nextElementSibling;
+        for (const e of [ini, pie.firstElementChild]) e.addEventListener('click', () => al.alInicio?.()); for (const e of [b, pie.lastElementChild]) e.addEventListener('click', () => al.alFinal?.());
+        window.dispatchEvent(new Event('resize')); if (t) pegar();
+      }
+      pinta(ini, x.blancas, x.abajo);
+    },
+    rotulo: tx => { if (pie) { pie.lastElementChild.textContent = tx; pie.lastElementChild.classList.toggle('aqui', tx === 'Final'); } },
   };
 }
 const formasDe = (ej, ply) => (ply === 0 ? ej.formas0 : ej.jugadas[ply - 1].formas);
@@ -321,7 +337,7 @@ function encajarAlto(el, ajuste) {
         if (bajo && primera) requestAnimationFrame(() => { const t = el.getBoundingClientRect().top - Math.min(borde, 48) - 6; if (window.scrollY < 5 && t > 0) window.scrollTo({ top: t }); });
         primera = false;
       }
-      el.style.width = lado + 'px';
+      el.style.width = lado + 'px'; if (lateral) (ajuste.caja || document.documentElement).style.setProperty('--arriba', `${(getComputedStyle(document.querySelector('.cab') || el).position === 'sticky' ? cabFina() : 0) + 8}px`);   // (6.42.0) para que el tablero te acompañe al bajar
       ajuste.alAjustar?.(lado, lateral);
       if (lateral !== eraLateral) { eraLateral = lateral; hacer(); }   // al girar, la columna cambia de sitio: se mide otra vez
     });
@@ -1839,7 +1855,7 @@ export function crearCalculoVariante(contenedor, ej, { color = 'white', inicio =
 // ---------------------------------------------------------------------
 export function crearTableroJuego(contenedor, { fen = FEN_INICIAL, orientacion = 'white', color = 'white', alMover = () => {}, pedirPromocion = null, caja = null, abajo = () => 0, abajoLateral = null, alAjustar = null } = {}) {
   contenedor.innerHTML = '<div class="tablero"></div>';
-  let actual = fen, tocada = null, bando = color, guia = null;
+  let actual = fen, tocada = null, bando = color, guia = null, fija = null;   // fija: la jugada elegida, aún sin mover (6.42.0)
   const { api, cerrar } = montar(contenedor.querySelector('.tablero'), {
     fen, orientation: orientacion, turnColor: colorDe(fen),
     movable: { free: false, color: undefined, dests: new Map(), showDests: !efectos.casillas, events: { after: mover } },
@@ -1849,9 +1865,9 @@ export function crearTableroJuego(contenedor, { fen = FEN_INICIAL, orientacion =
   }, { caja, abajo, abajoLateral, alAjustar });
   const mia = k => { const c = api.state.pieces.get(k)?.color, m = api.state.movable.color; return !!c && (m === 'both' || c === m); };
   function marcar(key) {
-    if (!efectos.casillas) return;
-    const st = api.state, m = new Map();
-    const dests = key && st.movable?.color && mia(key) ? st.movable.dests?.get(key) : null;
+    if (!efectos.casillas && !fija) return;
+    const st = api.state, m = new Map(fija ? [[fija.slice(0, 2), 'mdp-fija'], [fija.slice(2, 4), 'mdp-fija']] : []);
+    const dests = efectos.casillas && key && st.movable?.color && mia(key) ? st.movable.dests?.get(key) : null;
     if (dests?.length) { m.set(key, 'mdp-sel'); for (const d of dests) m.set(d, st.pieces.has(d) ? 'mdp-cap' : 'mdp-dest'); }
     api.state.highlight.custom = m; api.state.dom.redraw();
   }
@@ -1887,8 +1903,8 @@ export function crearTableroJuego(contenedor, { fen = FEN_INICIAL, orientacion =
   for (const t of ['mousedown', 'touchstart']) contenedor.addEventListener(t, vigilar, { capture: true, passive: false });
   // anticipar: es el turno del rival y puedes dejar marcada tu jugada
   // (6.36.0) ambos: se mueven las piezas de los dos (para analizar) · solo: { orig, dest, alFallar }, la única jugada que se deja hacer
-  function poner({ fen: f = actual, ultima = null, mio = false, anticipar = false, formas = [], ambos = false, solo = null } = {}) {
-    actual = f; ultimoMio = mio; bando = ambos ? 'both' : color; guia = solo;
+  function poner({ fen: f = actual, ultima = null, mio = false, anticipar = false, formas = [], ambos = false, solo = null, elegida = null } = {}) {
+    if (fija && !elegida && !efectos.casillas) api.state.highlight.custom = new Map(); fija = elegida; actual = f; ultimoMio = mio; bando = ambos ? 'both' : color; guia = solo;
     const ch = reglas(f), turno = colorDe(f);
     if (!mio && !anticipar) api.cancelPremove();
     api.set({ fen: f, turnColor: turno, lastMove: ultima ? [ultima.slice(0, 2), ultima.slice(2, 4)] : undefined, check: ch.inCheck() ? turno : false,

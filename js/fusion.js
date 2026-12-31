@@ -29,7 +29,7 @@ const CONTADORES = [
   ['ajustes', 'datos', 'calculoEst', /^(bien|fallos|no)$/],
   ['ajustes', 'datos', 'finales', 'pos', '*', /^(v|g|b|s|sn)$/],
   ['ajustes', 'datos', 'medio', 'pos', '*', 'v'],
-  ['ajustes', 'datos', 'medio', 'planes', '*', /^[01]$/],
+  ['ajustes', 'datos', 'medio', 'decisiones', '*', /^[01]$/],
   ['tarjetas', /^(aciertos|fallos)$/],
 ];
 // Marcas que nunca empeoran (6.37.0, «Final sin red»): la mejor copa y el récord

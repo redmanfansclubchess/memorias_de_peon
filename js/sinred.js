@@ -60,7 +60,9 @@ export function resumen() {
   const d = datos(), ps = d.partidas, de = c => ps.filter(p => p.c === c), max = l => l.reduce((m, p) => Math.max(m, p.j), 0);
   const enteras = ps.filter(p => !p.q), media = enteras.length ? enteras.reduce((s, p) => s + p.j, 0) / enteras.length : null;
   let racha = 0; for (const p of [...enteras].reverse()) { if (!esCopa(p.p)) break; racha++; }
-  return { n: ps.length, record: { w: max(de('w')), b: max(de('b')) }, oros: { w: de('w').filter(p => p.p === 'oro').length, b: de('b').filter(p => p.p === 'oro').length },
+  // (6.42.0) Lo que se mueve: la precisión media de tus 10 últimas partidas con cada color; y, llegando a la 15, la mejor
+  const prec = c => { const l = enteras.filter(p => p.c === c && p.pr != null).slice(-10); return { n: l.length, m: l.length ? Math.round(l.reduce((s, p) => s + p.pr, 0) / l.length) : null }; }, m15 = c => de(c).filter(p => p.j >= TOPE && p.pr != null).reduce((m, p) => Math.max(m ?? 0, p.pr), null);
+  return { prec: { w: prec('w'), b: prec('b') }, mejor15: { w: m15('w'), b: m15('b') }, n: ps.length, record: { w: max(de('w')), b: max(de('b')) }, oros: { w: de('w').filter(p => p.p === 'oro').length, b: de('b').filter(p => p.p === 'oro').length },
     copas: premiosDe(ps, esCopa), medallas: premiosDe(ps, esMedalla), media, racha, album: d.album, retos: d.retos };
 }
 
@@ -104,8 +106,9 @@ export const fino = (izq, nombre, c, mejor, dentro) => `<li><details><summary><t
 export const larga = (clase, l, todos = 'Ver todos') => `<ul class="${clase} jue-larga">${l.join('')}</ul>${l.length > 10 ? `<button type="button" class="btn jue-todos" data-ver-todo>${todos} (${l.length})</button>` : ''}`;
 function htmlEstadisticas(r) {
   return `<div class="sr-cifras">
-      <div><b>${r.record.w || '–'}</b><span>récord ♔</span></div><div><b>${r.record.b || '–'}</b><span>récord ♚</span></div>
+      ${['w', 'b'].map(c => `<div><b>${r.prec[c].m == null ? '–' : `${r.prec[c].m} %`}</b><span>precisión con ${c === 'w' ? '♔' : '♚'}</span></div>`).join('')}
       <div><b>${r.media == null ? '–' : coma(r.media)}</b><span>jugadas de media</span></div><div><b>${r.racha}</b><span>copas seguidas</span></div></div>
+    ${r.prec.w.n || r.prec.b.n ? `<p class="nota-sr">La precisión, en tus últimas 10 partidas con cada color${Math.max(r.prec.w.n, r.prec.b.n) < 10 ? ', o en las que lleves' : ''}: sube y baja contigo.</p>` : ''}
     ${vitrina(r)}`;
 }
 // Las copas ganadas antes de que hubiera álbum también tienen su cromo
@@ -149,7 +152,7 @@ export function htmlJuego() {
     return `<tr class="${cl}"><td><b>${t}</b>${s ? `<small>${s}</small>` : ''}</td><td><b>${l.filter(p => p.c === 'w').length}</b></td><td><b>${l.filter(p => p.c === 'b').length}</b></td><td>${cl === 'no' ? '–' : pr == null ? '<small>sin datos aún</small>' : `<b>${Math.round(pr)} %</b>`}</td></tr>`; }).join('')}
     <tr><td>Jugadas de media</td><td><b>${jm('w')}</b></td><td><b>${jm('b')}</b></td><td></td></tr></table>`;
   // Retos del día y mejores aperturas (6.41.0): fuera, solo lo mejor que has conseguido; al tocar, los intentos y la media
-  const res = x => (x.p ? `<span class="si">${premio(x.p)}${nombrePremio(x.p)}</span>` : `<span class="no">Hasta la ${x.k ?? x.j + 1}</span>`);
+  const res = x => (x.p ? `<span class="si">${premio(x.p)}${nombrePremio(x.p)}</span>` : `<span class="no">${x.k ? `Caíste en la ${x.k}` : `Hasta la ${x.j ?? 0}`}</span>`);
   const mediaDe = it => `de media, ${coma(media(it.map(p => p.j)))} jugadas sin tropezar`, bando = c => (c === 'w' ? 'Con blancas' : 'Con negras');
   const lineas = Object.entries(r.retos).sort((a, b) => b[0].localeCompare(a[0])).flatMap(([f, x]) => {
     // Los intentos del día, por apertura (el día que cambia la versión puede haber dos distintas)
@@ -158,8 +161,7 @@ export function htmlJuego() {
     return [...g].reverse().map(([nom, it]) => ({ f, nom, it, c: x.c || it[0]?.c, t: x.t, mejor: elMejor(x.n === nom || !it.length ? [x, x.b, ...it] : it) }));
   });
   const retos = lineas.map(({ f, nom, it, c, t, mejor }) => {
-    const i = it.findIndex(p => rangoPremio(p) === rangoPremio(mejor));
-    return fino(fechaCorta(f), `${esc(nom)}${t ? ' 🐟' : ''}`, c, res(mejor), `<p>${c ? bando(c) + ' · ' : ''}${it.length > 1 ? `${it.length} intentos${i >= 0 ? ` · lo mejor, al ${i + 1}.º` : ''} · ${mediaDe(it)}` : '1 intento'}</p>${it.length > 1 ? `<ol>${it.map(p => `<li>${res(p)}</li>`).join('')}</ol>` : ''}`);
+    return fino(fechaCorta(f), `${esc(nom)}${t ? ' 🐟' : ''}`, c, res(mejor), `<ol>${(it.length ? it : [mejor]).map(p => `<li>${res(p)}</li>`).join('')}</ol>`);
   });
   const ap = new Map(); for (const p of ent) { const b = base(p.a); if (!b) continue; const k = b + p.c; if (!ap.has(k)) ap.set(k, { n: b, c: p.c, l: [] }); ap.get(k).l.push(p); }
   const mejores = [...ap.values()].map(x => ({ ...x, b: elMejor(x.l), m: media(x.l.map(p => p.j)) })).sort((a, b) => rangoPremio(b.b) - rangoPremio(a.b) || b.m - a.m || b.l.length - a.l.length);
@@ -169,7 +171,7 @@ export function htmlJuego() {
     ${tarj('¿Dónde tropiezo?', tropiezo, `De tus ${n} partidas, cuántas pasan sin tropezar.`)}
     ${tarj('Con blancas y con negras', tabla, 'La precisión, siempre junto a cómo acabó la partida.')}
     ${tarj('Retos del día', retos.length ? larga('jue-ret', retos) : '<p class="nada peq">Aún no has jugado ninguno.</p>', retos.length ? 'Lo mejor que has conseguido en cada uno. Tócalo para ver tus intentos.' : 'Uno nuevo cada día, el mismo para todos.', ' ancha')}
-    ${htmlLineas15() ? tarj('Seguir hasta la 15', htmlLineas15(), 'De tu línea en adelante, sin libro. El número es la jugada a la que llegas sin caer.') : ''}
+    ${htmlLineas15() ? tarj('Después de tu línea', htmlLineas15(), 'Al acabar una línea de tu Repertorio, con «Seguir hasta la 15» sigues tú solo contra Stockfish. Aquí, hasta qué jugada llegas sin caer.') : ''}
     ${mejores.length ? tarj('Mis mejores aperturas', larga('jue-ret', mejores.map((x, i) => fino(i + 1, esc(x.n), x.c, res(x.b), `<p>${bando(x.c)} · ${veces(x.l.length)} · ${mediaDe(x.l)}</p>`)), 'Ver todas'), 'Lo mejor que has conseguido con cada una, en cualquier partida del juego. Tócala para ver la media.', ' ancha') : ''}
     ${tarj(`Mi álbum${Object.keys(r.album).length ? ` · ${Object.keys(r.album).length} ${Object.keys(r.album).length === 1 ? 'cromo' : 'cromos'}` : ''}`, htmlAlbum(r.album, false), Object.keys(r.album).length ? 'Un cromo por cada apertura con la que has ganado una copa de oro o de plata.' : '', ' ancha')}</div>${tarjeta()}`;
 }
@@ -185,15 +187,16 @@ function htmlAlbum(album, titulo = true) {
 // ---------------------------------------------------------------------
 const INSTRUCCIONES = `<ul>
   <li><b>Juega por instinto</b> hasta la jugada 15. Debajo del camino irás viendo cómo se llama lo que juegas.</li>
-  <li><b>Medio peón por debajo:</b> aviso ámbar, el peón tiembla. <b>Un peón:</b> solo un milagro te salva. <b>Peón y medio:</b> al suelo. Con negras tienes tres décimas más de margen.</li>
-  <li><b>Tienes dos vidas</b>, tus dos peones: el que avanza y el que espera arriba a la izquierda. Si pierdes la primera, ves el castigo y sigues desde la última jugada en la que ibas bien. Si pierdes la segunda, se acabó.</li>
-  <li><b>Tu récord</b> es la jugada a la que llegas sin perder ninguna vida.</li>
+  <li><b>En cada jugada, solo la palabra:</b> buena jugada, imprecisión, error o error grave, y su casilla se pinta de verde, amarillo o naranja. En rojo, la que te cuesta una vida.</li>
+  <li><b>0,5 por debajo:</b> aviso, tu ficha tiembla. <b>1 por debajo:</b> tiembla más. <b>1,5 por debajo:</b> pierdes una vida. Con negras tienes tres décimas más de margen.</li>
+  <li><b>Tienes dos vidas</b>, tus dos peones: el que avanza y el que espera arriba a la izquierda. Si pierdes la primera, sigues desde la última jugada en la que ibas bien. Si pierdes la segunda, se acabó.</li>
+  <li><b>Tu récord</b> es la jugada a la que llegas sin perder ninguna vida. Cuando ya has llegado a la 15, lo que se mejora es la precisión.</li>
   <li><b>Copa</b> si llegas a la 15 con las dos vidas. <b>Medalla</b> si pierdes una por el camino.</li>
   <li><b>Oro</b>, si acabas con ventaja (con negras vale igualar) <b>o si juegas casi perfecto</b>: 98 % de precisión o más. <b>Plata</b>, hasta medio peón por debajo. <b>Bronce</b>, si acabas peor.</li>
   <li><b>El castigo:</b> Stockfish juega lo mejor por los dos, por ti y por él. Pasa solo, o a tu ritmo con ◀ ▶.</li>
-  <li><b>Al terminar:</b> recorre la partida con ◀ ▶: en cada jugada tuya te dice si era la mejor o cuál lo era y cuánto te dejaste. La lista entera, en «Qué ha pasado». Y mueve cualquier pieza, tuya o suya, para probar otras jugadas. Debajo salen las tres mejores de Stockfish, también en flechas: claras si mueven blancas, oscuras si mueven negras. Nada de eso cambia tu resultado.</li>
+  <li><b>Al terminar</b>, Stockfish repasa la partida a fondo. Toca una casilla de arriba para ver esa jugada, o recórrela con ◀ ▶: en cada jugada tuya te dice si era la mejor o cuál lo era y cuánto te dejaste. La barra de la izquierda es cómo empezabas; la de la derecha, cómo vas en esa jugada. La lista entera, en «Qué ha pasado». Y mueve cualquier pieza, tuya o suya, para probar otras jugadas. Debajo salen las tres mejores de Stockfish, también en flechas: claras si mueven blancas, oscuras si mueven negras. Nada de eso cambia tu resultado.</li>
   <li><b>El reto del día:</b> una apertura distinta cada día, con una sola vida. Tiene sus propias reglas dentro.</li>
-  <li>En las demás partidas, el rival elige entre sus cinco mejores jugadas, sin ceder nunca más de medio peón. Nada de esto toca tu Elo ni tu repaso.</li></ul>`;
+  <li>En las demás partidas, el rival elige entre sus cinco mejores jugadas, sin ceder nunca más de 0,5. Nada de esto toca tu Elo ni tu repaso.</li></ul>`;
 const COMO_RETO = `<ol><li>Él abre siempre con la apertura del día. Uno de cada siete días, Stockfish hace el payaso.</li>
   <li>La flecha verde te marca tus primeras jugadas. Solo se mueve esa pieza.</li>
   <li>Cuando se acaban las flechas, estás solo y Stockfish va a tope.</li>
@@ -230,8 +233,8 @@ export function vSinRed(v, sub, q) {
     <div class="sr-sala">
       <a class="sr-reto" href="#/sin-red/reto"><small>El reto del día · ${fechaBonita(hoy)}</small><b>${nombreReto(reto)}</b>
         <span>${hecho ? `Lo mejor: ${logro(hecho)}` : 'Uno nuevo cada día, el mismo para todos'}</span><i>${hecho ? 'Otra vez' : '¡Adelante!'}</i></a>
-      <div class="sr-puertas"><a class="sr-bando cg-wrap b" href="#/sin-red/blancas">${pieza('pawn', 'white')}<b>Blancas</b><small>${r.record.w ? `Récord: ${r.record.w}` : 'Sin estrenar'}</small></a>
-        <a class="sr-bando cg-wrap n" href="#/sin-red/negras">${pieza('pawn', 'black')}<b>Negras</b><small>${r.record.b ? `Récord: ${r.record.b}` : 'Sin estrenar'}</small></a></div></div>
+      <div class="sr-puertas"><a class="sr-bando cg-wrap b" href="#/sin-red/blancas">${pieza('pawn', 'white')}<b>Blancas</b><small>${r.record.w ? `Récord: ${r.record.w >= TOPE ? dicho15(r.mejor15.w) : r.record.w}` : 'Sin estrenar'}</small></a>
+        <a class="sr-bando cg-wrap n" href="#/sin-red/negras">${pieza('pawn', 'black')}<b>Negras</b><small>${r.record.b ? `Récord: ${r.record.b >= TOPE ? dicho15(r.mejor15.b) : r.record.b}` : 'Sin estrenar'}</small></a></div></div>
     <details class="sr-como"${primera ? ' open' : ''}><summary>Cómo se juega</summary>${INSTRUCCIONES}</details>
     ${r.n ? `<section class="sr-panel"><h2>Tus números</h2>${htmlEstadisticas(r)}<a class="sr-btn sr-a-est" href="#/progreso?tab=juego">Todas tus estadísticas</a></section>` : ''}
     <section class="sr-panel">${htmlAlbum(r.album)}</section></div>`;
@@ -240,7 +243,8 @@ export function vSinRed(v, sub, q) {
 // El nombre del reto; el color, en pequeño, a su derecha
 const nombreReto = r => `${esc(r.titulo)}${r.troll ? ' 🐟' : ''} <em class="sr-lado">${r.color === 'white' ? '♔ con blancas' : '♚ con negras'}</em>`;
 const hechoDe = (retos, r) => (retos[r.f]?.n === r.nombre ? elMejor([retos[r.f], retos[r.f].b]) : null);   // lo mejor que has hecho hoy
-const logro = x => (x.p ? nombrePremio(x.p).toLowerCase() : `hasta la ${x.k}`);
+const logro = x => (x.p ? nombrePremio(x.p).toLowerCase() : `caíste en la ${x.k}`);
+const dicho15 = pr => `${TOPE} jugadas${pr == null ? '' : `, con ${Math.round(pr)} %`}`;   // con la 15 ya hecha, lo que se mejora es la precisión
 // ---------------------------------------------------------------------
 //  LA PUERTA DEL RETO (6.36.0): qué toca hoy y cómo va
 // ---------------------------------------------------------------------
@@ -334,6 +338,7 @@ function conRepertorio(js, color) {
   return { a, l, nueva: !entera, html: de + salida };
 }
 
+const HONDO = 18;   // lo que mira Stockfish en el repaso final
 const SIGNO = { b: ['??', 'errores graves', 'error grave'], m: ['?', 'errores', 'error'], i: ['?!', 'imprecisiones', 'imprecisión'], ok: ['✓', 'buenas', 'buena'] };
 const marcaDe = cae => (cae >= 15 ? 'b' : cae >= 10 ? 'm' : cae >= 5 ? 'i' : 'ok');
 // ---------------------------------------------------------------------
@@ -344,49 +349,51 @@ function partida(v, tipo) {
   const antes = resumen(), record = antes.record[letra(color)], reto0 = reto ? hechoDe(antes.retos, reto) : null;
   const mia = k => (k % 2 === 0) === (color === 'white'), numDe = k => Math.floor(k / 2) + 1;
   const VIDAS = reto ? 1 : 2;
-  let js = [], hist = [], ini = 0, token = 0, fallos = 0, vista = null, ultCaida = null, precision = null, final15 = null, limpia = null, caidaEn = null, zona = 0, acabada = false, guardada = false, mirando = false, barra = null, caida = null, vistasRival = [], cuadros = [], retoHecho = null, guia = null, arranca = false;
+  let js = [], hist = [], ini = 0, token = 0, fallos = 0, vista = null, ultCaida = null, precision = null, final15 = null, limpia = null, caidaEn = null, zona = 0, acabada = false, guardada = false, mirando = false, barra = null, caida = null, vistasRival = [], cuadros = [], retoHecho = null, ojo = null, guia = null, arranca = false;
   v.innerHTML = `<div class="sr" data-zona="0">${cabecera(reto ? '#/sin-red/reto' : '#/sin-red', reto ? nombreReto(reto) : `Juegas con ${color === 'white' ? 'blancas' : 'negras'}`, reto ? 'El reto del día' : undefined)}
     <div class="jg-tarjeta sr-juego" id="sr-juego">
       <div class="jg-izq"><div class="sr-camino cg-wrap" id="sr-camino" role="img" aria-label="Tu camino de 15 jugadas"></div>
         <div class="sr-nombre" id="sr-nombre" aria-live="polite"><b></b><small></small></div>
         <div class="jg-tab-caja"><div id="sr-tab"></div></div>${PASO}</div>
-      <div class="jg-der"><div id="sr-hist"></div><div class="sr-msg" id="sr-msg" aria-live="polite"></div><div class="sr-botones" id="sr-botones"></div><div id="sr-final"></div></div>
+      <div class="jg-der"><div class="sr-fijo"></div><div id="sr-hist"></div><div class="sr-msg" id="sr-msg" aria-live="polite"></div><div class="sr-botones" id="sr-botones"></div><div id="sr-final"></div></div>
     </div></div>`;
   const $ = s => v.querySelector(s), raiz = $('.sr'), juego = $('#sr-juego');
   barra = barraVertical($('.jg-tab-caja')); barra.colocar();
   // Con el tablero a un lado, ◀ ▶ y las tres mejores van en la columna, a la vista
-  const alaColumna = si => { $(si ? '.jg-der' : '.jg-izq').prepend($('#sr-camino'), $('#sr-nombre')); if (si) $('#sr-nombre').after($('.sr-paso')); else $('.jg-izq').append($('.sr-paso')); };
+  const alaColumna = si => { if (!si) $('.jg-izq').prepend($('#sr-camino'), $('#sr-nombre')); if (si) $('.sr-fijo').append($('#sr-camino'), $('#sr-nombre'), $('.sr-paso')); else $('.jg-izq').append($('.sr-paso')); };
   if (conColumna(juego)) { juego.classList.add('con-columna'); alaColumna(true); }
   const debajo = () => ($('#sr-msg').offsetHeight || 60) + 62;
   const tab = crearTableroJuego($('#sr-tab'), { fen: FEN_INICIAL, orientacion: color, color, pedirPromocion: C.pedirPromocion, caja: juego, abajo: () => Math.min(debajo(), 132), abajoLateral: () => 12,
     alAjustar: (_l, lateral) => {   // en horizontal, el camino y el nombre van a la columna: el tablero, entero
       if (juego.classList.toggle('con-columna', lateral) !== !!$('.jg-der #sr-camino') || lateral !== !!$('.jg-der .sr-paso')) alaColumna(lateral);
     }, alMover: uci => (guia ? guia(uci) : repaso.activo() ? repaso.jugar(uci) : mover(uci)) });
-  const repaso = crearRepaso({ v, tab, barra, caja: $('.sr-paso'), color, marca: j => (j.cae != null && marcaDe(j.cae) !== 'ok' ? SIGNO[marcaDe(j.cae)][0] : null), alVer: (k, n) => { alVer(k); alPaso(k, n); } }); let alVer = () => {};
+  const repaso = crearRepaso({ v, tab, barra, caja: $('.sr-paso'), color, dos: true, marca: j => (j.cae != null && marcaDe(j.cae) !== 'ok' ? SIGNO[marcaDe(j.cae)][0] : null), alVer: (k, n) => { alVer(k); alPaso(k, n); if (acabada) $('#sr-camino').querySelectorAll('[data-cas]').forEach(s => s.classList.toggle('ya', k > 0 && +s.dataset.cas === numDe(k - 1) && mia(k - 1))); } }); let alVer = () => {};
   // (6.41.0) Al pasar por una jugada tuya: si era la mejor o cuál lo era, con su flecha
   function alPaso(k, n) {
     if (k == null || !acabada) return; const x = hist.find(y => y.fen === n.f), t = mejorTxt(x), s = v.querySelector('.sr-paso-txt small'); if (!t || !s) return; s.innerHTML = t; s.className = x.buena === x.uci || x.deja < 5 ? 'bien' : '';
     if (x.buena !== x.uci && x.deja >= 5 && !n.formas.some(f => f.brush === 'green')) { n.formas = [...n.formas, { orig: x.buena.slice(0, 2), dest: x.buena.slice(2, 4), brush: 'green' }]; tab.formas(n.formas); }
   }
-  C.limpieza(() => { token++; repaso.cerrar(); M.parar(); tab.cerrar(); if (fallos && !guardada) apuntar(null, true); });
+  C.limpieza(() => { token++; repaso.cerrar(); ojo?.hasta(1); M.parar(); tab.cerrar(); if (fallos && !guardada) apuntar(null, true); });
   comunes(v, si => { if (si && !acabada && !caida) { MU.empezar(tema); MU.nivel(zona, 0); } }, !!reto);
   const fen = () => (js.length ? js.at(-1).fen : FEN_INICIAL), hechas = () => js.filter((_, k) => mia(k)).length;
 
+  // Cada casilla, lo buena que fue esa jugada: verde, amarilla (imprecisión), naranja (error que aguantas) y roja (la que te cuesta la vida)
+  const COLOR_CAS = { ok: 0, i: 1, m: 2, b: 2 };
   // El camino: verdes las hechas, tu bandera en el récord y el peón (o la dama) donde estás
   function pintarCamino(que = 'pawn', cae = false) {
     const n = Math.min(TOPE, Math.max(1, hechas() + (cae || que === 'queen' || js.length && mia(js.length - 1) ? 0 : 1)));
     const reserva = fallos < VIDAS - 1 || (cae && fallos < VIDAS);   // mientras cae el primero, el otro sigue esperando
     $('#sr-camino').innerHTML = (reserva && !acabada ? `<em class="sr-reserva" title="Tu otra vida">${pieza('pawn', color)}</em>` : '') + Array.from({ length: TOPE }, (_, i) => { const c = i + 1;
-      return `<span class="${c < n || que === 'queen' ? 'h' : ''}${c === n ? ' aqui' : ''}${cuadros[c] ? ' c' + cuadros[c] : ''}">${c === record && record < TOPE ? '<u class="sr-bandera" title="Tu récord"></u>' : ''}${c === n ? pieza(que, color) : c === TOPE ? '<b>♛</b>' : ''}</span>`; }).join('');
+      return `<span class="${c < n || que === 'queen' || (acabada && cuadros[c] !== undefined) ? 'h' : ''}${c === n ? ' aqui' : ''}${cuadros[c] ? ' c' + cuadros[c] : ''}"${acabada && !caida && cuadros[c] !== undefined ? ` role="button" tabindex="0" data-cas="${c}" aria-label="Tu jugada ${c}"` : ''}>${c === record && record < TOPE ? '<u class="sr-bandera" title="Tu récord"></u>' : ''}${c === n ? pieza(que, color) : c === TOPE ? '<b>♛</b>' : ''}</span>`; }).join('');
     $('#sr-camino').classList.toggle('cae', cae); $('#sr-camino').setAttribute('aria-label', `Jugada ${n} de ${TOPE}`);
   }
   function pintarNombre() {
     const x = APL.nombreDe({ jugadas: js }), n = hechas() + 1, falta = record - n + 1;
     $('#sr-nombre b').textContent = x?.nombre || (js.length ? 'Terreno desconocido' : 'La posición inicial');
-    $('#sr-nombre small').textContent = limpia == null && record && record < TOPE && falta > 0 && falta <= 3 ? `Estás a ${falta} de tu récord` : limpia == null && record && record < TOPE && falta <= 0 ? '¡Has superado tu récord!' : `Jugada ${Math.min(caida || acabada ? Math.max(1, n - 1) : n, TOPE)} de ${TOPE}${fallos && !caida && !acabada ? ' · tu última vida' : ''}`;
+    $('#sr-nombre small').textContent = limpia == null && record && record < TOPE && falta > 0 && falta <= 3 ? `Estás a ${falta} de tu récord` : limpia == null && record && record < TOPE && falta <= 0 ? '¡Has superado tu récord!' : !js.length && record >= TOPE ? `Tu récord: ${dicho15(antes.mejor15[letra(color)])}` : `Jugada ${Math.min(caida || acabada ? Math.max(1, n - 1) : n, TOPE)} de ${TOPE}${fallos && !caida && !acabada ? ' · tu última vida' : ''}`;
   }
   const decir = (t, s = '', cls = '') => { const m = $('#sr-msg'); m.className = 'sr-msg ' + cls; m.innerHTML = `<b>${t}</b>${s ? `<small>${s}</small>` : ''}`; };
-  const decirCaida = x => { decir('', '', 'caido'); $('#sr-msg').innerHTML = `<p><b>${VIDAS > 1 && !acabada ? 'Pierdes una vida' : 'Al suelo'} en la ${x.num}</b>${x.corta ? ` · ${esc(x.corta)}` : ''}</p>${x.texto ? `<p>${x.texto}</p>` : ''}`; };
+  const decirCaida = x => { if (!acabada) return decir(x.palabra, 'Pierdes una vida. Te queda otra', 'caido'); decir('', '', 'caido'); $('#sr-msg').innerHTML = `<p><b>${VIDAS > 1 && !acabada ? 'Pierdes una vida' : 'Al suelo'} en la ${x.num}</b>${x.corta ? ` · ${esc(x.corta)}` : ''}</p>${x.texto ? `<p>${x.texto}</p>` : ''}`; };
   const botones = h => { $('#sr-botones').innerHTML = h; };
   const terminarBtn = () => botones('<button type="button" class="sr-btn" data-sr="terminar">Terminar</button>');
   function ponerZona(cp) {
@@ -395,13 +402,17 @@ function partida(v, tipo) {
     if (sube) { raiz.classList.remove('parpadea'); void raiz.offsetWidth; raiz.classList.add('parpadea'); }
     return vuelve;
   }
+  // (6.42.0) Lo que dice de tu jugada: solo la palabra. Debajo, cómo vas, si vas por debajo
+  const PALABRA = { ok: ['Buena jugada', 'bien'], i: ['Imprecisión', 'ambar'], m: ['Error', 'caido'], b: ['Error grave', 'caido'] };
   function teToca(vuelve = false) {
     tab.poner({ fen: fen(), ultima: js.at(-1)?.uci, mio: true });
-    pintarCamino(); pintarNombre(); terminarBtn();
-    if (zona === 2) decir('Solo un milagro te salva', 'Vas más de un peón por debajo', 'rojo');
-    else if (zona === 1) decir('Ojo, cuidado', 'Vas medio peón por debajo', 'ambar');
+    pintarCamino(); pintarNombre(); terminarBtn(); ojo = M.sonda(fen(), HONDO);   // mientras piensas, Stockfish va mirando
+    const x = js.length > ini + 1 && mia(js.length - 2) && js.at(-2).cae != null ? PALABRA[marcaDe(js.at(-2).cae)] : null;
+    if (zona === 2) decir(x?.[0] || 'Ojo', 'Vas más de un peón por debajo', 'rojo');
+    else if (zona === 1) decir(x?.[0] || 'Ojo', 'Vas medio peón por debajo', x?.[1] === 'caido' ? 'caido' : 'ambar');
     else if (vuelve) decir('¡Te has recuperado!', 'Vuelves a pisar firme', 'bien');
     else if (arranca) decir('Ahora, tú. ¡Sobrevive!', '', 'bien');
+    else if (x) decir(x[0], 'Te toca', x[1]);
     else decir('Te toca', js.length > 1 ? '' : 'Mueve lo que te pida el instinto');
   }
   async function rival(cands, tk) {
@@ -440,7 +451,7 @@ function partida(v, tipo) {
   });
   async function mover(uci) {
     if (acabada || caida || mirando) return;
-    const tk = ++token, previa = js.length ? js.at(-1).ev ?? 0 : 30, x = tras(fen(), uci); js.push(x); arranca = false; $('#sr-hist').innerHTML = '';
+    const tk = ++token, previa = js.length ? js.at(-1).ev ?? 0 : 30, x = tras(fen(), uci), a0 = fen(), miro = ojo; miro?.hasta(12); js.push(x); arranca = false; $('#sr-hist').innerHTML = '';
     tab.poner({ fen: fen(), ultima: uci }); tab.sonar(x.san); pintarNombre(); mirando = true;
     decir('El rival piensa…', '', zona === 2 ? 'rojo' : zona === 1 ? 'ambar' : '');
     try {
@@ -450,11 +461,16 @@ function partida(v, tipo) {
         cands = await mirar(fen()); ev = -cands[0].cp; if (tk !== token) return;
         if (ev <= lim.fin + 25) { const y = (await mirar(fen(), { multipv: 1, depth: 16 }))[0]; if (tk !== token) return; if (y) ev = -y.cp; }   // antes de tirarte, lo mira mejor
       }
-      x.ev = ev; x.pierde = Math.max(0, previa - ev); x.cae = Math.max(0, M.probGanar(previa) - M.probGanar(ev)); hist.push({ k: js.length - 1, ev, previa, cae: x.cae, txt: etiqueta(js, js.length - 1), uci: x.uci, fen: x.fen, antes: js.length > 1 ? js.at(-2).fen : FEN_INICIAL, vida: fallos, ucis: js.map(j => j.uci) });
+      // Antes de decir que es floja, se asegura: las dos posiciones, más hondo
+      let previa1 = previa; if (cands && M.probGanar(previa) - M.probGanar(ev) >= 5) {
+        const a = miro?.d >= 15 && miro.fen === a0 ? miro.en() : (await mirar(a0, { multipv: 1, depth: 16 }))[0], b = (await mirar(fen(), { multipv: 1, depth: 16 }))[0]; if (tk !== token) return;
+        if (a && b) { ev = -b.cp; previa1 = (a.uci || a.pv[0]) === uci ? ev : Math.max(a.cp, ev); }
+      }
+      x.ev = ev; x.pierde = Math.max(0, previa1 - ev); x.cae = Math.max(0, M.probGanar(previa1) - M.probGanar(ev)); hist.push({ ojo: miro, k: js.length - 1, ev, previa, cae: x.cae, txt: etiqueta(js, js.length - 1), uci: x.uci, fen: x.fen, antes: js.length > 1 ? js.at(-2).fen : FEN_INICIAL, vida: fallos, ucis: js.map(j => j.uci) });
       if (ev <= lim.fin) return caer(x, tk);
-      const n = numDe(js.length - 1); cuadros[n] = ev <= lim.rojo ? 2 : ev <= lim.ambar ? 1 : 0; MU.jugada(n);
+      const n = numDe(js.length - 1); cuadros[n] = COLOR_CAS[marcaDe(x.cae)]; MU.jugada(n);
       if (!cands || n >= TOPE) { ponerZona(ev); return completar(); }
-      pintarCamino(); await rival(cands, tk);
+      pintarCamino(); decir(...[PALABRA[marcaDe(x.cae)]].flatMap(([t, c]) => [t, '', c])); await rival(cands, tk);
     } catch (e) { if (tk === token) { console.error(e); js.pop(); decir('Stockfish se ha parado', 'Prueba otra vez', 'rojo'); tab.poner({ fen: fen(), ultima: js.at(-1)?.uci, mio: true }); } }
     finally { if (tk === token) mirando = false; }
   }
@@ -464,32 +480,32 @@ function partida(v, tipo) {
     let peor = ult; for (let i = ini; i <= ult; i++) if (mia(i) && (js[i].pierde || 0) > (js[peor].pierde || 0)) peor = i;
     if ((js[ult].pierde || 0) >= 80) peor = ult;   // la última ya era un error claro: es esa
     if (limpia == null) { limpia = num - 1; caidaEn = num; } fallos++; cuadros[num] = 'x';
-    const ultima = fallos >= VIDAS; caida = { ult, peor, num, js: js.slice(), castigo: null, texto: '', antes: null, despues: null };
+    const ultima = fallos >= VIDAS, u = js[ult], mk = marcaDe(u.cae || 0); caida = { palabra: k !== ult ? 'Te han dado mate' : mk === 'ok' ? 'Vas 1,5 por debajo' : PALABRA[mk][0], ult, peor, num, js: js.slice(), castigo: null, texto: '', antes: null, despues: null };
     raiz.dataset.zona = 3; tab.poner({ fen: fen(), ultima: js[k].uci, formas: [signoEn(js[ult].uci.slice(2, 4), 'mal')] }); pintarCamino('pawn', true); pintarNombre(); MU.caer(); if (!MU.encendida()) efecto('mal'); if (navigator.vibrate) try { navigator.vibrate([60, 40, 120]); } catch { /* no hay */ }
     if (reto && !retoHecho) retoHecho = { k: num, p: null, s: serie() };
-    decir(`Al suelo en la ${num}`, 'Mira cómo te castigan…', 'caido'); botones('');
+    // Qué ha pasado se mira por detrás: durante la partida, solo la palabra (y el error, si lo pides)
+    const suya = caida, linea = js.slice(), n0 = fallos; suya.listo = porQue(suya, linea, { k, ult, peor }).then(() => { if (n0 === 1) comoCae = suya.como || null; });
+    ultCaida = suya; decirCaida(suya);
+    if (ultima) { decir(suya.palabra, 'Pierdes tu última vida', 'caido'); botones(''); await suya.listo; if (tk !== token) return; await final(null); return verCastigo(); }
+    botones('<button type="button" class="sr-btn oro" data-sr="volver">Seguir con la otra vida</button><button type="button" class="sr-btn" data-sr="error">Ver el error</button><button type="button" class="sr-btn" data-sr="terminar">Terminar</button>');
+  }
+  async function porQue(caida, js, { k, ult, peor }) {
     try {
       const fenAntes = i => (i ? js[i - 1].fen : FEN_INICIAL), buena = async i => { const y = (await mirar(fenAntes(i), { multipv: 1, depth: 14 }))[0]; return tras(fenAntes(i), y.uci); };
-      const bPeor = await buena(peor); if (tk !== token) return;
-      const bUlt = peor === ult ? bPeor : await buena(ult); if (tk !== token) return;
-      const j = k === ult ? await juzgar(bUlt.fen, js[ult].fen, fenAntes(ult)) : { castigo: [], antes: null, despues: color === 'white' ? 0 : 100, texto: 'Te han dado mate.', frase: '' }; if (tk !== token) return;
+      const bPeor = await buena(peor); if (!v.isConnected) return;
+      const bUlt = peor === ult ? bPeor : await buena(ult);
+      const j = k === ult ? await juzgar(bUlt.fen, js[ult].fen, fenAntes(ult)) : { castigo: [], antes: null, despues: color === 'white' ? 0 : 100, texto: 'Te han dado mate.', frase: '' };
       const texto = j.nivel === 'igual' || j.nivel === 'floja' ? 'La posición ya no se aguanta.' : j.texto, f = String(j.frase || texto).replace(/\.$/, ''), corta = (/^(Pierdes|Cambias)/.test(f) ? 'quedas peor: ' : '') + f[0].toLowerCase() + f.slice(1);
       Object.assign(caida, { castigo: j.castigo, antes: j.antes, despues: j.despues, corta,
         texto: `${peor === ult ? '' : `La que más te costó: <b>${esc(etiqueta(js, peor))}</b>. `}Lo bueno era <b>${esc(etiqueta([...js.slice(0, peor), bPeor], peor))}</b>`,
         como: /mate/i.test(texto + (j.frase || '')) ? 'mate' : peor !== ult ? 'poco' : /^No pierdes/.test(j.frase || '') ? 'plan' : 'golpe' });
-    } catch { if (tk !== token) return; }
-    ultCaida = caida;
-    if (fallos === 1) comoCae = caida.como || null;
-    if (ultima) { await final(null); return verCastigo(); }
-    decirCaida(caida);
-    botones('<button type="button" class="sr-btn oro" data-sr="volver">Seguir con la otra vida</button><button type="button" class="sr-btn" data-sr="error">Ver el error</button><button type="button" class="sr-btn" data-sr="terminar">Terminar</button>');
-    verCastigo();
+    } catch (e) { console.error(e); }
   }
   let comoCae = null;
   // El castigo en el tablero, con la barra: a tu ritmo con ◀ ▶ o solo, a 2 segundos por jugada. Si aún te queda un peón,
   // solo se mira: con el tablero libre y Stockfish al lado sería trampa
-  function verCastigo() {
-    const x = ultCaida; if (!x || (!caida && !acabada)) return; token++;
+  async function verCastigo() {
+    const x = ultCaida; if (!x || (!caida && !acabada)) return; const tk = ++token; await x.listo; if (tk !== token || !v.isConnected) return;
     if (caida) repaso.cargar(x.js, x, { libre: false });
     repaso.castigo();
   }
@@ -511,11 +527,10 @@ function partida(v, tipo) {
   const serie = () => Array.from({ length: TOPE }, (_, i) => cuadros[i + 1]).filter(x => x !== undefined).map(x => ({ p: '⬜', 0: '🟩', 1: '🟨', 2: '🟧', x: '🟥' })[x]).join('');
   async function completar() {
     const tk = ++token; mirando = false; acabada = true; if (limpia == null) limpia = TOPE;
-    tab.poner({ fen: fen(), ultima: js.at(-1).uci }); pintarNombre(); decir('¡Has llegado a la 15!', 'Veamos cómo quedas…', 'bien'); botones('');
+    tab.poner({ fen: fen(), ultima: js.at(-1).uci }); pintarNombre(); decir('¡Has llegado a la 15!', 'Veamos cómo quedas…', 'bien'); botones(''); await pausa(700); if (tk !== token) return;
     // El resultado se mira con más calma que durante la partida
-    let ev = js.at(-1).ev ?? 0; const c = reglas(fen()); if (!c.isGameOver()) try { const y = (await mirar(fen(), { multipv: 1, depth: 16 }))[0]; if (y) ev = (fen().split(' ')[1] === letra(color) ? 1 : -1) * y.cp; } catch { /* vale la de antes */ }
+    await mejores(); if (tk !== token) return; let ev = js.at(-1).ev ?? 0; if (!mia(js.length - 1)) try { const s = await M.sonda(fen(), HONDO, 1500).listo; if (s.d && !reglas(fen()).isGameOver()) js.at(-1).ev = ev = s.en().cp; } catch { /* vale la de antes */ }
     if (tk !== token) return;
-    js.at(-1).ev = ev; await mejores(); if (tk !== token) return;
     final15 = ev; const tipo = (fallos ? 'm-' : '') + colorPremio(ev, color, precisionMia()), copaGanada = esCopa(tipo), oro = colorDe(tipo) === 'oro';
     pintarCamino(oro ? 'queen' : 'pawn'); raiz.dataset.zona = oro ? 4 : 0;
     if (reto && !retoHecho) retoHecho = { p: tipo, s: serie() };
@@ -539,10 +554,18 @@ function partida(v, tipo) {
   }
   // Tu precisión, con la cuenta de Lichess: todas tus jugadas de la partida, también las que te tiraron
   // (6.41.0) La mejor en cada jugada tuya, al acabar. Si la tuya era la mejor, no resta nada: así el 98 % no baila
+  // (6.42.0) A fondo y de una vez: de aquí salen los números, los colores y la precisión
   async function mejores() {
-    for (const x of hist) { if (x.buena) continue; if (!v.isConnected) return;
-      try { const [y] = await mirar(x.antes, { multipv: 1, depth: 13 }); if (!y) continue; x.buena = y.uci; x.deja = y.uci === x.uci ? 0 : Math.max(0, Math.min(y.cp, 1500) - Math.max(x.ev, -1500));
-        if (y.uci === x.uci && x.cae < 15) { x.cae = x.pierde = 0; const j = js.find(z => z.fen === x.fen) || caida?.js.find(z => z.fen === x.fen); if (j) j.cae = j.pierde = 0; } } catch { return; } }
+    if (hist.every(x => x.buena)) return; decir('Stockfish repasa tu partida', 'A fondo, jugada a jugada<span class="md-barrita"><i style="--x:0%"></i></span>'); botones('');
+    const hondo = async (f, ya) => (ya?.fen === f && ya.d >= HONDO ? ya : await M.sonda(f, HONDO, 1500).listo);
+    for (const [i, x] of hist.entries()) { if (x.buena) continue; if (!v.isConnected) return;
+      try {
+        const a = await hondo(x.antes, x.ojo); $('.md-barrita i')?.style.setProperty('--x', `${Math.round((i + .5) / hist.length * 100)}%`); if (!a.d) continue; const y = a.en(), over = reglas(x.fen).isGameOver(); let ev = x.ev;
+        if (!over) { const b = await hondo(x.fen); if (b.d) ev = -b.en().cp; }
+        const suya = y.pv[0] === x.uci; x.buena = y.pv[0]; x.ev = ev; x.previa = suya ? ev : Math.max(y.cp, ev); x.deja = suya ? 0 : Math.max(0, Math.min(y.cp, 1500) - Math.max(ev, -1500)); x.cae = Math.max(0, M.probGanar(x.previa) - M.probGanar(ev));
+        for (const l of [js, caida?.js || []]) { const j = l.find(z => z.fen === x.fen); if (!j) continue; j.ev = ev; j.cae = x.cae; j.pierde = Math.max(0, x.previa - ev); if (x.k && l[x.k - 1]) l[x.k - 1].ev = x.previa; const n = numDe(x.k); if (cuadros[n] !== 'x' && cuadros[n] !== 'p') cuadros[n] = COLOR_CAS[marcaDe(x.cae)]; }
+        $('.md-barrita i')?.style.setProperty('--x', `${Math.round((i + 1) / hist.length * 100)}%`);
+      } catch (e) { console.error(e); return; } }
   }
   const mejorTxt = x => (!x?.buena ? '' : x.buena === x.uci ? 'La mejor' : x.deja < 5 ? 'Tan buena como la mejor' : `Mejor: <b>${esc(etiqueta([...Array(x.k).fill(null), tras(x.antes, x.buena)], x.k).replace(/^\d+(\.|…)/, ''))}</b> · te dejaste ${x.deja >= 1000 ? 'el mate' : coma(Math.max(10, x.deja) / 100)}`);
   // Qué te faltó para el oro, y dónde te lo dejaste
@@ -553,12 +576,14 @@ function partida(v, tipo) {
   const precisionMia = () => (hist.length ? hist.reduce((s, x) => s + M.precisionJugada(x.cae), 0) / hist.length : null);
   const compartirTxt = r => `Apertura sin red · Reto del ${fechaBonita(hoy)}\nSobrevive ${reto.al}${reto.troll ? ' 🐟' : ''}\n${r.s} ${r.p ? `${{ oro: '🏆', plata: '🥈', bronce: '🥉' }[colorDe(r.p)]} ${nombrePremio(r.p)}` : `Jugada ${r.k}`}`;
   async function final(tipo) {
-    acabada = true; if (!tipo && hist.length) { if (!caida) { decir('Miro tu partida…'); botones(''); } await mejores(); if (!v.isConnected) return; }
+    acabada = true; if (!tipo && hist.length) { await mejores(); if (!v.isConnected) return; }
     const jl = limpia ?? hechas(), nuevoRecord = jl > record;
     const cayendo = caida, buenas = js.slice(0, caida ? caida.peor : js.length); caida = null; pintarNombre();
+    pintarCamino(tipo && colorDe(tipo) === 'oro' ? 'queen' : 'pawn', !!cayendo); if (tipo) $('#sr-camino').classList.remove('cae');
     const suyo = conRepertorio(buenas, color), nombre = APL.nombreDe({ jugadas: buenas });
     const antesAlbum = antes.album[base(nombre?.nombre)], cromo = (tipo === 'oro' || tipo === 'plata') && nombre && !antesAlbum;
     await apuntar(tipo); if (!v.isConnected) return;
+    raiz.dataset.fin = 1;
     // La barra se queda puesta, con el número y la precisión
     const ev = cayendo ? cayendo.js.at(-1).ev ?? -10000 : js.length ? js.at(-1).ev : null, prob = ev == null ? null : M.probGanar(ev), pr = precisionMia();
     if (prob != null) { barra.colocar(); barra.poner(color === 'white' ? prob : 100 - prob, color); barra.ver(true); }
@@ -566,10 +591,10 @@ function partida(v, tipo) {
     const [tit, txt] = tipo ? [nombrePremio(tipo), `${esCopa(tipo) ? 'Has llegado a la 15 sin caerte' : `Perdiste una vida en la ${caidaEn}, pero con la otra has llegado a la 15`}${/peor/.test(comoSales(ev)) ? ', pero ' : ' y '}${comoSales(ev)}: <b>${num}</b>.${colorDe(tipo) === 'oro' && colorPremio(ev, color) !== 'oro' ? ` <b>Oro por jugar casi perfecto: ${Math.round(pr)} %.</b>` : ''}${faltaOro(tipo) ? `<br>${faltaOro(tipo)}` : ''}`]
       : ['Lo dejas aquí', `Has aguantado ${jl} ${jl === 1 ? 'jugada limpia' : 'jugadas limpias'}${num ? ` y estabas en <b>${num}</b>` : ''}.`];
     if (cayendo && !tipo) decirCaida(cayendo); else decir(tit, txt, tipo ? `premio ${colorDe(tipo)}` : '');
-    if (js.length) repaso.cargar(cayendo ? cayendo.js : js.slice(), cayendo, { libre: true });   // el tablero, libre: ◀ ▶ y a probar
+    if (js.length) repaso.cargar(cayendo ? cayendo.js : js.slice(), cayendo, { libre: true, pr0: color === 'white' ? M.probGanar(hist[0]?.k === 0 ? hist[0].previa : 30) : 100 - M.probGanar(-30) });   // el tablero, libre: ◀ ▶ y a probar
     if (tipo) $('#sr-msg').insertAdjacentHTML('afterbegin', premio(tipo));
-    const falta = record - jl;
-    botones(`<div class="sr-marcas">${ev == null ? '' : `<span><b>${peones(desdeBlancas(ev, color))}</b>${cayendo ? 'al caer' : 'al terminar'}</span>`}${pr == null ? '' : `<span><b>${Math.round(pr)} %</b>precisión en la apertura</span>`}<span><b>${nuevoRecord ? '🚩' : jl}</b>${nuevoRecord ? `nuevo récord: ${jl}` : falta > 0 ? `te ${falta === 1 ? 'faltó 1' : `faltaron ${falta}`} para tu récord` : 'igualas tu récord'}</span></div>
+    const falta = record - jl, m15 = antes.mejor15[letra(color)], marca15 = record >= TOPE && jl >= TOPE, mejora15 = marca15 && pr != null && (m15 == null || Math.round(pr) > m15);   // con la 15 ya hecha, el récord es la precisión
+    botones(`<div class="sr-marcas">${ev == null ? '' : `<span><b>${peones(desdeBlancas(ev, color))}</b>${cayendo ? 'al caer' : 'al terminar'}</span>`}${pr == null ? '' : `<span><b>${Math.round(pr)} %</b>precisión en la apertura</span>`}${marca15 ? `<span><b>${mejora15 ? '🚩' : jl}</b>${mejora15 ? 'nuevo récord: ' : 'tu récord: '}${dicho15(mejora15 ? pr : m15)}</span>` : `<span><b>${nuevoRecord ? '🚩' : jl}</b>${nuevoRecord ? `nuevo récord: ${jl}` : falta > 0 ? `te ${falta === 1 ? 'faltó 1' : `faltaron ${falta}`} para tu récord` : 'igualas tu récord'}</span>`}</div>
       <button type="button" class="sr-btn oro sr-otra" data-sr="otra">${reto ? 'Otra vez' : 'Otra'}</button><a class="sr-btn" href="#/sin-red">Salir</a>${cayendo ? '<button type="button" class="sr-btn" data-sr="error">Ver el error</button>' : ''}${reto && (retoHecho || reto0) ? '<button type="button" class="sr-btn" data-sr="compartir">Compartir</button>' : ''}`);
     const puedeGuardar = buenas.length >= 5;
     $('#sr-final').innerHTML = `${cromo ? `<p class="sr-extra">Cromo nuevo: <b>${esc(base(nombre.nombre))}</b></p>` : ''}
@@ -616,7 +641,7 @@ function partida(v, tipo) {
       try { await navigator.clipboard.writeText(texto); C.aviso('Copiado: pégalo donde quieras'); } catch { prompt('Copia el resultado:', texto); }
     },
   };
-  v.addEventListener('click', e => { const b = e.target.closest('[data-sr]'); if (b && acciones[b.dataset.sr]) acciones[b.dataset.sr](b); });
+  v.addEventListener('click', e => { const c = e.target.closest('[data-cas]'); if (c) return repaso.ir((+c.dataset.cas - 1) * 2 + (color === 'white' ? 1 : 2)); const b = e.target.closest('[data-sr]'); if (b && acciones[b.dataset.sr]) acciones[b.dataset.sr](b); });
   function confeti() {
     if (quieto()) return; const c = document.createElement('div'); c.className = 'sr-confeti'; c.setAttribute('aria-hidden', 'true');
     c.innerHTML = Array.from({ length: 110 }, (_, i) => `<i style="left:${Math.random() * 100}%;--d:${(Math.random() * 1.4).toFixed(2)}s;--t:${(2.4 + Math.random() * 2).toFixed(2)}s;--x:${Math.round(Math.random() * 120 - 60)}px;--g:${Math.round(360 + Math.random() * 900)}deg;background:${['#f6c445', '#e4572e', '#3fa36c', '#3b82c4', '#fff4df'][i % 5]}"></i>`).join('');
@@ -638,7 +663,7 @@ export const hastaDonde = l => { const x = datos().lineas[l.id]; return !x ? '' 
 function htmlLineas15() {
   const l = []; for (const a of C.aperturas()) for (const x of a.lineas || []) { const y = datos().lineas[x.id]; if (y) l.push({ a, x, y }); }
   if (!l.length) return ''; const ya = l.filter(z => z.y.m >= TOPE).length, caen = l.filter(z => z.y.m < TOPE).sort((p, q) => p.y.m - q.y.m);
-  return `<p>${ya === 1 ? '<b>1 línea</b> llevada' : `<b>${ya} líneas</b> llevadas`} hasta la 15, de ${l.length} que has probado.</p>${caen.length ? `<h3>En estas caes antes</h3><ul class="jue-aps">${caen.slice(0, 8).map(({ a, x, y }) => `<li><a href="#/linea/${a.id}?l=${x.id}">${esc(x.nombre || a.nombre)}<small>${esc(a.nombre)}</small></a><b>${y.m}</b></li>`).join('')}</ul>` : ''}`;
+  return `<p>${ya === 1 ? '<b>1 línea</b> llevada' : `<b>${ya} líneas</b> llevadas`} hasta la 15, de ${l.length} que has probado.</p>${caen.length ? `<h3>En estas caes antes</h3><ul class="jue-aps">${caen.slice(0, 8).map(({ a, x, y }) => `<li><a href="#/linea/${a.id}?l=${x.id}">${esc(x.nombre || a.nombre)}<small>${esc(a.nombre)}</small></a><small>llegaste a la ${y.m} de ${TOPE}</small></li>`).join('')}</ul>` : ''}`;
 }
 const vecesFallo = n => `${n} ${n === 1 ? 'fallo' : 'fallos'}`;
 function vSeguir(v, q) {
