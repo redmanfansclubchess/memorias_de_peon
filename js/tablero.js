@@ -287,6 +287,14 @@ export const ANCHO_LATERAL = 620;    // ancho mínimo de la caja para poner la c
 const COLUMNA = 300;                 // lo que se reserva para la columna (con el hueco)
 export const conColumna = caja => matchMedia(PANTALLA_ANCHA).matches && caja.clientWidth >= (window.innerHeight < 480 ? 520 : ANCHO_LATERAL);
 const cabFina = () => { const c = document.querySelector('.cab'); return !c?.offsetHeight ? 0 : c.classList.contains('compacta') ? c.offsetHeight : c.offsetHeight - 14; };   // la cabecera, ya encogida
+// (6.42.1) Con el tablero al lado, la cabecera entera y el título se quedan fijos: el tablero se para justo debajo
+function fijarArriba(tarj, caja) {
+  const cab = document.querySelector('.cab'), fija = cab?.offsetHeight && getComputedStyle(cab).position === 'sticky', raiz = document.documentElement; let y = fija ? cab.offsetHeight : 0;
+  const sitio = e => Math.round(e.getBoundingClientRect().top + window.scrollY + e.clientTop + (parseFloat(getComputedStyle(e).paddingTop) || 0)), tit = [...document.querySelectorAll('#vista :is(.sr-cab, .rep-cab, .cab-vista)')].find(t => t.offsetHeight && getComputedStyle(t).position === 'sticky');
+  // Cada cosa se queda justo donde está al abrir: no se mueve ni un punto
+  if (tit) { raiz.style.setProperty('--cab', `${sitio(tit.parentElement)}px`); y = sitio(tarj); } else y = Math.min(y + 8, sitio(tarj));
+  caja.style.setProperty('--arriba', `${Math.max(8, y)}px`);
+}
 function encajarAlto(el, ajuste) {
   let pend = 0, bajar = null, primera = true, eraLateral = false;
   const hacer = () => {
@@ -337,7 +345,7 @@ function encajarAlto(el, ajuste) {
         if (bajo && primera) requestAnimationFrame(() => { const t = el.getBoundingClientRect().top - Math.min(borde, 48) - 6; if (window.scrollY < 5 && t > 0) window.scrollTo({ top: t }); });
         primera = false;
       }
-      el.style.width = lado + 'px'; if (lateral) (ajuste.caja || document.documentElement).style.setProperty('--arriba', `${(getComputedStyle(document.querySelector('.cab') || el).position === 'sticky' ? cabFina() : 0) + 8}px`);   // (6.42.0) para que el tablero te acompañe al bajar
+      el.style.width = lado + 'px'; if (lateral) fijarArriba(tarj, ajuste.caja || document.documentElement);   // (6.42.0) para que el tablero te acompañe al bajar
       ajuste.alAjustar?.(lado, lateral);
       if (lateral !== eraLateral) { eraLateral = lateral; hacer(); }   // al girar, la columna cambia de sitio: se mide otra vez
     });

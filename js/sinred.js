@@ -189,7 +189,7 @@ const INSTRUCCIONES = `<ul>
   <li><b>Juega por instinto</b> hasta la jugada 15. Debajo del camino irás viendo cómo se llama lo que juegas.</li>
   <li><b>En cada jugada, solo la palabra:</b> buena jugada, imprecisión, error o error grave, y su casilla se pinta de verde, amarillo o naranja. En rojo, la que te cuesta una vida.</li>
   <li><b>0,5 por debajo:</b> aviso, tu ficha tiembla. <b>1 por debajo:</b> tiembla más. <b>1,5 por debajo:</b> pierdes una vida. Con negras tienes tres décimas más de margen.</li>
-  <li><b>Tienes dos vidas</b>, tus dos peones: el que avanza y el que espera arriba a la izquierda. Si pierdes la primera, sigues desde la última jugada en la que ibas bien. Si pierdes la segunda, se acabó.</li>
+  <li><b>Tienes dos vidas</b>: la que avanza y la que espera arriba a la izquierda. Si pierdes la primera, el tablero te enseña el error y sigues desde la última jugada en la que ibas bien. Si pierdes la segunda, se acabó.</li>
   <li><b>Tu récord</b> es la jugada a la que llegas sin perder ninguna vida. Cuando ya has llegado a la 15, lo que se mejora es la precisión.</li>
   <li><b>Copa</b> si llegas a la 15 con las dos vidas. <b>Medalla</b> si pierdes una por el camino.</li>
   <li><b>Oro</b>, si acabas con ventaja (con negras vale igualar) <b>o si juegas casi perfecto</b>: 98 % de precisión o más. <b>Plata</b>, hasta medio peón por debajo. <b>Bronce</b>, si acabas peor.</li>
@@ -217,8 +217,10 @@ export function otroMundo() {
   document.body.classList.add('sin-red');
   C.limpieza(() => { document.body.classList.remove('sin-red'); MU.parar(); setTimeout(() => { if (!document.body.classList.contains('sin-red')) dentro = false; }, 60); });
 }
+// (6.42.1) Cada juego se abre con su arpegio, solo al llegar de fuera
+export const llegar = cual => { if (dentro) return false; dentro = true; MU.entrar(cual); return true; };
 function entrada() {
-  if (dentro) return; dentro = true; MU.entrar(); if (quieto()) return;
+  if (!llegar('apertura') || quieto()) return;
   const d = document.createElement('div'); d.className = 'sr-foco'; d.innerHTML = `<div class="cg-wrap">${pieza('pawn', 'white')}</div><i></i>`;
   const fuera = () => d.remove(); d.addEventListener('pointerdown', fuera); document.body.append(d); setTimeout(fuera, 1900); C.limpieza(fuera);
 }
@@ -487,7 +489,8 @@ function partida(v, tipo) {
     const suya = caida, linea = js.slice(), n0 = fallos; suya.listo = porQue(suya, linea, { k, ult, peor }).then(() => { if (n0 === 1) comoCae = suya.como || null; });
     ultCaida = suya; decirCaida(suya);
     if (ultima) { decir(suya.palabra, 'Pierdes tu última vida', 'caido'); botones(''); await suya.listo; if (tk !== token) return; await final(null); return verCastigo(); }
-    botones('<button type="button" class="sr-btn oro" data-sr="volver">Seguir con la otra vida</button><button type="button" class="sr-btn" data-sr="error">Ver el error</button><button type="button" class="sr-btn" data-sr="terminar">Terminar</button>');
+    botones('<button type="button" class="sr-btn oro" data-sr="volver">Seguir con la otra vida</button><button type="button" class="sr-btn" data-sr="error">Verlo otra vez</button><button type="button" class="sr-btn" data-sr="terminar">Terminar</button>');
+    await Promise.all([suya.listo, pausa(1300)]); if (tk === token && caida === suya) verCastigo();   // (6.42.1) el error se enseña solo
   }
   async function porQue(caida, js, { k, ult, peor }) {
     try {
@@ -496,7 +499,7 @@ function partida(v, tipo) {
       const bUlt = peor === ult ? bPeor : await buena(ult);
       const j = k === ult ? await juzgar(bUlt.fen, js[ult].fen, fenAntes(ult)) : { castigo: [], antes: null, despues: color === 'white' ? 0 : 100, texto: 'Te han dado mate.', frase: '' };
       const texto = j.nivel === 'igual' || j.nivel === 'floja' ? 'La posición ya no se aguanta.' : j.texto, f = String(j.frase || texto).replace(/\.$/, ''), corta = (/^(Pierdes|Cambias)/.test(f) ? 'quedas peor: ' : '') + f[0].toLowerCase() + f.slice(1);
-      Object.assign(caida, { castigo: j.castigo, antes: j.antes, despues: j.despues, corta,
+      Object.assign(caida, { castigo: j.castigo, antes: j.antes, despues: j.despues, corta, dice: f[0].toUpperCase() + f.slice(1),
         texto: `${peor === ult ? '' : `La que más te costó: <b>${esc(etiqueta(js, peor))}</b>. `}Lo bueno era <b>${esc(etiqueta([...js.slice(0, peor), bPeor], peor))}</b>`,
         como: /mate/i.test(texto + (j.frase || '')) ? 'mate' : peor !== ult ? 'poco' : /^No pierdes/.test(j.frase || '') ? 'plan' : 'golpe' });
     } catch (e) { console.error(e); }
@@ -506,8 +509,8 @@ function partida(v, tipo) {
   // solo se mira: con el tablero libre y Stockfish al lado sería trampa
   async function verCastigo() {
     const x = ultCaida; if (!x || (!caida && !acabada)) return; const tk = ++token; await x.listo; if (tk !== token || !v.isConnected) return;
-    if (caida) repaso.cargar(x.js, x, { libre: false });
-    repaso.castigo();
+    const viva = caida; if (caida) repaso.cargar(x.js, x, { libre: false });
+    await repaso.castigo(); if (viva && viva === caida && tk === token && x.dice) decir(x.dice, 'Pierdes una vida. Te queda otra', 'caido');
   }
   // Sale el peón de reserva: salta por las casillas hasta la última jugada en la que ibas bien
   function volver() {

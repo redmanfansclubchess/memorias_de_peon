@@ -3180,3 +3180,15 @@ cg-board square.mdp-fija { background-color: rgba(20, 30, 85, .5); }
 .md-barrita { width: 100%; max-width: 280px; height: 6px; border-radius: 6px; background: #ffffff2e; margin-top: 9px; overflow: hidden; } .md-barrita i { display: block; height: 100%; width: var(--x); background: var(--oro); transition: width .3s; }
 .md-guia dd i { opacity: .88; } .md-guia details { margin-top: 16px; } .md-guia summary { cursor: pointer; font: 700 17px var(--serif); color: #ffd267; }
 .jue-aps .jue-de { font: 600 14px var(--sans); white-space: nowrap; } .fin-cif i { font: 500 14px var(--sans); }
+/* (6.42.1) Con el tablero al lado (Mac, iPad en horizontal), la cabecera y el título no se mueven: solo baja la columna */
+@media (orientation: landscape) and (min-height: 481px) {
+  .sr:has(.sr-juego.con-columna) > .sr-cab { position: sticky; top: var(--cab, 0px); z-index: 9; } .sr:has(.sr-juego.con-columna) > .sr-cab::before { content: ''; position: absolute; z-index: -1; inset: -40px -20px -4px; background: var(--fj, #381d0d); box-shadow: 0 0 0 100vmax var(--fj, #381d0d); clip-path: inset(0 -100vmax); }
+  /* Lo mismo en los ejercicios, contra Stockfish y en el análisis */
+  .rep-cab:has(~ .rep-tarjeta.con-columna), .cab-vista:has(~ .jg-tarjeta.con-columna) { position: sticky; top: var(--cab, 0px); z-index: 9; }
+  .rep-cab:has(~ .rep-tarjeta.con-columna)::before, .cab-vista:has(~ .jg-tarjeta.con-columna)::before { content: ''; position: absolute; z-index: -1; inset: -40px -20px -10px; background: var(--fondo); box-shadow: 0 0 0 100vmax var(--fondo); clip-path: inset(0 -100vmax); }
+  body.sr-azul .sr > .sr-cab { --fj: #10223a; } body.sr-ciruela .sr > .sr-cab { --fj: #28132d; } body.sr-bosque .sr > .sr-cab { --fj: #0f281d; }
+}
+/* El jugadón: un verde que brilla, para que no se confunda con el ámbar de la imprecisión */
+.sr-camino span.cg.h, .sr-camino span.cg.h:nth-child(even) { background: linear-gradient(135deg, #b9ff9a, #2fe36b 45%, #12c957); box-shadow: 0 0 10px 2px #4dff8f, inset 0 0 0 1.5px #eaffd8; z-index: 1; animation: md-brilla 1.1s ease-out 2; }
+@keyframes md-brilla { 50% { box-shadow: 0 0 22px 7px #7dffae, inset 0 0 0 1.5px #fff; } } .sr-msg.gran { background: linear-gradient(135deg, #d9ffc4, #6bf09a); color: #0b3a1c; box-shadow: 0 0 18px #4dff8f88; } .sr-claves span.gran { color: #4dff8f; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .sr-camino span.cg.h { animation: none; } }

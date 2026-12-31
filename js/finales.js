@@ -19,7 +19,7 @@ import { reglas } from './freestyle.js';
 import { juzgar } from './calculo.js';
 import { crearRepaso, PASO, tras } from './libre.js';
 import { crearTableroJuego, conColumna, barraVertical, verSan, signoEn, efecto, escapar as esc } from './tablero.js';
-import { copa, medalla, vitrina, larga, fino, pieza, cabecera, comunes, otroMundo } from './sinred.js';
+import { copa, medalla, vitrina, larga, fino, pieza, cabecera, comunes, otroMundo, llegar } from './sinred.js';
 
 let C = null;
 export function iniciar(ctx) { C = ctx; }
@@ -109,7 +109,7 @@ const AYUDA = { tit: 'Cómo se juega', html: `<ul>
   <li><b>«¡Ganas, demuéstralo!»</b> Juega hasta dar mate.</li>
   <li><b>«¡Consigue tablas!»</b> Aguanta 15 jugadas sin perder, o acaba antes en tablas.</li>
   <li><b>Stockfish se defiende a tope.</b></li>
-  <li><b>Tienes dos vidas</b>, tus dos peones. Pierdes una si dejas escapar la victoria o las tablas, y sigues desde antes del error. Si pierdes la segunda, se acabó. Tardar más no es un fallo.</li>
+  <li><b>Tienes dos vidas</b>. Pierdes una si dejas escapar la victoria o las tablas: el tablero te enseña el error y sigues desde antes del error. Si pierdes la segunda, se acabó. Tardar más no es un fallo.</li>
   <li><b>Oro</b>, si lo haces como es (hasta 10 jugadas, clavado; con más, una de margen por cada diez). <b>Plata</b>, hasta la mitad más. <b>Bronce</b>, si tardas más.</li>
   <li><b>Medalla</b>, si perdiste una vida: de oro, plata o bronce, con la misma cuenta.</li>
   <li><b>Copa única:</b> en las tablas y en los finales de más de 5 piezas, donde no se sabe el número exacto. Ahí cuenta tu marca.</li>
@@ -117,7 +117,7 @@ const AYUDA = { tit: 'Cómo se juega', html: `<ul>
   <li><b>Al terminar</b> ves cómo se llama el final y, arriba, una casilla por cada jugada tuya: <b>verde</b>, bien; <b>amarilla</b>, sigues ganando pero lo alargas mucho; <b>roja</b>, se te escapa. Tócalas para verlas. Y mueves lo que quieras en el tablero, con la barra del inicio, la de ahora y las tres mejores jugadas de Stockfish.</li>
   <li>Nada de esto toca tu Elo, tu repaso ni tus ticks.</li></ul>` };
 export function vFinales(v, sub, q) {
-  otroMundo(); document.body.classList.add('sr-ciruela'); C.limpieza(() => document.body.classList.remove('sr-ciruela')); M.preparar();
+  otroMundo(); document.body.classList.add('sr-ciruela'); C.limpieza(() => document.body.classList.remove('sr-ciruela')); M.preparar(); llegar('final');
   if (NIVELES[sub]) { document.body.classList.add('sr-jugando'); C.limpieza(() => document.body.classList.remove('sr-jugando')); partida(v, +sub, q?.get('p')); return; }
   const pinta = () => {
     if (!v.isConnected) return; const d = datos(), r = resumen(), primera = !r.n;
@@ -185,7 +185,7 @@ async function partida(v, nivel, pid) {
     alAjustar: (_l, lat) => { if (juego.classList.toggle('con-columna', lat) !== !!$('.jg-der #fin-lema') || lat !== !!$('.jg-der .sr-paso')) alaColumna(lat); }, alMover: u => (repaso.activo() ? repaso.jugar(u) : mover(u)) });
   const repaso = crearRepaso({ v, tab, barra, caja: $('.sr-paso'), color, dos: true, marca: j => (j.mal ? '??' : null), alVer: (k, n) => { const i = n.cas ?? (k > 0 ? hist.findLastIndex(h => h.fen === n.f) : -1); $('#fin-cas').querySelectorAll('[data-cas]').forEach(s => { const ya = +s.dataset.cas === i; s.classList.toggle('ya', ya); if (ya && acabada) $('#fin-cas').scrollTo({ left: s.offsetLeft - $('#fin-cas').clientWidth / 2, behavior: 'smooth' }); }); } });
   C.limpieza(() => { token++; repaso.cerrar(); M.parar(); tab.cerrar(); if (fallos && !guardada) apuntar(0); });
-  comunes(v, si => { if (si && !acabada && !caida) MU.empezar(); }, AYUDA);
+  comunes(v, si => { if (si && !acabada) MU.empezar('final'); }, AYUDA);
   const decir = (t, s = '', cls = '') => { const m = $('#sr-msg'); m.className = 'sr-msg ' + cls; m.innerHTML = `<b>${t}</b>${s ? `<small>${s}</small>` : ''}`; }, botones = h => { $('#sr-botones').innerHTML = h; };
   function pintarLema(cae = false) {
     const n = hechas() + (mia(js.length) && !acabada && !caida ? 1 : 0), quedan = VIDAS - fallos + (cae ? 1 : 0);
@@ -209,7 +209,6 @@ async function partida(v, nivel, pid) {
       if (gana ? a.c !== 'l' : a.c === 'w') return caer(x, tk);
       // Cuánto alargas, solo si las tablas exactas lo dicen
       const dm = a.exacto && gana && a.l.length && a.l.every(z => z.dtm != null) ? Math.max(...a.l.map(z => Math.abs(z.dtm))) : null, h = hist.at(-1); if (dm != null && h.antes != null) h.mas = Math.max(0, Math.round((dm + 1 - h.antes) / 2));
-      MU.jugada((hechas() - 1) % 15 + 1);
       if (!gana && hechas() >= TOPE) return lograr('15');
       const u = await respuesta(fen(), a, new Set([P.f, ...js.map(j => j.fen)].map(clave))); await pausa(380); if (tk !== token) return; d0m = dm == null ? null : Math.abs(a.l.find(z => z.uci === u).dtm);
       const y = tras(fen(), u); js.push(y); tab.sonar(y.san); const f2 = acabaEn();
@@ -226,7 +225,8 @@ async function partida(v, nivel, pid) {
     // Durante la partida, solo la palabra. El porqué, al terminar (o si lo pides con «Ver el error»)
     decir('Error grave', ultima ? 'Pierdes tu última vida' : 'Pierdes una vida. Te queda otra', 'caido'); botones(''); const suya = caida; suya.listo = porQue(suya, x, antes, k, porque);
     if (ultima) { await suya.listo; if (tk === token) final(0); return; }
-    botones('<button type="button" class="sr-btn oro" data-fin="volver">Seguir con la otra vida</button><button type="button" class="sr-btn" data-fin="error">Ver el error</button><button type="button" class="sr-btn" data-fin="terminar">Terminar</button>');
+    botones('<button type="button" class="sr-btn oro" data-fin="volver">Seguir con la otra vida</button><button type="button" class="sr-btn" data-fin="error">Verlo otra vez</button><button type="button" class="sr-btn" data-fin="terminar">Terminar</button>');
+    await Promise.all([suya.listo, pausa(1300)]); if (tk === token && caida === suya) verCastigo();   // (6.42.1) el error se enseña solo
   }
   async function porQue(caida, x, antes, k, porque) {
     try {
@@ -240,8 +240,8 @@ async function partida(v, nivel, pid) {
   // Mientras te queda un peón, la buena no se dice: vas a jugar desde ahí
   const decirCaida = (conBuena = false) => { $('#sr-msg').className = 'sr-msg caido'; $('#sr-msg').innerHTML = `<p><b>${acabada ? 'Al suelo' : 'Pierdes una vida'} en la ${caida.num}</b></p><p>${esc(caida.texto || '')}</p>${conBuena && caida.buena ? `<p>Lo bueno era <b>${esc(caida.buena)}</b></p>` : ''}`; };
   let ultCaida = null;
-  async function verCastigo() { const x = caida || ultCaida; if (!x) return; const tk = ++token; await x.listo; if (tk !== token || !v.isConnected) return; if (caida && !acabada) repaso.cargar(x.js, x, { libre: false, fen0: P.f }); repaso.castigo(); }
-  function volver() { if (!caida) return; token++; repaso.cerrar(); barra.ver(false); js = js.slice(0, caida.ult); d0m = caida.d0m; caida = null; raiz.dataset.zona = 0; MU.empezar(); teToca('Te queda una vida', 'Sigues desde antes del error'); }
+  async function verCastigo() { const x = caida || ultCaida; if (!x) return; const tk = ++token; await x.listo; if (tk !== token || !v.isConnected) return; if (caida && !acabada) repaso.cargar(x.js, x, { libre: false, fen0: P.f }); const viva = !acabada && caida; await repaso.castigo(); if (viva && viva === caida && tk === token && x.texto) decir(x.texto.replace(/\.$/, ''), 'Pierdes una vida. Te queda otra', 'caido'); }
+  function volver() { if (!caida) return; token++; repaso.cerrar(); barra.ver(false); js = js.slice(0, caida.ult); d0m = caida.d0m; caida = null; raiz.dataset.zona = 0; teToca('Te queda una vida', 'Sigues desde antes del error'); }
   const colorMed = () => (unica ? 2 : colorDe(hechas(), P.m));   // la medalla, del color que habría tenido la copa
   function lograr(como) { token++; mirando = false; acabada = true; const n = hechas(); final(fallos ? 1 : unica ? 4 : colorDe(n, P.m), como); }
   function apuntar(c) {
@@ -284,5 +284,5 @@ async function partida(v, nivel, pid) {
     volver, error: verCastigo, otra: () => (pid ? C.ir('#/final-sin-red/' + P.n) : C.pintar()), misma: () => (pid === P.i ? C.pintar() : C.ir(`#/final-sin-red/${P.n}?p=${P.i}`)),
   };
   v.addEventListener('click', e => { const c = e.target.closest('[data-cas]'); if (c) return irCas(+c.dataset.cas); const b = e.target.closest('[data-fin]'); if (b) acciones[b.dataset.fin]?.(); });
-  MU.empezar(); arbitro(P.f).then(a => { if (!js.length && gana && a.exacto && a.l.every(z => z.dtm != null)) d0m = Math.min(...a.l.filter(z => z.c === 'w').map(z => Math.abs(z.dtm))) + 1; }).catch(() => {}); teToca('Te toca', `Juegas con ${color === 'white' ? 'blancas' : 'negras'}`, 'guia');
+  MU.empezar('final'); arbitro(P.f).then(a => { if (!js.length && gana && a.exacto && a.l.every(z => z.dtm != null)) d0m = Math.min(...a.l.filter(z => z.c === 'w').map(z => Math.abs(z.dtm))) + 1; }).catch(() => {}); teToca('Te toca', `Juegas con ${color === 'white' ? 'blancas' : 'negras'}`, 'guia');
 }

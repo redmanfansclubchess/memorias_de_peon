@@ -1,7 +1,8 @@
 // =====================================================================
 //  MdP · explica.js — POR QUÉ UNA JUGADA ES MALA, dicho para que se entienda (6.41.0)
 //  Para «Medio juego sin red», pero no depende de él.
-//  · regla(A, B, cae): ¿quita una vida? Manda cómo te quedas, no solo cuánto baja tu jugada
+//  · regla(A, B, cae): ¿quita una vida? Solo si baja 2 puntos o más y te deja igualado o peor (6.42.1)
+//  · premio({…}): la copa o la medalla, según cómo acabas comparado con cómo empezaste
 //  · explicar({…}): qué te hace él, jugada a jugada y hasta el final, qué piezas pierdes y ganas, y qué tenía la buena
 //  · motivo, estado, numeros: lo mismo en una frase. Los números, siempre desde las blancas, como en Lichess
 //  A y B: tu ventaja en centipeones, desde TU lado, con la jugada buena y con la tuya
@@ -14,15 +15,23 @@ import { verSan } from './tablero.js';
 import { leer, alcance, atacan, sq, VAL, EL, rey, blanca } from './planes.js';
 
 const CLARA = 100;           // más de un peón: ventaja clara
-export const HUNDE = 20;     // una bajada así se nota aunque no caiga ninguna pieza
+const BAJA = 200, QUEDA = 50, PERDIENDO = -200;   // las tres cifras de las vidas y los premios, en centipeones y desde TU lado
 const PLIES = 11;            // hasta dónde se mira: unas cinco jugadas de cada uno
 
-// 'ok' · 'i' imprecisión · 'e' sigues ganando, pero se te escapó algo mejor · 'l' había algo mejor y sigues en pie · 'vida'
+// 'ok' · 'i' imprecisión · 'vida'. Con negras es igual: A y B ya vienen desde tu lado
 export function regla(A, B, cae) {
-  if (cae < 5) return 'ok'; if (cae < 10) return 'i';
-  if (B > CLARA) return 'e'; if (A <= CLARA && A >= -CLARA && B >= -CLARA) return 'l';
-  return 'vida';
+  if (A - B >= BAJA && B <= QUEDA) return 'vida'; return cae < 5 ? 'ok' : 'i';
 }
+// La última vida solo se pierde si te quedas perdiendo de verdad: igualado, se sigue jugando
+export const aguanta = B => B > PERDIENDO;
+// v0: cómo empezaste · v1: cómo acabas · min: lo peor que has ido · gran: hubo un jugadón · salvadas: errores gordos que la última vida aguantó
+// Se compara en probabilidad de ganar: medio punto pesa más cerca del 0 que cuando ya ganas de mucho
+export function premio({ vidas = 0, v0, v1, min = v0, gran = false, salvadas = 0 }) {
+  const d = M.probGanar(v1) - M.probGanar(v0), igual = d >= -3; if (v1 <= PERDIENDO && !(v0 <= PERDIENDO && igual)) return null;
+  const n = vidas ? (d > 3 ? 3 : d >= -10 ? 2 : 1) : igual || remonta(min, v1) ? 3 : v1 > -CLARA ? 2 : 1;
+  return (vidas ? 'm-' : '') + ['bronce', 'plata', 'oro'][Math.max(1, Math.min(3, n + (gran ? 1 : 0) - salvadas)) - 1];
+}
+export const remonta = (min, v1) => min <= PERDIENDO && v1 >= -30;
 export const estado = cp => (cp >= 9000 ? 'con mate a favor' : cp <= -9000 ? 'con mate en contra' : cp >= 200 ? 'ganando' : cp > CLARA ? 'claramente mejor' : cp >= 50 ? 'un poco mejor' : cp > -50 ? 'igualado' : cp >= -CLARA ? 'un poco peor' : cp > -200 ? 'claramente peor' : 'perdiendo');
 export function motivo(A, B) {
   const a = estado(A), b = estado(B), va = a === b ? (B > 0 ? `Sigues ${b}, pero con menos ventaja` : B > -50 ? 'Sigues igualado, pero podías estar mejor' : `Ya ibas ${a}, y ahora mucho más`) : `Ibas ${a} y ahora vas ${b}`, une = va[0].toLowerCase() + va.slice(1);
@@ -63,7 +72,7 @@ function cierre(fen0, jug, yo) {
 }
 
 // Para enseñar unas pocas jugadas sin cortar un cambio por la mitad
-const corta = (jug, min) => { let k = Math.min(min, jug.length); while (k < jug.length && jug[k].come && k < PLIES) k++; return k; };
+export const corta = (jug, min) => { let k = Math.min(min, jug.length); while (k < jug.length && jug[k].come && k < PLIES) k++; return k; };
 // Le comen (o te comen) y se podía recuperar, pero no es lo mejor: ¿qué pasa si se recupera? Es lo primero que uno se pregunta
 async function siRecupera(jug, yo) {
   const a = jug[0]; if (!a?.come || !jug[1] || jug[1].uci.slice(2, 4) === a.uci.slice(2, 4)) return null;
@@ -109,22 +118,20 @@ export function pasos(fen0, jug, yo) {
 //  pvA, pvB: las líneas del repaso a fondo (la buena, desde su primera jugada; la tuya, desde la respuesta de él)
 export async function explicar({ antes, previa = null, ultima = null, mia, buena, yo, A, B, q = '', pvA = null, pvB = null }) {
   const f0 = suma(antes, yo), acaba = reglas(mia.fen).isGameOver(), cB = reglas(antes), mb = cB.move({ from: buena.slice(0, 2), to: buena.slice(2, 4), promotion: buena[4] }), fB = cB.fen();
-  let mal = acaba ? { jug: [] } : await linea(mia.fen, 15, pvB), cm = cierre(mia.fen, mal.jug, yo);
-  // Con la misma respuesta suya, ¿hay otra defensa tuya, igual de floja, en la que se vea antes lo que pierdes?
-  if (mal.jug.length > 1 && B > -9000) {
-    const f1 = mal.jug[0].fen, l = reglas(f1).isGameOver() ? [] : (await M.buscar({ fen: f1, depth: 13, multipv: 4 })).lineas.filter(x => x.pv?.length), top = l[0] ? M.cpDe(l[0]) : 0;
-    const falta = Math.min(9, (Math.min(1000, A) - Math.max(-1000, B)) / 100), nota = c => -3 * Math.max(0, falta - (f0 - c.saldo)) - c.k / 2;   // manda la que mejor explica la bajada; a igualdad, la más corta
-    for (const x of l) if (top - M.cpDe(x) <= 60 && x.pv.length >= 4) { const jug = [mal.jug[0]], c = reglas(f1); for (const u of x.pv.slice(0, PLIES)) { let m = null; try { m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); } catch { /* cortada */ } if (!m) break; jug.push({ uci: u, san: m.san, fen: c.fen(), come: m.captured || '' }); } const k = cierre(mia.fen, jug, yo); if (nota(k) > nota(cm) + .4) { mal = { jug }; cm = k; } }
-  }
+  const mal = acaba ? { jug: [] } : await linea(mia.fen, 15, pvB), cm = cierre(mia.fen, mal.jug, yo);
+  // (6.42.1) Siempre con tu mejor defensa: si se puede evitar, no se dice que la pierdes
   const bl = await linea(fB, 14, pvA?.[0] === buena && pvA.length > 1 ? pvA.slice(1) : null), jb = [{ uci: buena, san: mb.san, fen: fB, come: mb.captured || '' }, ...bl.jug], cb = cierre(antes, jb, yo);
   const mate = B <= -9000, dm = cm.saldo - f0, db = cb.saldo - f0, dif = db - dm;
   const castigo = mal.jug.slice(0, mate || dm <= -1 ? cm.k : corta(mal.jug, 5)), finM = castigo.at(-1)?.fen || mia.fen;
   // Si él acababa de comer y con la buena lo recuperabas, se cuenta desde antes de que comiera
-  const ref = previa && dm < 0 && cb.saldo - suma(previa, yo) >= 0 ? previa : antes, x = caen(ref, finM, yo), pierde = decirPiezas(x.pierdo), gana = decirPiezas(x.gano), y = caen(antes, jb[cb.k - 1].fen, yo), ganaB = decirPiezas(y.gano), daB = decirPiezas(y.pierdo);
+  const ref = previa && cb.saldo - suma(previa, yo) >= 0 ? previa : antes, x = caen(ref, finM, yo), pierde = decirPiezas(x.pierdo), gana = decirPiezas(x.gano), y = caen(ref, jb[cb.k - 1].fen, yo);
+  // Lo que la buena ganaba y tú también has ganado no se te ha escapado; lo que las dos entregan, tampoco cuenta
+  for (const [o, z] of [[y.gano, x.gano], [y.pierdo, x.pierdo]]) for (const k in o) o[k] = Math.max(0, o[k] - z[k]);
+  const ganaB = decirPiezas(y.gano), daB = decirPiezas(y.pierdo);
   const cuadra = mate || (Math.min(1000, A) - Math.max(-1000, B)) / 100 >= dif * .6;   // (6.42.0) si el número no baja lo que diría esa pieza, no se dice
-  const valor = o => Object.entries(o).reduce((s, [k, n]) => s + PESO[k] * n, 0), pierdes = valor(x.pierdo) > valor(x.gano), peorAun = !mate && dif >= 1 && (Math.min(1000, A) - Math.max(-1000, B)) / 100 - dif >= 1.5 ? ' Y, además, tus piezas quedan peor colocadas.' : '', ganaba = dif >= 1 && db >= 1 && ganaB && cuadra;
+  const valor = o => Object.entries(o).reduce((s, [k, n]) => s + PESO[k] * n, 0), neto = valor(x.pierdo) - valor(x.gano), dejas = valor(y.gano) - valor(y.pierdo), peorAun = !mate && dif >= 1 && (Math.min(1000, A) - Math.max(-1000, B)) / 100 - dif >= 1.5 ? ' Y, además, tus piezas quedan peor colocadas.' : '', ganaba = dif >= 1 && cb.saldo - suma(ref, yo) >= 1 && ganaB && dejas > 0 && cuadra, pierdes = neto > 0 && !(ganaba && dejas > neto);   // se dice lo más gordo: lo que pierdes o lo que dejas escapar
   const material = mate ? 'Te dan mate.' : x.corona ? `Él consigue una dama nueva${pierde ? ` y pierdes ${pierde}` : ''}.` : dif >= 1 && pierdes && cuadra ? `Pierdes ${pierde}${gana ? ` y solo ganas ${gana}` : ''}.${peorAun}`
-    : ganaba ? `No pierdes piezas, pero dejas escapar ${ganaB}${daB ? ` por ${daB}` : ''}.${peorAun}` : acaba ? 'La partida queda en tablas.' : '';
+    : ganaba ? `${pierde ? 'Dejas' : 'No pierdes piezas, pero dejas'} escapar ${ganaB}${daB ? ` por ${daB}` : ''}.${peorAun}` : acaba ? 'La partida queda en tablas.' : '';
   // Jaques sin parar: quien los da se salva
   const sinParar = (l, i0) => { const s = l.filter((_, i) => i % 2 === i0).slice(0, 4); return s.length >= 3 && s.every(z => /\+$/.test(z.san)); };
   const tablas = !mate && Math.abs(B) <= 15 && A >= 60 && sinParar(mal.jug, 0) ? 'Él se salva dándote jaques sin parar: tablas.' : Math.abs(A) <= 15 && B <= -60 && sinParar(jb, 0) ? 'Con la buena te salvabas dando jaques sin parar: tablas.' : !mate && Math.abs(B) <= 5 && A > CLARA && acaba ? 'La partida queda en tablas.' : '';

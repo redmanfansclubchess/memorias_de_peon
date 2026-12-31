@@ -4,14 +4,16 @@
 //  · Cada jugada buena toca su compás: cuanto más lejos, más instrumentos y más deprisa.
 //  · nivel(1) (ámbar): se van los acompañamientos y manda una nota grave que no encaja.
 //  · «calma» (6.38.0): Satie, muy lento, en «Medio juego sin red»; al caer un peón, dos notas y sigue.
+//  · «final» (6.42.1): Chopin, igual de lento, en «Final sin red». Y cada juego se abre con su arpegio (ENTRADAS).
 //    nivel(2) (rojo): un latido constante y la melodía bajita, con notas a medio tono. nivel(0): vuelven todos.
 //  Encendida o apagada, se recuerda en cada dispositivo (mdp-sinred-musica).
 // =====================================================================
 import { sonoro } from './audio.js';
-import { PARTIDA, ENTRADA, VICTORIA, GUAN, CAIDA, FANFARRIA, RETO, TROLL, AIDA, QUINTA, SATIE } from './musica-notas.js';
+import { PARTIDA, ENTRADAS, VICTORIA, GUAN, CAIDA, FANFARRIA, RETO, TROLL, AIDA, QUINTA, SATIE, CHOPIN } from './musica-notas.js';
 
 let ac = null, salida = null, vias = null, reloj = 0, latidos = 0, tension = 0, libre = 0, estado = 0, cerca = 0, paso = 0, llegado = 0, vivas = new Set(), tema = '';
 const pieza = () => (tema === 'troll' ? TROLL : tema === 'reto' ? RETO : PARTIDA);   // (6.36.0) el reto del día tiene la suya
+const lenta = () => tema === 'calma' || tema === 'final';   // las que suenan de fondo, sin seguir tus jugadas
 const CLAVE = 'mdp-sinred-musica';
 export const encendida = () => localStorage.getItem(CLAVE) !== '0';
 export function encender(si) { localStorage.setItem(CLAVE, si ? '1' : '0'); if (!si) parar(); }
@@ -69,20 +71,30 @@ function mezclar(seg = .35) { if (!vias) return; for (const [k, v] of Object.ent
 function quitarBucles() { clearInterval(reloj); clearTimeout(latidos); clearInterval(tension); reloj = latidos = tension = 0; }
 
 // --- Lo que pide el juego ---
-export function entrar() { if (!abrir()) return; vias.suelta.gain.value = 1; const t = ac.currentTime + .05; for (const [m, a, d] of ENTRADA) piano('suelta', t + a, m, .2, d); }
+const ACENTO = [1.05, .75, .8, .9, 1.05, .75, .95, .75];
+export function entrar(cual) {
+  if (!abrir()) return; vias.suelta.gain.value = 1; const t = ac.currentTime + .05, c = 30 / 72, n = ENTRADAS[cual];
+  for (let i = 0; i < 16; i++) piano('suelta', t + i * c, n[i % 8], .17 * ACENTO[i % 8], i === 15 ? 3.2 : 2.4);
+}
 export function fanfarria() { if (!abrir()) return; parar(); if (!abrir()) return; vias.suelta.gain.value = 1; const t = ac.currentTime + .08; for (const [m, a, d] of FANFARRIA) { metal('suelta', t + a, m, .16, d); metal('suelta', t + a, m - 12, .08, d); } timbal('suelta', t + 1.42, 48, .4); }
 export function empezar(cual = '') {
-  tema = cual; if (!abrir()) return; parar(); abrir(); if (cual === 'calma') return calma(); estado = 0; llegado = 0; libre = 0; paso = 0; mezclar(.05); pulso();
+  tema = cual; if (!abrir()) return; parar(); abrir(); if (lenta()) return calma(); estado = 0; llegado = 0; libre = 0; paso = 0; mezclar(.05); pulso();
 }
-// (6.38.0) El medio juego: Satie, muy lento, con un silencio al acabar. Se programa compás a compás, para poder pararlo
+// (6.38.0) El medio juego, Satie, y (6.42.1) los finales, Chopin: muy lentos, con un silencio al acabar. Se programa compás a compás, para poder pararlo
 function calma() {
-  estado = 0; vias.suelta.gain.value = .75; const k = 60 / SATIE.tempo; let n = 0, t = ac.currentTime + .8;
+  const Z = tema === 'final' ? CHOPIN : SATIE, k = 60 / Z.tempo; estado = 0; vias.suelta.gain.value = .75; let n = 0, mio = ac, t = ac.currentTime + (Z === CHOPIN ? .8 - 3 * k : .8);   // Chopin empieza en la última negra de su primer compás
+  const nota = (a, m, vol, d) => { if (t + a * k > ac.currentTime) piano('suelta', t + a * k, m, vol, d); };
   const sigue = () => {
+    if (mio !== ac) { mio = ac; vias.suelta.gain.value = .75; t = ac.currentTime + .3; }   // si el sonido se ha tenido que abrir de nuevo, su reloj empieza de cero
     if (document.visibilityState !== 'visible') { t = Math.max(t, ac.currentTime + 1); return; }
     while (t < ac.currentTime + 2.5) {
-      const [bajo, acorde, melodia] = SATIE.compases[n]; if (t < ac.currentTime) t = ac.currentTime + .1;
-      for (const m of bajo) piano('suelta', t, m, .13, 3.4 * k); for (const m of acorde) piano('suelta', t + k, m, .045, 2.6 * k); for (const [m, a, d] of melodia) piano('suelta', t + a * k, m, .15, Math.max(1.6, d * 1.25) * k);
-      t += 3 * k; if (++n >= SATIE.compases.length) { n = 0; t += SATIE.silencio; }
+      if (t < ac.currentTime - 4 * k) t = ac.currentTime + .1; const c = Z.compases[n];
+      if (Z === SATIE) { for (const m of c[0]) nota(0, m, .13, 3.4 * k); for (const m of c[1]) nota(1, m, .045, 2.6 * k); for (const [m, a, d] of c[2]) nota(a, m, .15, Math.max(1.6, d * 1.25) * k); }
+      else {
+        for (const [m, a, d] of c[0]) nota(a, m, c[0].some(x => x[1] === a && x[0] !== m) ? .042 : .1, Math.max(.8, d * 1.3) * k);
+        for (const [m, a, d, x] of c[1]) { nota(a, m, x === 0 ? .04 : .15, Math.max(.6, d * 1.2) * k); if (x) x.forEach((g, i) => nota(a - .09 * (x.length - i), g, .07, .3)); }
+      }
+      t += (Z === SATIE ? 3 : 4) * k; if (++n >= Z.compases.length) { n = 0; t += Z.silencio; }
     }
   };
   sigue(); reloj = setInterval(sigue, 500);
@@ -93,7 +105,7 @@ function pulso() {   // mientras piensas: un contrabajo muy suave
 }
 // La jugada n (1–15) ha sido buena: suena su compás
 export function jugada(n) {
-  if (!ac || !encendida() || !reloj || tema === 'calma') return; const c = pieza().compases[Math.min(n, 15) - 1]; if (!c) return;
+  if (!ac || !encendida() || !reloj || lenta()) return; const c = pieza().compases[Math.min(n, 15) - 1]; if (!c) return;
   llegado = n; const [t1, t2] = pieza().tempo, negra = 60 / (t1 + (t2 - t1) * (n - 1) / 14), k = negra / 2, t = Math.max(ac.currentTime + .06, Math.min(libre, ac.currentTime + 1));
   libre = t + 8 * k;
   for (const [m, a, d] of c.notas) {
@@ -117,7 +129,7 @@ export function nivel(n, cuanto = 0) {
   if (n < antes && n === 0) { const t = ac.currentTime + .03; chas('suelta', t, .25, 1.1, 3000); for (const m of [59, 66, 71, 74, 78]) metal('suelta', t, m, .09, .7); timbal('suelta', t, 47, .5); }   // te has recuperado
 }
 export function caer() {
-  if (!abrir()) return; if (tema === 'calma') { const t = ac.currentTime + .05; for (const [m, a] of [[50, 0], [45, .45], [38, .9]]) piano('suelta', t + a, m, .24, 2.2); return; }
+  if (!abrir()) return; if (lenta()) { const t = ac.currentTime + .05; for (const [m, a] of tema === 'final' ? [[53, 0], [48, .45], [41, .9]] : [[50, 0], [45, .45], [38, .9]]) piano('suelta', t + a, m, .24, 2.2); return; }
   parar(); if (!abrir()) return; estado = 0; vias.suelta.gain.value = 1; const t = ac.currentTime + .1;
   if (tema) { for (const [m, a, d] of QUINTA) for (const x of [0, -12, -24]) { metal('suelta', t + a, m + x, x ? .15 : .2, d); if (!x) piano('suelta', t + a, m, .14, d); } timbal('suelta', t + .8, 39, .5); timbal('suelta', t + 3.2, 38, .5); return; }
   for (const [i, [m, a, d]] of GUAN.entries()) {   // trombón con sordina: la nota cae y el filtro se abre y se cierra
@@ -133,12 +145,12 @@ export function caer() {
   for (let q = 0; q < 8; q++) { const b = CAIDA.bajos[q % 2]; for (const m of b) piano('suelta', u + q * k, m, .15, k * 1.1); }
 }
 export function coronar(limpia = true) {
-  if (tema === 'calma') parar();
+  if (lenta()) parar();
   const espera = ac ? Math.max(0, libre - ac.currentTime) : 0; if (!abrir()) return; quitarBucles(); estado = 0; mezclar(.05); vias.suelta.gain.value = limpia ? 1 : .6;
-  const V = tema && tema !== 'calma' ? AIDA : VICTORIA, t = ac.currentTime + Math.min(espera, 2) + .05, k = 60 / V.tempo;
+  const V = tema && !lenta() ? AIDA : VICTORIA, t = ac.currentTime + Math.min(espera, 2) + .05, k = 60 / V.tempo;
   for (const [m, a, d] of V.notas) { metal('suelta', t + a * k, m, .2, d * k); metal('suelta', t + a * k, m + 12, .1, d * k); }
   for (const [m, a] of V.acordes) { timbal('suelta', t + a * k, m - 12, .5); for (const x of [0, 7, 12]) metal('suelta', t + a * k, m + x, .07, 1.7 * k); }
-  if (limpia) for (const a of tema && tema !== 'calma' ? [1, 5, 9, 18] : [0, 4, 8, 14]) chas('suelta', t + a * k, .22, 1.2, 3500);
+  if (limpia) for (const a of tema && !lenta() ? [1, 5, 9, 18] : [0, 4, 8, 14]) chas('suelta', t + a * k, .22, 1.2, 3500);
 }
 // Un segundo toque o salir del juego: silencio
 export function parar() { quitarBucles(); libre = 0; if (!ac) return; for (const o of vivas) { try { o.stop(); } catch { /* ya había terminado */ } } vivas.clear(); }

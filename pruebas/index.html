@@ -337,7 +337,9 @@ async function pruebas() {
     apunta(/Pierdes una torre/.test(e.material) && e.pasos.length >= 2 && !!e.buena.n, 'Medio juego: el error se explica con las piezas que caen');
     const h = P.hechos('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', 'f1b5', { pv: ['f1b5'] }), h2 = P.hechos('6k1/5ppp/8/3p4/8/2N5/5PPP/3R2K1 w - - 0 1', 'c3d5', { pv: ['c3d5'] });
     apunta(Object.keys(P.DECISIONES).length === 18 && h.desarrollar.v === true && h.ruptura.v === false && h.mejorar.v === null && h2.ganar.v === true && h2.desarrollar.v === false, 'Medio juego: comprueba lo que dices que buscas, y calla lo que no puede saber');
-    apunta(X.regla(440, 120, 20) !== 'vida' && X.regla(334, 46, 23) === 'vida' && X.regla(20, -60, 9) !== 'vida' && X.regla(0, -300, 25) === 'vida', 'Medio juego: la vida se pierde al perder la ventaja o ir claramente peor, no si sigues ganando');
+    const R = (a, b) => X.regla(a, b, M.probGanar(a) - M.probGanar(b)), Z = (v0, v1, y = {}) => X.premio({ v0, v1, ...y });   // (6.42.1) la lista de Manuel
+    apunta([[200, 0], [300, 0], [200, -100], [0, -200], [-200, -400]].every(([a, b]) => R(a, b) === 'vida') && [[500, 200], [200, 100], [150, 0], [0, -150], [140, -10]].every(([a, b]) => R(a, b) === 'i') && X.aguanta(0) && !X.aguanta(-200), 'Medio juego: cuándo se pierde una vida, y la última solo perdiendo de verdad');
+    apunta([Z(0, 0), Z(50, -60), Z(0, -150), Z(0, -250), Z(-250, -240), Z(80, -20, { min: -300 }), Z(50, -60, { gran: true }), Z(0, 100, { vidas: 1 }), Z(0, 0, { vidas: 1 }), Z(50, -150, { vidas: 1 }), Z(0, -250, { vidas: 1 })].join() === 'oro,plata,bronce,,oro,oro,oro,m-oro,m-plata,m-bronce,', 'Medio juego: copas, medallas, remontada y jugadón');
     const r = F.fusionarValor({ n: 'A', p: null, k: 9 }, { n: 'A', p: null, k: 9, b: { p: 'oro' } }, { n: 'A', p: null, k: 9, b: { p: 'plata' } }, ['ajustes', 'datos', 'sinRed', 'retos', '2026-12-31'], { localGana: false, hayBase: true });
     apunta(r.b?.p === 'oro' && F.rangoPremio({ p: 'm-oro' }) > F.rangoPremio({ k: 15 }), 'Retos: entre dos dispositivos se queda lo mejor');
   }
