@@ -287,7 +287,7 @@ async function pruebas() {
     fi.closest('.cu-grupo').open = true; fi.querySelector('.cu-nombre b').click(); await w(200); fi.querySelector('.cu-gr > summary')?.click(); await w(200);
     apunta(!plegadas && fi.open && fi.querySelectorAll('.cu-sub').length > 0, 'Cuaderno: los ejercicios se crean al abrir su ficha');
     await ir('#/progreso?tab=juego&de=final', 1200);
-    apunta(/Palmarés/.test($('main').innerText) && $$('.jue-elige a').length === 3 && $$('.sr-vitrina:not(.dos) > span').length === 6, 'Mi progreso → Juego: los tres juegos, con sus seis premios');
+    apunta(/Palmarés/.test($('main').innerText) && $$('.jue-elige a').length === 3 && $$('.sr-vitrina > span').length === 8 && $$('.fin-mapa i').length === 386, 'Mi progreso → Juego: los tres juegos, con sus premios y el mapa de finales');
     const ts = Array.from({ length: 60 }, (_, k) => ({ id: 't' + k, k, tipo: 'ejemplo', proxima: hoy, ...(k < 8 ? { ultimo_resultado: 'bien', intervalo_dias: 9, repeticiones: 2, proxima: R.sumarDias(hoy, 1 + k % 5) } : {}) })), ya = new Set();
     let rep = 0, rec = new Set();
     for (let i = 0; i < 6; i++) {
@@ -316,12 +316,12 @@ async function pruebas() {
       const s = $('[data-md="seguir"], [data-md="fin"]'); if (s) { s.click(); await w(700); continue; }
       await w(350); casillas = Math.max(casillas, $$('.sr-camino > span').length); const f = fenTab('w'), l = (await M.buscar({ fen: f, depth: 13 })).lineas[0]; if (!l || !teToca()) continue;
       await mueve(l.pv[0]); jugadas++; if (l.pv[0][4]) { await w(300); $(`.modal [data-p="${l.pv[0][4]}"]`)?.click(); } await w(250);
-      if (!$('#md-planes').hidden) { preguntas++; if (fenTab('w') === f) quieta++; $('.md-abre').click(); if ($$('[data-plan]').length !== 19) apunta(false, 'Medio juego: faltan palabras'); if ($('#md-lista').getBoundingClientRect().bottom > W.innerHeight + 1) apunta(false, 'Medio juego: la lista se sale'); $(`[data-plan="${['mejorar', 'nose', 'defender'][i % 3]}"]`).click(); }
+      if (!$('#md-planes').hidden) { preguntas++; if (fenTab('w') === f) quieta++; if ($$('[data-cat]').length !== 5) apunta(false, 'Medio juego: faltan categorías'); const [cat, pal] = [['piezas', 'mejorar'], ['', 'nose'], ['defender', 'defender']][i % 3]; $(`[data-cat="${cat || 'atacar'}"]`).click(); await w(80); if ($$('#md-lista [data-plan]').length < 7) apunta(false, 'Medio juego: faltan palabras'); if ($('#md-lista').getBoundingClientRect().bottom > W.innerHeight + 1) apunta(false, 'Medio juego: la lista se sale'); $$(`[data-plan="${pal}"]`).find(x => x.offsetParent).click(); }
       await w(700);
     }
     const fin = await hasta(() => $('.sr[data-fin] [data-md="otra"]'), 60000), g = D.lista('ajustes')[0].datos.medio;
     apunta(puertas === 2 && listas >= 2 && cambiar && preguntas >= 6 && quieta === preguntas, `Medio juego: dos puertas, las listas antes de elegir y «¿Qué buscas con eso?» sin mover la pieza (${preguntas} de ${jugadas})`);
-    apunta(vacias === 4 && casillas === 10, 'Medio juego: diez casillas y estadísticas también sin partidas');
+    apunta(vacias === 5 && casillas === 10, 'Medio juego: diez casillas y estadísticas también sin partidas');
     const tocables = $$('.sr-camino [data-cas]'); tocables[1]?.click(); await w(400);
     apunta(tocables.length >= 6 && /Buscabas/.test($('#md-ver')?.innerText || '') && $$('.jg-vbar.on').length === 2 && Object.keys(g?.decisiones || {}).length > 0, 'Medio juego: al terminar, casillas que se tocan, las dos barras y las decisiones apuntadas');
     apunta(!!fin && g?.partidas?.length === 1 && !!g.pos[P.i], 'Medio juego: diez jugadas, el final y sus números guardados');
@@ -336,7 +336,10 @@ async function pruebas() {
     const e = await X.explicar({ antes: f, mia: { uci: m.from + m.to, san: m.san, fen: c.fen(), come: '' }, buena: x.pv[0], yo: 'b', A: 85, B: -138, q: '' });
     apunta(/Pierdes una torre/.test(e.material) && e.pasos.length >= 2 && !!e.buena.n, 'Medio juego: el error se explica con las piezas que caen');
     const h = P.hechos('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', 'f1b5', { pv: ['f1b5'] }), h2 = P.hechos('6k1/5ppp/8/3p4/8/2N5/5PPP/3R2K1 w - - 0 1', 'c3d5', { pv: ['c3d5'] });
-    apunta(Object.keys(P.DECISIONES).length === 18 && h.desarrollar.v === true && h.ruptura.v === false && h.mejorar.v === null && h2.ganar.v === true && h2.desarrollar.v === false, 'Medio juego: comprueba lo que dices que buscas, y calla lo que no puede saber');
+    apunta(Object.keys(P.DECISIONES).length === 35 && P.CATEGORIAS.length === 5 && P.CATEGORIAS.every(c => c[3].length === 7 && c[3].every(k => P.DECISIONES[k])) && h.desarrollar.v === true && h.ruptura.v === false && h.mejorar.v === null && h2.peon.v === true && h2.ganar.v === false && h2.desarrollar.v === false, 'Medio juego: comprueba lo que dices que buscas, y calla lo que no puede saber');
+    const V = (f, u, o = {}) => P.hechos(f, u, o);   // (6.43.0) las palabras nuevas, con jugadas conocidas
+    apunta(V('rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 0 4', 'c1g5').clavar.v === true && V('rnbqkb1r/ppp2ppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR b KQkq - 1 4', 'h7h6').echar.v === true && V('r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1', 'e1g1').enroque.v === true
+      && V('4k3/8/8/8/8/4N3/8/4RK2 w - - 0 1', 'e3g4').descubierta.v === true && V('r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1', 'd5c7').doble.v === true && V('3r2k1/8/8/8/8/8/3R1PPP/4R1K1 w - - 0 1', 'e1d1').torres.v === true && V('6k1/P7/8/8/8/8/6K1/8 w - - 0 1', 'a7a8q').coronar.v === true && V('6k1/8/8/P7/8/8/6K1/8 w - - 0 1', 'a5a6').coronar.v !== true, 'Medio juego: las palabras nuevas dicen la verdad');
     const R = (a, b) => X.regla(a, b, M.probGanar(a) - M.probGanar(b)), Z = (v0, v1, y = {}) => X.premio({ v0, v1, ...y });   // (6.42.1) la lista de Manuel
     apunta([[200, 0], [300, 0], [200, -100], [0, -200], [-200, -400]].every(([a, b]) => R(a, b) === 'vida') && [[500, 200], [200, 100], [150, 0], [0, -150], [140, -10]].every(([a, b]) => R(a, b) === 'i') && X.aguanta(0) && !X.aguanta(-200), 'Medio juego: cuándo se pierde una vida, y la última solo perdiendo de verdad');
     apunta([Z(0, 0), Z(50, -60), Z(0, -150), Z(0, -250), Z(-250, -240), Z(80, -20, { min: -300 }), Z(50, -60, { gran: true }), Z(0, 100, { vidas: 1 }), Z(0, 0, { vidas: 1 }), Z(50, -150, { vidas: 1 }), Z(0, -250, { vidas: 1 })].join() === 'oro,plata,bronce,,oro,oro,oro,m-oro,m-plata,m-bronce,', 'Medio juego: copas, medallas, remontada y jugadón');

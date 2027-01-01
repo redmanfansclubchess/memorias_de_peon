@@ -308,7 +308,7 @@ function encajarAlto(el, ajuste) {
       const borde = y0 - tarj.getBoundingClientRect().top - window.scrollY;   // lo que hay dentro de la tarjeta, encima del tablero
       const lateral = !!ajuste.caja && conColumna(ajuste.caja);
       const arriba = bajo ? Math.min(borde, 48) + 6 : Math.min(y0, solo ? Infinity : 240, (!lateral && ajuste.arriba?.()) || Infinity);
-      const ancho = lateral ? ajuste.caja.clientWidth - COLUMNA : el.parentElement.clientWidth;
+      const ancho = lateral ? ajuste.caja.clientWidth - COLUMNA : Math.min(el.parentElement.clientWidth, +(getComputedStyle(el).maxWidth.match(/^([\d.]+)px$/) || [])[1] || Infinity);
       const fx = ajuste.flex?.();
       let lado;
       if (fx && !lateral) {
@@ -324,7 +324,7 @@ function encajarAlto(el, ajuste) {
         const lh = parseFloat(getComputedStyle(fx).lineHeight) || 19.6, pad = 16;
         const MIN = Math.ceil(2 * lh + pad), MAX = ancho < 560 ? MIN : Math.ceil(4 * lh + pad);
         const libre = desde => alto - desde - hueco - ajuste.abajo() - barra - 12;
-        if (bajar == null) bajar = libre(y(fx)) - MIN >= ancho - 4 ? 0 : Math.max(0, y(fx) - cab - 8);
+        if (bajar == null) bajar = innerWidth >= 700 || libre(y(fx)) - MIN >= ancho - 4 ? 0 : Math.max(0, y(fx) - cab - 8);
         const espacio = libre(y(fx) - bajar);
         const caja = Math.max(MIN, Math.min(MAX, espacio - ancho));
         lado = Math.floor(Math.max(240, Math.min(ancho, espacio - caja)));
@@ -338,7 +338,7 @@ function encajarAlto(el, ajuste) {
         // Dos veces: al bajar, la cabecera se encoge y mueve la página
         if (sube && primera) requestAnimationFrame(() => { if (window.scrollY > 5) return; window.scrollTo({ top: sube });
           setTimeout(() => { const d = tarj.getBoundingClientRect().top - cabFina() - 8; if (tarj.isConnected && Math.abs(d) < 60) window.scrollBy({ top: d }); }, 120); });
-        const espacio = alto - (arriba - sube) - (lateral ? (ajuste.abajoLateral?.() || 0) : ajuste.abajo()) - barra - 12;
+        const espacio = alto - (arriba - sube) - (lateral ? (ajuste.abajoLateral?.() || 0) : ajuste.abajo()) - barra - (lateral && !bajo ? 30 : 12);   // (6.43.0) al lado de la columna, con aire: la página no se mueve
         // Con poco sitio, antes que encoger mucho el tablero, los botones de avanzar quedan justo debajo
         const justo = solo && !lateral && ajuste.abajoMin ? Math.min(ancho * .85, alto - (arriba - sube) - ajuste.abajoMin() - barra - 8) : 0;
         lado = Math.floor(Math.max(solo ? 180 : ajuste.arriba ? 220 : 260, Math.min(ancho, Math.max(espacio, justo))));

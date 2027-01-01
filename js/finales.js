@@ -79,6 +79,21 @@ export function tarjeta() {
 // ---------------------------------------------------------------------
 //  «JUEGO → FINAL», en Mi progreso
 // ---------------------------------------------------------------------
+// (6.43.0) Junto al nombre de cada final, sus piezas: primero, el bando fuerte. Si cada posición es distinta, no se dibujan
+const QUE = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' }, VALE = { q: 9, r: 5, b: 3.1, n: 3, p: 1, k: 0 };
+function piezasDe(nombre) {
+  const n = new Map(); const l = POS.filter(p => p.c === nombre);
+  for (const p of l) {
+    const t = p.f.split(' ')[0].replace(/[^a-z]/gi, ''), lado = f => [...t].filter(f).map(x => x.toLowerCase()).sort((a, b) => 'kqrbnp'.indexOf(a) - 'kqrbnp'.indexOf(b)), b = [lado(x => x < 'a'), lado(x => x >= 'a')];
+    const peso = x => x.reduce((s, y) => s + VALE[y], 0); if (peso(b[1]) > peso(b[0])) b.reverse();
+    const k = b.map(x => x.join('').replace(/p+/, 'p')).join(' '); n.set(k, (n.get(k) || 0) + 1);
+  }
+  const [k, x] = [...n].sort((a, b) => b[1] - a[1])[0] || []; if (!k || x < l.length * .5) return '';
+  const [f, d] = k.split(' ').map((z, i) => [...z].map(y => pieza(QUE[y], i ? 'black' : 'white')).join(''));
+  return `<i class="cg-wrap" aria-hidden="true">${f}<em>contra</em>${d}</i>`;
+}
+const TIPOS = [['p', 'Peones'], ['r', 'Torres'], ['q', 'Damas'], ['m', 'Alfiles y caballos'], ['x', 'Mezclados']];
+const tipoDe = p => { const t = new Set(p.f.split(' ')[0].toLowerCase().replace(/[^qrbn]/g, '').replace(/[bn]/g, 'm')); return !t.size ? 'p' : t.size === 1 ? [...t][0] : 'x'; };
 export function htmlJuego() {
   if (!POS) { cargar().then(() => C.pintar(true)).catch(() => {}); return '<p class="intro">Preparando tus finales…</p>'; }
   const d = datos(), l = POS.filter(p => d.pos[p.i]).map(p => ({ p, x: d.pos[p.i] })), r = resumen();
@@ -93,13 +108,22 @@ export function htmlJuego() {
   const vale = y => (y.x.c === 4 && sinNumero(y.p) ? 35 : y.x.c * 10 + (y.x.c === 1 && !sinNumero(y.p) ? y.x.mc || 2 : 0)), logro = y => (y.x.c ? `<span class="si">${dibujo(y.x.c, sinNumero(y.p), y.x.mc || 2)}${nombreC(y.x.c, sinNumero(y.p), y.x.mc || 2)}</span>` : '<span class="no">Se resiste</span>');
   const por = new Map(); for (const y of l) { if (!por.has(y.p.c)) por.set(y.p.c, []); por.get(y.p.c).push(y); }
   const mis = [...por].map(([n, a]) => ({ n, a: a.sort((x, y) => vale(y) - vale(x)) })).sort((x, y) => vale(y.a[0]) - vale(x.a[0]) || x.n.localeCompare(y.n));
+  // (6.43.0) Por tipo, según las piezas que hay; y el mapa, un cuadrito por posición
+  const porTipo = `<ul class="jue-barras sin">${TIPOS.map(([k, t]) => { const a = l.filter(y => tipoDe(y.p) === k), b = a.filter(y => y.x.c >= 1 || y.x.g > 0).length; return `<li><span>${t}</span><p><i style="width:${a.length ? b / a.length * 100 : 0}%"></i></p><b>${a.length ? `${b}<small>de ${a.length}</small>` : '–'}</b></li>`; }).join('')}</ul>`;
+  const color = p => { const x = d.pos[p.i]; return !x ? '' : !x.c ? 'no' : sinNumero(p) ? (x.c >= 2 ? 'un' : 'un me') : x.c === 1 ? 'me' : ['br', 'pl', 'or'][x.c - 2]; };
+  const mapa = `${[1, 2, 3].map(n => { const a = POS.filter(p => p.n === n), ya = a.filter(p => d.pos[p.i]?.c >= 1).length; return `<h3>${NIVELES[n][0]} <small>${ya} de ${a.length}</small></h3><div class="fin-mapa">${a.map(p => { const x = d.pos[p.i], t = `${p.c}: ${!x ? 'sin jugar' : x.c ? nombreC(x.c, sinNumero(p), x.mc || 2).toLowerCase() : 'se resiste'}`; return `<i class="${color(p)}" data-info="${esc(t)}" title="${esc(t)}"></i>`; }).join('')}</div>`; }).join('')}
+    <p class="jue-ley fin-ley">${[['or', 'copa de oro'], ['pl', 'de plata'], ['br', 'de bronce'], ['un', 'copa única'], ['me', 'medalla'], ['no', 'se resiste'], ['', 'sin jugar']].map(([k, t]) => `<span><i class="${k}"></i>${t}</span>`).join('')}</p><p class="graf-info">Toca un cuadrito para ver qué final es.</p>`;
   const cuesta = l.filter(y => y.x.d > 0).sort((a, b) => b.x.d - a.x.d);
   return `<div class="jue-malla">
-    ${tarj('Palmarés', cifras(cifra(r.n, r.n === 1 ? 'final jugado' : 'finales jugados'), cifra(r.n ? Math.round(r.bien / r.n * 100) + ' %' : '–', 'conseguidos'), cifra(r.copas, r.copas === 1 ? 'copa' : 'copas'), cifra(POS.length, 'en total')) + premios, 'Una copa por posición, siempre la mejor. Las violetas, en las tablas y donde no se sabe el número.')}
-    ${tarj('Cómo los terminas', cifras(cifra(`${ganados.filter(y => y.x.c >= 1).length}<i> de ${ganados.length}</i>`, 'finales ganados'), cifra(`${tablas.filter(y => y.x.g > 0).length}<i> de ${tablas.length}</i>`, 'tablas salvadas'), cifra(media == null ? '–' : coma(media), 'jugadas que sobran'))
-      + (media == null ? '' : `<p class="jue-zona">${media < .05 ? '<b>Los ganas en lo mínimo.</b>' : `Cuando ganas, tardas de media <b>${coma(media)} ${media >= .95 && media < 1.05 ? 'jugada' : 'jugadas'} más</b> de lo necesario.`}</p>`), 'Cuántos has conseguido, de los que has jugado. Lo que sobra solo se sabe con 5 piezas o menos.')}
-    ${tarj('Mis finales', larga('jue-ret', mis.map(({ n, a }, i) => fino(i + 1, esc(n), '', logro(a[0]), `<p>${s(a, 'g')} de ${s(a, 'v')} ${s(a, 'v') === 1 ? 'intento' : 'intentos'} · ${a.length} ${a.length === 1 ? 'posición vista' : 'posiciones vistas'}</p><ol>${a.map(y => `<li><a href="#/final-sin-red/${y.p.n}?p=${y.p.i}">${y.p.o === 'g' ? 'Ganar' : 'Tablas'} · ${NIVELES[y.p.n][0].toLowerCase()} · ${y.x.v} ${y.x.v === 1 ? 'vez' : 'veces'}</a> ${logro(y)}</li>`).join('')}</ol>`))), 'Lo mejor que has conseguido en cada uno. Tócalo para ver tus intentos y repetirlo.', ' ancha')}
-    ${tarj('Los que más se te resisten', cuesta.length ? larga('jue-aps', cuesta.map(({ p, x }) => `<li><a href="#/final-sin-red/${p.n}?p=${p.i}">${esc(p.c)}</a><small>${p.o === 'g' ? 'ganar' : 'tablas'} · ${NIVELES[p.n][0].toLowerCase()}</small><b class="jue-de">${x.g || 0} de ${x.v} ${x.v === 1 ? 'vez' : 'veces'}</b></li>`)) : '<p class="nada peq">Ninguno, de momento.</p>', cuesta.length ? 'Las veces que lo has conseguido. Tócalo para jugarlo.' : '', ' ancha')}</div>${tarjeta()}`;
+    ${tarj('Palmarés', cifras(cifra(r.n, r.n === 1 ? 'final jugado' : 'finales jugados'), cifra(r.n ? Math.round(r.bien / r.n * 100) + ' %' : '–', 'conseguidos'), cifra(r.copas, r.copas === 1 ? 'copa' : 'copas'), cifra(POS.length, 'en total')) + premios, 'Una copa por posición, siempre la mejor. Las violetas, en las tablas y donde no se sabe el número.', ' palm')}
+    <div class="jue-pila">${tarj('Cómo los terminas', `<ul class="fin-como">
+      <li><b>${ganados.filter(y => y.x.c >= 1).length}<i> de ${ganados.length}</i></b><span><strong>Finales ganados</strong><small>Había que ganar, y ganaste.</small></span></li>
+      <li><b>${tablas.filter(y => y.x.g > 0).length}<i> de ${tablas.length}</i></b><span><strong>Tablas salvadas</strong><small>Aguantaste las 15 jugadas, o acabó antes en tablas.</small></span></li>
+      <li><b>${media == null ? '–' : media < .05 ? '0' : coma(media)}</b><span><strong>Jugadas de más</strong><small>${media == null ? 'Al ganar, las que tardas de más sobre el camino más corto.' : media < .05 ? 'Cuando ganas, lo haces por el camino más corto.' : 'De media, lo que tardas de más al ganar, sobre el camino más corto.'} Solo se sabe con 5 piezas o menos.</small></span></li></ul>`)}
+    ${tarj('Por tipo de final', porTipo, 'Los que has conseguido, de los que has jugado.')}</div>
+    ${tarj('Tu mapa de finales', mapa, `Los ${POS.length} finales del juego. Cada cuadrito, lo mejor que has conseguido en él.`, ' ancha')}
+    ${tarj('Mis finales', larga('jue-ret', mis.map(({ n, a }, i) => fino(i + 1, `${esc(n)} <small class="jue-mov fin-pz">${piezasDe(n)}<span>${a.filter(y => y.x.c >= 1).length} de ${POS.filter(p => p.c === n).length} conseguidos</span></small>`, '', logro(a[0]), `<p>${s(a, 'g')} de ${s(a, 'v')} ${s(a, 'v') === 1 ? 'intento' : 'intentos'} · ${a.length} ${a.length === 1 ? 'posición vista' : 'posiciones vistas'}</p><ol>${a.map(y => `<li><a href="#/final-sin-red/${y.p.n}?p=${y.p.i}">${y.p.o === 'g' ? 'Ganar' : 'Tablas'} · ${NIVELES[y.p.n][0].toLowerCase()} · ${y.x.v} ${y.x.v === 1 ? 'vez' : 'veces'}</a> ${logro(y)}</li>`).join('')}</ol>`))), 'Lo mejor que has conseguido en cada uno. Tócalo para ver tus intentos y repetirlo.', ' ancha')}
+    ${tarj('Los que más se te resisten', cuesta.length ? larga('fin-res', cuesta.map(({ p, x }) => `<li><a href="#/final-sin-red/${p.n}?p=${p.i}"><span><b>${esc(p.c)}</b><small>${p.o === 'g' ? 'ganar' : 'tablas'} · ${NIVELES[p.n][0].toLowerCase()} · ${x.g || 0} de ${x.v} ${x.v === 1 ? 'vez' : 'veces'}</small></span>${C.ico('flecha', 'peq')}</a></li>`)) : '<p class="nada peq">Ninguno, de momento.</p>', cuesta.length ? 'Las veces que lo has conseguido. Tócalo para jugarlo.' : '', ' ancha')}</div>${tarjeta()}`;
 }
 
 // ---------------------------------------------------------------------
