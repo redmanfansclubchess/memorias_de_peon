@@ -24,13 +24,19 @@ export function sumarDias(iso, n) {
 // la trae a los 3 días y, si entonces la aciertas, recupera la mitad de su espacio.
 // Solo si la vuelves a fallar deja de estar dominada y pasa a «en camino» (no a cero).
 // historial: sus resultados anteriores, para saber cuándo se gana el dominio.
-export function planificar(tarjeta, resultado, hoy = hoyISO(), historial = []) {
+// (6.45.1) calculado: lo sacaste a la primera calculando o previsualizando, que es más difícil y vale más:
+// vuelve a los 7 días, al 2.º queda asimilada (30), luego 90 y 180. datos.calc cuenta esos aciertos; un fallo lo pone
+// a cero. Nunca acorta el plazo que tuvieras, y si aún no le tocaba no sube de escalón. Sin calcular, todo como siempre
+export const PLAZOS_CALCULO = [7, 30, 90, MAX_INTERVALO];
+export function planificar(tarjeta, resultado, hoy = hoyISO(), historial = [], calculado = false) {
   const t = Object.assign({ facilidad: 2.5, intervalo_dias: 0, repeticiones: 0, aciertos: 0, fallos: 0 }, tarjeta);
   const datos = { ...(tarjeta.datos || {}) };
   const tropiezo = datos.tropiezo;
   delete datos.bajada;
   if (aciertosSeguidos(historial) >= 3 && t.intervalo_dias >= DIAS_CONSOLIDADA) datos.dominada = true;   // ya lo estaba
+  const calc = datos.calc || 0, previo = t.intervalo_dias;
   if (resultado === 'mal') {
+    delete datos.calc;
     t.fallos += 1;
     t.facilidad = Math.max(1.3, t.facilidad - 0.2);
     if (datos.dominada && !tropiezo) {          // fallo suelto: sigue dominada, con interrogación
@@ -60,6 +66,11 @@ export function planificar(tarjeta, resultado, hoy = hoyISO(), historial = []) {
       delete datos.tropiezo;
       t.intervalo_dias = Math.max(DIAS_CONSOLIDADA, Math.round(tropiezo / 2));
     }
+    if (resultado === 'bien' && calculado) {
+      datos.calc = !calc ? 1 : calc + ((t.proxima || hoy) <= hoy ? 1 : 0);
+      t.intervalo_dias = Math.max(t.intervalo_dias, previo, PLAZOS_CALCULO[Math.min(datos.calc, PLAZOS_CALCULO.length) - 1]);
+      if (datos.calc >= 2) datos.dominada = true;
+    } else if (calc && !tropiezo) t.intervalo_dias = Math.max(t.intervalo_dias, previo);   // después de calcularla, un acierto normal no la acerca
     if (!datos.dominada && aciertosSeguidos([...historial, resultado]) >= 3 && t.intervalo_dias >= DIAS_CONSOLIDADA) datos.dominada = true;
   }
   t.intervalo_dias = Math.min(t.intervalo_dias, MAX_INTERVALO);

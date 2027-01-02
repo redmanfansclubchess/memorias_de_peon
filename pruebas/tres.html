@@ -1,0 +1,13 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>MdP · Pruebas, tres a la vez</title>
+<style>body{margin:0;font:14px/1.4 -apple-system,sans-serif;background:#f4efe6;color:#33261a}#res{padding:12px 16px;font-weight:600}.mal{color:#a3281c}.ok{color:#2f6b34}iframe{display:block;width:1400px;height:950px;border:0;border-top:3px solid #8a5a2b}</style></head><body>
+<div id="res">En marcha…</div><ul id="mal" class="mal"></ul>
+<script>
+// Las pruebas, repartidas en tres que no dependen entre sí: cada una en su puerto, con sus propios datos
+const t0 = Date.now(), e = {}; window.resultado = { bien: 0, mal: [], fin: {} };
+addEventListener('message', m => { if (!/^http:\/\/127\.0\.0\.1:877[0-2]$/.test(m.origin)) return; const d = m.data, r = window.resultado;
+  if (d.fin) r.fin[d.parte] = Math.round((Date.now() - t0) / 1000);
+  else if (d.ok) r.bien++; else { const t = `Parte ${d.parte}: ${d.txt}`, li = document.createElement('li'); r.mal.push(t); li.textContent = t; document.getElementById('mal').append(li); }
+  const n = Object.keys(r.fin).length, c = document.getElementById('res'); c.className = n === 3 ? (r.mal.length ? 'mal' : 'ok') : '';
+  c.textContent = `${n === 3 ? 'Terminado' : 'En marcha'}: ${r.bien} bien, ${r.mal.length} mal · partes acabadas: ${n} de 3`; });
+for (const k of [1, 2, 3]) { const f = document.createElement('iframe'); f.src = `http://127.0.0.1:${8769 + k}/?parte=${k}`; document.body.append(f); }
+</script></body></html>

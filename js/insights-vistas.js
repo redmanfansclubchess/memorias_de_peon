@@ -27,7 +27,7 @@ const pc = x => (x == null ? '–' : `${Math.round(x)} %`);
 const veces = n => `${n} ${n === 1 ? 'vez' : 'veces'}`;
 const parts = n => `${n} ${n === 1 ? 'partida' : 'partidas'}`;
 const RIT = { todas: 'blitz y rápida', blitz: 'blitz', 'rápida': 'rápida' };
-const queMiro = s => `${s.fuente === 'stockfish' ? 'Stockfish' : 'Lichess'} · ${s.n === '50' ? 'últimas 50' : 'todas'} · ${s.fuente === 'stockfish' && s.ritmo === 'todas' ? 'todos los ritmos' : RIT[s.ritmo]}`;
+const queMiro = s => `${s.fuente === 'stockfish' ? 'Stockfish' : 'Lichess'} · ${s.n === '50' ? 'últimas 50' : 'todas'} · ${s.fuente === 'stockfish' && s.ritmo === 'todas' ? 'todos los ritmos' : RIT[s.ritmo]}${s.aps === 'todas' ? ' · todas las aperturas' : ''}`;
 // En papel y en Excel, siempre con letras españolas (en pantalla, como la tengas en Ajustes)
 const enLetras = s => String(s || '').replace(/[NBRQK]/g, l => ({ N: 'C', B: 'A', R: 'T', Q: 'D', K: 'R' })[l]);
 const num = (ply, san, ver = verSan) => `${Math.floor(ply / 2) + 1}${ply % 2 ? '…' : '.'}${ver(san)}`;
@@ -86,13 +86,13 @@ function entrenar(d, S, volver = AQUI) {
     if (tr?.t) return { href: `#/repaso?linea=${tr.t.id}&practica=1${v}`, txt: 'Entrenarlo', nota: `El tramo de «${l.nombre || a.nombre}».` };
     return C.lineaEntrenable(a, C.leerRO(l.pgn), l) ? { href: `#/repaso?entera=${l.id}${v}`, txt: 'Entrenarlo', nota: `La línea «${l.nombre || a.nombre}».` } : { href: `#/linea/${a.id}?l=${l.id}`, txt: 'Ver mi línea' }; }
   if (e.tipo === 'preparar') { const f = e.s.f, k = f.salida.ply; return { href: `#/editar-linea/${f.rep.apertura.id}?l=nueva&tipo=secundaria&partida=${f.p.id}&desde=${k}&hasta=${Math.min(k + 8, f.ej.jugadas.length)}${v}`, txt: 'Preparar la respuesta' }; }
-  if (e.tipo === 'errores') { const n = I.erroresDe(S, e.solo).size; return n ? { href: `#/repaso?errores=${S.sel.fuente}&solo=${enc(e.solo)}&de=${S.sel.n}.${enc(S.sel.ritmo)}${v}`, txt: 'Entrenarlo', nota: `${n} ${n === 1 ? 'posición tuya' : 'posiciones tuyas'}, de 10 en 10.` } : null; }
+  if (e.tipo === 'errores') { const n = I.erroresDe(S, e.solo).size; return n ? { href: `#/repaso?errores=${S.sel.fuente}&solo=${enc(e.solo)}&de=${S.sel.n}.${enc(S.sel.ritmo)}.${S.sel.aps}${v}`, txt: 'Entrenarlo', nota: `${n} ${n === 1 ? 'posición tuya' : 'posiciones tuyas'}, de 10 en 10.` } : null; }
   return { href: '#/calculo', txt: 'Entrenarlo', nota: 'Con el cálculo de variantes: mirar antes de mover.' };
 }
 // Para el repaso: ¿este error entra en lo que se está entrenando? («de» = lo que estaba elegido)
 export function erroresPara(fuente, solo, de) {
-  const [n, ritmo] = String(de || '50.todas').split('.');
-  return I.erroresDe(I.resumir(C, { fuente, n: n === 'todas' ? 'todas' : '50', ritmo: RIT[ritmo] ? ritmo : 'todas' }), solo);
+  const [n, ritmo, aps] = String(de || '50.todas').split('.');
+  return I.erroresDe(I.resumir(C, { fuente, n: n === 'todas' ? 'todas' : '50', ritmo: RIT[ritmo] ? ritmo : 'todas', aps }), solo);
 }
 
 // ---------------------------------------------------------------------
@@ -116,7 +116,7 @@ function temas(S) {
   const salidas = S.salidas.slice(0, 5);
   const r = [];
   r.push({ k: 'repertorio', ico: 'repertorio', t: 'Repertorio', d: S.aguanta == null ? '–' : `aguantas ${dec(S.aguanta)} jugadas`,
-    h: `<p>De media sigues tu repertorio <b>${dec(S.aguanta)} jugadas</b>. Te sales tú en ${parts(S.quien.yo)}; el rival, en ${S.quien.rival}.${S.quien.orden ? ` En ${S.quien.orden} fue solo otro orden de jugadas.` : ''}</p>
+    h: S.aguanta == null && !S.aperturas.length ? '<p>Aquí verás cuánto aguantas en tus líneas cuando tengas tu <a href="#/repertorio">repertorio</a>.</p>' : `<p>De media sigues tu repertorio <b>${dec(S.aguanta)} jugadas</b>. Te sales tú en ${parts(S.quien.yo)}; el rival, en ${S.quien.rival}.${S.quien.orden ? ` En ${S.quien.orden} fue solo otro orden de jugadas.` : ''}</p>
       ${salidas.length ? `<div class="ins-sal">${salidas.map((s, i) => { const e = entrenar({ entrenar: { tipo: s.quien === 'yo' ? 'linea' : 'preparar', s } }, S);
         return `<div><span><b>${esc(num(s.ply, s.san))}</b> ${s.quien === 'yo' ? `<small>te sales tú${s.esperada ? ` · tu línea: ${esc(num(s.kl, s.esperada))}` : ''}</small>` : '<small>lo juega el rival · sin preparar</small>'}<small>${esc(s.f.rep.apertura.nombre)}</small></span>
           <a class="ins-dato" href="${verP('salida:' + i)}">${veces(s.n)}<small>${s.pct} %</small></a>${e ? `<a class="btn peq" href="${esc(e.href)}">${s.quien !== 'yo' ? 'Preparar' : veredicto(s)?.tipo === 'vale' ? 'Añadirla' : 'Repasar'}</a>` : ''}${s.quien === 'yo' ? lineaV(s) : ''}</div>`; }).join('')}</div>` : ''}
@@ -161,14 +161,14 @@ function htmlAvisos(S) {
   const a = [], sf = S.sel.fuente === 'stockfish', lista = l => `<details class="ins-mas"><summary>Ver cuáles</summary><div class="lista">${l.slice(0, 30).map(p => `<a class="fila-c" href="#/partida/${p.id}"><span class="fila-txt"><b>${esc(rivalDe(p))}</b><small>${esc([fecha(C.finP(p)), p.apertura].filter(Boolean).join(' · '))}</small></span>${C.ico('flecha', 'peq')}</a>`).join('')}</div></details>`;
   if (S.sinAnalisis.length) a.push(`<b>${parts(S.sinAnalisis.length)} sin análisis</b>, y por eso no ${S.sinAnalisis.length === 1 ? 'cuenta' : 'cuentan'}. ${sf ? 'Ábrela y analízala.' : 'Pide el análisis en Lichess y, en la partida, toca «Traer el análisis». Sin conexión puedes usar Stockfish.'}${lista(S.sinAnalisis)}`);
   if (S.sinVentaja.length) a.push(sf ? `<b>${parts(S.sinVentaja.length)}</b> de antes de la 6.30.0, sin la ventaja de cada jugada: no ${S.sinVentaja.length === 1 ? 'cuenta' : 'cuentan'} aquí.` : `<b>${parts(S.sinVentaja.length)}</b> sin la ventaja de cada jugada. ${navigator.onLine ? 'La app la pide sola a Lichess.' : 'La app la pedirá a Lichess cuando haya conexión.'}`);
-  if (S.fuera.length) a.push(`<b>${parts(S.fuera.length)} de otra apertura</b> que elegiste tú: aquí solo cuenta tu repertorio.${lista(S.fuera)}`);
+  if (S.fuera.length) a.push(`<b>${parts(S.fuera.length)} de otra apertura</b> que elegiste tú: con «Mi repertorio» no cuentan. Para verlas, elige «Todas las aperturas».${lista(S.fuera)}`);
   return a.length ? `<div class="ins-avisos">${a.map(x => `<div>${x}</div>`).join('')}</div>` : '';
 }
 function htmlSeccion(sel) {
   const S = I.resumir(C, sel), n = S.filas.length, d0 = S.debiles[0] && textoDebil(S.debiles[0]), e0 = d0 && entrenar(d0, S), sf = sel.fuente === 'stockfish';
   const cab = `<span class="pd-etq">Tu juego${n ? ` · ${parts(n)}` : ''}</span>
-    <div class="ins-sel">${seg('fuente', [['lichess', 'Lichess'], ['stockfish', 'Stockfish']], sel.fuente)}${seg('n', [['50', 'Últimas 50'], ['todas', 'Todas']], sel.n)}${seg('ritmo', [['todas', 'Juntas'], ['blitz', 'Blitz'], ['rápida', 'Rápida']], sel.ritmo)}</div>`;
-  if (!n) return `${cab}<h2 class="ins-tit">Aún no hay partidas para mirar</h2><p class="ins-frase">${sf ? 'Cuentan las partidas contra Stockfish que valen para tu Elo, con las aperturas de tu repertorio. Al terminar, Stockfish las analiza.' : 'Cuentan tus partidas de Lichess de blitz y rápida, con las aperturas de tu repertorio y con su análisis traído.'}</p>
+    <div class="ins-sel">${S.conRep ? seg('aps', [['rep', 'Mi repertorio'], ['todas', 'Todas las aperturas']], S.sel.aps) : ''}${seg('fuente', [['lichess', 'Lichess'], ['stockfish', 'Stockfish']], sel.fuente)}${seg('n', [['50', 'Últimas 50'], ['todas', 'Todas']], sel.n)}${seg('ritmo', [['todas', 'Juntas'], ['blitz', 'Blitz'], ['rápida', 'Rápida']], sel.ritmo)}</div>`;
+  if (!n) return `${cab}<h2 class="ins-tit">Aún no hay partidas para mirar</h2><p class="ins-frase">${sf ? `Cuentan las partidas contra Stockfish que valen para tu Elo${S.sel.aps === 'rep' ? ', con las aperturas de tu repertorio' : ''}. Al terminar, Stockfish las analiza.` : `Cuentan tus partidas de Lichess de blitz y rápida${S.sel.aps === 'rep' ? ', con las aperturas de tu repertorio' : ''} y con su análisis traído.`}</p>
     <div class="fila-btn"><a class="btn peq" href="${sf ? '#/jugar' : '#/partidas'}">${sf ? 'Jugar contra Stockfish' : 'Ir a mis partidas'}</a></div>${htmlAvisos(S)}`;
   return `${cab}
     ${d0 ? `<h2 class="ins-tit">${esc(d0.titulo)}</h2><p class="ins-frase">${esc(d0.frase)}</p>${boton(e0, 'btn primario')}` : `<h2 class="ins-tit">${S.tot.pct} % de los puntos</h2><p class="ins-frase">${n < I.MIN_CONSEJO ? `Con ${I.MIN_CONSEJO} partidas empiezo a darte consejos: llevas ${n}.` : 'No veo ningún punto claramente flojo. ¡Sigue así!'}</p>`}
@@ -353,7 +353,7 @@ export function hacerInforme(S) {
   const COLR = nom => [{ t: nom, w: 5.4 }, { t: 'Partidas', w: 1.3, a: 'd' }, { t: 'Ganadas', w: 1.3, a: 'd' }, { t: 'Tablas', w: 1.1, a: 'd' }, { t: 'Perdidas', w: 1.3, a: 'd' }, { t: 'Puntos', w: 1.2, a: 'd' }, { t: 'Precisión', w: 1.3, a: 'd' }];
   const quien = C.nombre() || '';
   h.h1(tit);
-  h.p(`${quien ? quien + ' · ' : ''}${S.sel.n === '50' ? 'Últimas 50 partidas' : 'Todas tus partidas'} · ${sf && S.sel.ritmo === 'todas' ? 'todos los ritmos' : RIT[S.sel.ritmo]}, con tu repertorio${fs.length ? ` · ${fecha(fs[0])} a ${fecha(fs.at(-1))}` : ''}`, { c: '#6f6254', sep: 12 });
+  h.p(`${quien ? quien + ' · ' : ''}${S.sel.n === '50' ? 'Últimas 50 partidas' : 'Todas tus partidas'} · ${sf && S.sel.ritmo === 'todas' ? 'todos los ritmos' : RIT[S.sel.ritmo]}${S.sel.aps === 'rep' ? ', con tu repertorio' : ', todas las aperturas'}${fs.length ? ` · ${fecha(fs[0])} a ${fecha(fs.at(-1))}` : ''}`, { c: '#6f6254', sep: 12 });
   h.cifras([[String(n), S.ritmos.length ? S.ritmos.map(x => `${x.n} de ${x.r}`).join(' y ') : 'partidas'], [`${T.pct} %`, `de los puntos: ${T.g} ganadas, ${T.e} tablas y ${T.p} perdidas`], [T.prec == null ? '–' : dec(T.prec, 0), 'de precisión media'], [`${S.escapan.length} de ${S.ventajas.length}`, 'ventajas decisivas que se escaparon']]);
   const deb = S.debiles.map(d => textoDebil(d, L));
   if (deb.length) {
@@ -400,7 +400,7 @@ export function hacerInforme(S) {
   h.tabla(COLR('Al cambiar las damas…'), [['Ibas ganando (+3 o más)', S.damas.ganando], ['Partida abierta', S.damas.igual], ['Ibas perdiendo (–3 o peor)', S.damas.perdiendo], ['No se cambiaron en jugadas seguidas', S.damas.sin]].filter(([, x]) => x.n).map(([t, x]) => resF(t, x)));
   h.nota('Con pocas partidas en un grupo, tómalo como una pista, no como una conclusión.');
   h.h2('Qué he contado');
-  h.p(`**Dentro:** ${n} partidas${sf ? ' contra Stockfish, de las que cuentan para tu Elo' : ' de blitz y rápida'}, con las aperturas de tu repertorio y con su análisis. **Fuera:** ${[S.fuera?.length && `${S.fuera.length} de otra apertura que elegiste tú`, S.sinAnalisis?.length && `${S.sinAnalisis.length} sin análisis`, S.sinVentaja?.length && `${S.sinVentaja.length} sin la ventaja de cada jugada`, sf ? 'amistosas, prácticas y Freestyle' : 'la bala'].filter(Boolean).join('; ')}.`);
+  h.p(`**Dentro:** ${n} partidas${sf ? ' contra Stockfish, de las que cuentan para tu Elo' : ' de blitz y rápida'}, ${S.sel.aps === 'rep' ? 'con las aperturas de tu repertorio' : 'con cualquier apertura'} y con su análisis. **Fuera:** ${[S.fuera?.length && `${S.fuera.length} de otra apertura que elegiste tú`, S.sinAnalisis?.length && `${S.sinAnalisis.length} sin análisis`, S.sinVentaja?.length && `${S.sinVentaja.length} sin la ventaja de cada jugada`, sf ? 'amistosas, prácticas y Freestyle' : 'la bala'].filter(Boolean).join('; ')}.`);
   h.nota(`Las evaluaciones son de ${sf ? 'Stockfish, dentro de la app' : 'Lichess'}. La precisión de cada partida es la de su análisis; la de fases y piezas, la media de tus jugadas con la fórmula de Lichess. Por eso no son iguales.`);
   return h;
 }

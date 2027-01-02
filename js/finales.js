@@ -253,6 +253,7 @@ async function partida(v, nivel, pid) {
   function lograr(como) { token++; mirando = false; acabada = true; const n = hechas(); final(fallos ? 1 : unica ? 4 : colorDe(n, P.m), como); }
   function apuntar(c) {
     if (guardada) return Promise.resolve(); guardada = true; const n = hechas(), ok = c > 0;
+    C.apuntarDia?.('f').catch(console.error);
     return guardar(d => {
       const y = d.pos[P.i] || {}, limpia = c >= 2 && gana, mejora = limpia && y.r && n < y.r;
       d.pos[P.i] = { ...y, v: (y.v || 0) + 1, g: (y.g || 0) + (ok ? 1 : 0), c: Math.max(y.c || 0, c), ...(c === 1 && !unica ? { mc: Math.max(y.mc || 0, colorMed()) } : {}), d: c >= 2 ? Math.max(0, (y.d || 0) - 1) : (y.d || 0) + (ok ? 1 : 2), u: Date.now(),

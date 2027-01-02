@@ -139,7 +139,7 @@ function candidatas(C, sel) {
   const todas = C.D.lista('partidas').filter(p => !p.borrado_en && p.clase !== 'modelo');
   // Contra Stockfish, solo las que cuentan para el Elo: ni amistosas, ni prácticas, ni «Jugar mis líneas», ni Freestyle
   const l = sel.fuente === 'stockfish' ? todas.filter(p => p.origen === 'motor' && p.juego?.tipo === 'partida' && p.juego.cuenta && !p.juego.amistosa && !p.juego.misLineas && !p.juego.freestyle && p.ritmo !== 'bala')
-    : todas.filter(p => p.lichess_id && p.origen !== 'motor' && ['blitz', 'rápida'].includes(p.ritmo));
+    : todas.filter(p => p.lichess_id && p.origen !== 'motor' && (['blitz', 'rápida'].includes(p.ritmo) || (sel.bala && p.ritmo === 'bala')));
   return l.filter(p => sel.ritmo === 'todas' || p.ritmo === sel.ritmo)
     .sort((a, b) => String(C.finP(b)).localeCompare(String(C.finP(a))) || String(b.creado_en || '').localeCompare(String(a.creado_en || '')));
 }
@@ -147,11 +147,16 @@ const resultado = l => { const n = l.length, g = l.filter(f => f.pt === 1).lengt
   return { n, g, e, p: n - g - e, pct: n ? Math.round(media(l.map(f => f.pt)) * 100) : null, prec: media(l.filter(f => f.prec != null).map(f => f.prec)) }; };
 const medidas = J => ({ n: J.length, acc: media(J.map(j => j.acc)), caida: media(J.map(j => j.caida)), graves: J.filter(j => j.t === 'b').length, pct: J.length ? J.filter(j => j.t === 'b').length / J.length * 100 : null });
 
+// (6.45.0) «Mi repertorio» o «Todas las aperturas». De fábrica, tu repertorio; si no tienes, todas
+export const hayRepertorio = C => C.aperturas().some(a => (a.lineas || []).length);
+// Para el entrenador: tus partidas de Lichess ya analizadas, de la más nueva a la más antigua, sean de tu repertorio o no
+export const medidasLichess = (C, bala = false) => candidatas(C, { ...DE_SERIE, bala }).map(p => medir(C, p)).filter(f => f?.jug);
 export function resumir(C, sel) {
+  const rep = hayRepertorio(C); sel = { ...sel, aps: rep && sel.aps !== 'todas' ? 'rep' : 'todas' };
   const todas = candidatas(C, sel).map(p => medir(C, p)).filter(Boolean);
-  const dentro = todas.filter(f => f.dentro), sin = dentro.filter(f => !f.jug);
+  const dentro = sel.aps === 'todas' ? todas : todas.filter(f => f.dentro), sin = dentro.filter(f => !f.jug);
   const conD = dentro.filter(f => f.jug), F = sel.n === '50' ? conD.slice(0, 50) : conD;
-  return analizar({ sel, hay: conD.length, fuera: todas.filter(f => !f.dentro).map(f => f.p),
+  return analizar({ sel, conRep: rep, hay: conD.length, fuera: sel.aps === 'todas' ? [] : todas.filter(f => !f.dentro).map(f => f.p),
     sinAnalisis: sin.filter(f => !f.a).map(f => f.p), sinVentaja: sin.filter(f => f.a).map(f => f.p) }, F, conD);
 }
 // Las cuentas de un grupo de partidas ya medidas (la tabla de datos la usa también con sus filtros)
@@ -231,10 +236,10 @@ function puntosDebiles(S) {
   return r.sort((a, b) => b.peso - a.peso).slice(0, 5);
 }
 
-// Los errores que entran en «Entrenarlo»: solo = 'fase:medio' | 'pieza:R' | 'deprisa' | 'apurado'
+// Los errores que entran en «Entrenarlo»: solo = 'fase:medio' | 'pieza:R' | 'deprisa' | 'apurado' | 'forzada' (lo bueno era un jaque o una captura)
 export function erroresDe(S, solo) {
   const [que, v] = String(solo || '').split(':'), r = new Set();
-  const vale = { fase: j => j.fase === v, pieza: j => j.pieza === v, deprisa: j => j.seg != null && j.seg <= 5 && j.rel > 60, apurado: j => j.rel != null && j.rel < 30 }[que];
+  const vale = { fase: j => j.fase === v, pieza: j => j.pieza === v, deprisa: j => j.seg != null && j.seg <= 5 && j.rel > 60, apurado: j => j.rel != null && j.rel < 30, forzada: j => j.t === 'b' && /[x+#]/.test(j.x?.mejor || '') }[que];
   if (vale) for (const f of S.filas) for (const j of f.jug) if ((j.t === 'b' || j.t === 'm') && vale(j)) r.add(`${f.p.id}:${j.ply}`);
   return r;
 }

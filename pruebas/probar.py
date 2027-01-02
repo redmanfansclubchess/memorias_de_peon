@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 AQUI = Path(__file__).resolve().parent
-RAIZ, PUERTO = AQUI.parent, 8770
+RAIZ, PUERTO = AQUI.parent, 8770   # y 8771 y 8772, para pasar tres partes a la vez en /tres
 mimetypes.add_type('text/javascript', '.js')
 mimetypes.add_type('application/wasm', '.wasm')
 BIENVENIDA = '=== Ana\nHola, Ana: este es el mensaje de prueba.\n'
@@ -20,6 +20,8 @@ def archivo(ruta):
     """El contenido de una dirección: / son las pruebas y /app/ la app, puesta en modo sin cuenta."""
     if ruta in ('/', '/index.html'):
         return (AQUI / 'index.html').read_bytes(), 'text/html'
+    if ruta == '/tres':
+        return (AQUI / 'tres.html').read_bytes(), 'text/html'
     if not ruta.startswith('/app/'):
         return None
     nombre = ruta[5:] or 'index.html'
@@ -60,9 +62,11 @@ class H(http.server.BaseHTTPRequestHandler):
 
 if __name__ == '__main__':
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', PUERTO), H)
+    for n in (1, 2):
+        threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', PUERTO + n), H).serve_forever, daemon=True).start()
     if '--sin-abrir' not in sys.argv:
         threading.Timer(0.8, lambda: webbrowser.open(f'http://127.0.0.1:{PUERTO}/')).start()
-    print(f'Pruebas en http://127.0.0.1:{PUERTO}/  (Ctrl+C para terminar)')
+    print(f'Pruebas en http://127.0.0.1:{PUERTO}/ o, más rápido, http://127.0.0.1:{PUERTO}/tres  (Ctrl+C para terminar)')
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

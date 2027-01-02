@@ -22,8 +22,9 @@ const esObjeto = v => !!v && typeof v === 'object' && !Array.isArray(v);
 // Contadores: si los dos lados suman, el resultado es la suma de ambos
 // (ruta = [tabla, campo, …subclaves]; «*» vale cualquier clave)
 const CONTADORES = [
-  ['ajustes', 'datos', 'estudio', 'dias', '*', /^(w|r|p)$/],
-  ['ajustes', 'datos', 'estudio', 'tarjetas', '*', /^(w|r|p|mal)$/],
+  ['ajustes', 'datos', 'estudio', 'dias', '*', /^(c|cr|w|d|r|p)$/],
+  ['ajustes', 'datos', 'estudio', 'tarjetas', '*', /^(c|cr|w|d|r|p|mal)$/],
+  ['ajustes', 'datos', 'diario', '*', /^(e|l|f|c[1-4])$/],   // (6.45.0) lo que haces cada día, para el entrenador
   ['ajustes', 'datos', 'estudioExtra', '*'],
   ['ajustes', 'datos', 'woodpecker', 'ciclo', 'curso', /^(seg|bien|regular|mal)$/],
   ['ajustes', 'datos', 'calculoEst', /^(bien|fallos|no)$/],
