@@ -449,6 +449,15 @@ async function pruebas() {
     const cae2 = await hasta(() => $('[data-sg=otra]'), 15000); $('[data-sg=otra]')?.click(); await w(500); $('[data-sg=fin]')?.click(); await w(800);
     apunta(!!cae2 && /1 fallo corregido/.test(sg()), 'Seguir por aquí: castiga, se corrige y termina');
     await ir('#/progreso?tab=juego', 1000); apunta($$('.jue').length >= 6 && !!$('.pest-juego.on') && /No llegaste/.test($('.jue-tab')?.innerText || ''), 'Mi progreso → Juego: las estadísticas');
+    // (6.44.1) Sin huecos entre las tarjetas en ningún ancho: se mide cada columna de arriba abajo
+    const marco = document.getElementById('app'), malos = [];
+    for (const ancho of [1710, 1470, 1280, 1024, 820, 390]) { marco.style.width = ancho + 'px'; for (const j of ['apertura', 'medio', 'final']) {
+      await ir('#/inicio', 150); await ir('#/progreso?tab=juego&de=' + j, 700); const M = $('.e-malla'); if (!M) { malos.push(`${j} ${ancho}: sin estadísticas`); continue; }
+      const R = M.getBoundingClientRect(), c = [...M.querySelectorAll('.est')].map(x => x.getBoundingClientRect()); let hueco = 0;
+      for (let x = R.left + 12; x < R.right; x += 40) for (let y = R.top + 4, r = 0; y < R.bottom - 4; y += 8) { r = c.some(q => x >= q.left - 15 && x <= q.right + 15 && y >= q.top - 15 && y <= q.bottom + 15) ? 0 : r + 8; hueco = Math.max(hueco, r); }
+      if (hueco > 16 || W.document.documentElement.scrollWidth > ancho) malos.push(`${j} ${ancho}: hueco de ${hueco}`);
+    } }
+    marco.style.width = ''; apunta(!malos.length, 'Estadísticas de los tres juegos: sin huecos de móvil a Mac' + (malos.length ? ' · ' + malos.join(', ') : ''));
     // (6.36.0) El reto del día: la puerta, las 120 aperturas legales y el arranque guiado
     await ir('#/sin-red/reto', 1000); apunta(/120 días/.test($('main').innerText) && !!$('a[href="#/sin-red/reto?ya=1"]') && W.document.body.classList.contains('sr-azul'), 'Reto: la puerta, en azul');
     const RT = await imp('retos.js'), FS = await imp('freestyle.js'), tt = RT.todos(), dd = new Date(), hoyR = RT.retoDe(new Date(dd - dd.getTimezoneOffset() * 6e4).toISOString().slice(0, 10));

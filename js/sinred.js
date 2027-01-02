@@ -144,7 +144,7 @@ function htmlPrecision(ent) {
 const ladoDe = c => `<em class="jue-lado">${c === 'w' ? '♔ con blancas' : '♚ con negras'}</em>`;
 export function htmlJuego() {
   const r = resumen(), d = datos(), ent = d.partidas.filter(p => !p.q), n = ent.length;
-  const tarj = (t, h, sub = '', ancha = '') => `<section class="tarjeta jue${ancha}"><h2>${t}</h2>${sub ? `<p class="nota">${sub}</p>` : ''}${h}</section>`;
+  const tarj = (t, h, sub = '', ancha = '') => EST.tarj(5, t, h, sub, ancha);
   if (!n) return `<p class="intro">Cuando juegues a «Apertura sin red», aquí verás tus récords, tus copas y dónde tropiezas.</p>${tarjeta()}`;
   // Resumen: una barra por partida
   const ult = ent.slice(-15), barras = EST.barras(ult.map(p => ({ j: p.j, c: p.c, p: p.p, t: `${fechaBonita(p.f)}: ${p.j}${p.p ? ', ' + nombrePremio(p.p).toLowerCase() : ''}` })), TOPE);
@@ -182,14 +182,14 @@ export function htmlJuego() {
   const ap = new Map(); for (const p of ent) { const b = base(p.a); if (!b) continue; const k = b + p.c; if (!ap.has(k)) ap.set(k, { n: b, c: p.c, l: [] }); ap.get(k).l.push(p); }
   const prec = ent.map(p => p.pr).filter(x => x != null), nCopas = ent.filter(p => esCopa(p.p)).length;
   const mejores = [...ap.values()].map(x => ({ ...x, b: elMejor(x.l), m: media(x.l.map(p => p.j)) })).sort((a, b) => rangoPremio(b.b) - rangoPremio(a.b) || b.m - a.m || b.l.length - a.l.length);
-  return `<div class="jue-malla">
-    ${EST.tarj(0, 'Palmarés', EST.cifras([n, n === 1 ? 'partida' : 'partidas'], [`${Math.round(ent.filter(p => p.p).length / n * 100)} %`, 'llegas a la 15'], [prec.length ? `${Math.round(media(prec))} %` : '–', 'precisión'], [nCopas, nCopas === 1 ? 'copa' : 'copas']) + vitrina(r), '', 'palm')}
-    ${EST.tarj(0, 'Resumen', barras, `${ult.length === 1 ? 'Tu última partida' : `Tus últimas ${ult.length} partidas`}. El número es la jugada hasta la que llegaste sin tropezar.`, 'llena')}
-    ${tarj('¿Dónde tropiezo?', tropiezo, `De tus ${n} partidas, cuántas pasan sin tropezar.`)}
-    ${tarj('Con blancas y con negras', tabla, 'La precisión, siempre junto a cómo acabó la partida.')}
+  return `<div class="e-malla">
+    <div class="e-col">${EST.tarj(1, 'Palmarés', EST.cifras([n, n === 1 ? 'partida' : 'partidas'], [`${Math.round(ent.filter(p => p.p).length / n * 100)} %`, 'con premio'], [prec.length ? `${Math.round(media(prec))} %` : '–', 'precisión'], [nCopas, nCopas === 1 ? 'copa' : 'copas']) + vitrina(r), '', 'palm')}
+    ${EST.tarj(3, '¿Dónde tropiezo?', tropiezo, `De tus ${n} partidas, cuántas pasan sin tropezar.`)}</div>
+    <div class="e-col">${EST.tarj(2, 'Resumen', barras, `${ult.length === 1 ? 'Tu última partida' : `Tus últimas ${ult.length} partidas`}. El número es la jugada hasta la que llegaste sin tropezar.`, 'llena')}
+    ${EST.tarj(4, 'Con blancas y con negras', tabla, 'La precisión, siempre junto a cómo acabó la partida.')}</div>
     ${tarj('Retos del día', retos.length ? larga('jue-ret', retos) : '<p class="nada peq">Aún no has jugado ninguno.</p>', retos.length ? 'Lo mejor que has conseguido en cada uno. Tócalo para ver tus intentos.' : 'Uno nuevo cada día, el mismo para todos.', ' ancha')}
     ${htmlPrecision(ent) ? tarj('Tu precisión, partida a partida', htmlPrecision(ent), 'Cada punto es una partida; cuanto más arriba, mejor.', htmlLineas15() ? '' : ' ancha') : ''}
-    ${htmlLineas15() ? tarj('Después de tu línea', htmlLineas15(), 'Al acabar una línea de tu Repertorio, con «Seguir hasta la 15» sigues tú solo contra Stockfish. Aquí, hasta qué jugada llegas sin caer.') : ''}
+    ${htmlLineas15() ? tarj('Después de tu línea', htmlLineas15(), 'Al acabar una línea de tu Repertorio, con «Seguir hasta la 15» sigues tú solo contra Stockfish. Aquí, hasta qué jugada llegas sin caer.', htmlPrecision(ent) ? '' : ' ancha') : ''}
     ${mejores.length ? tarj('Mis mejores aperturas', larga('jue-ret', mejores.map((x, i) => fino(i + 1, conJugadas(x.n, APL.jugadasDe(x.n)), x.c, res(x.b), `<p>${bando(x.c)} · ${veces(x.l.length)} · ${mediaDe(x.l)}</p>`)), 'Ver todas'), 'Lo mejor que has conseguido con cada una, en cualquier partida del juego. Tócala para ver la media.', ' ancha') : ''}
     ${tarj(`Mi álbum${Object.keys(r.album).length ? ` · ${Object.keys(r.album).length} ${Object.keys(r.album).length === 1 ? 'cromo' : 'cromos'}` : ''}`, htmlAlbum(r.album, false), Object.keys(r.album).length ? 'Un cromo por cada apertura con la que has ganado una copa de oro o de plata.' : '', ' ancha')}
     ${EST.cierre([...ap.values()].map(x => ({ w: x.n, s: x.c === 'w' ? 'blancas' : 'negras', a: x.l.filter(p => p.p).length, b: x.l.length })), 'Veces que llegas a la jugada 15. Solo aperturas que has jugado 5 veces o más.', 'Cuando juegues una apertura 5 veces, aquí verás si te va bien o mal.', ['Las que mejor te van', 'Las que más te cuestan'])}</div>${tarjeta()}`;
