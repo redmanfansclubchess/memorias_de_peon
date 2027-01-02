@@ -21,11 +21,12 @@ import * as M from './motor.js';
 import * as MU from './musica.js';
 import { reglas } from './freestyle.js';
 import { regla, aguanta, premio, remonta, corta, estado, motivo, explicar } from './explica.js';
-import { crearRepaso, PASO, tras } from './libre.js';
+import { crearRepaso, PASO_JUEGO, tras } from './libre.js';
 import { DECISIONES, CATEGORIAS, SIN_PRUEBA, nombreDecision, hechos } from './planes.js';
 import { crearTableroJuego, conColumna, barraVertical, verSan, signoEn, efecto, escapar as esc } from './tablero.js';
 import { rangoPremio } from './fusion.js';
 import { rey, copa, medalla, vitrina, pieza, cabecera, comunes, otroMundo, llegar } from './sinred.js';
+import * as EST from './estadisticas.js';
 
 let C = null;
 export function iniciar(ctx) { C = ctx; }
@@ -82,37 +83,26 @@ export function tarjeta() {
 // ---------------------------------------------------------------------
 export function htmlJuego() {
   const d = datos(), ps = d.partidas, r = resumen(), n = ps.length;
-  const tarj = (t, h, sub = '', ancha = '') => `<section class="tarjeta jue${ancha}"><h2>${t}</h2>${sub ? `<p class="nota">${sub}</p>` : ''}${h}</section>`, cifra = (x, t) => `<div><b>${x}</b><span>${t}</span></div>`;
   const s = (l, k) => l.reduce((a, p) => a + (p[k] || 0), 0), pct = (a, b) => (b ? Math.round(a / b * 100) + ' %' : '–'), media = l => { const y = l.filter(p => p.pr != null); return y.length ? Math.round(s(y, 'pr') / y.length) + ' %' : '–'; };
   const conOjo = ps.filter(p => p.o != null), detras = ps.filter(p => p.v0 <= -50 || p.bj), ojo = conOjo.length ? s(conOjo, 'o') / conOjo.length : 0;
   const dist = (dib, t, que, x, de, pie) => `<li>${dib}<span><b>${t}</b><small>${que}</small></span><em>${de ? `${x} <i>de ${de}</i>` : '–'}<small>${pie}</small></em></li>`;
   const fila = (t, l) => `<tr><td>${t}</td><td><b>${l.length || '–'}</b></td><td><b>${l.length ? l.filter(p => p.p).length : '–'}</b></td><td>${pct(s(l, 'dc'), s(l, 'dt'))}</td><td>${media(l)}</td></tr>`, cabeza = '<tr><th></th><th>Partidas</th><th>Premios</th><th>Decisiones</th><th>Precisión</th></tr>';
   const tabla = `<table class="jue-tab">${cabeza}${[1, 2, 3].map(k => fila(`<b>${NIVELES[k][0]}</b><small>Stockfish ${NIVELES[k][1]}</small>`, ps.filter(p => p.n === k))).join('')}${['w', 'b'].map(c => fila(`<b class="jue-con">${rey(c)} ${c === 'w' ? 'Blancas' : 'Negras'}</b>`, ps.filter(p => p.c === c))).join('')}</table>`;
-  // Las palabras: desde 5 veces, y solo las que la app puede comprobar
-  const pl = Object.entries(d.decisiones).filter(([k, x]) => (DECISIONES[k] || k === 'nose') && !SIN_PRUEBA.has(k) && x[1] >= 5).map(([k, [a, b]]) => ({ k, a, b, q: a / b })), bien = pl.filter(x => x.q >= .5).sort((a, b) => b.q - a.q || b.b - a.b).slice(0, 5), mal = pl.filter(x => x.q < .5).sort((a, b) => a.q - b.q || b.b - a.b).slice(0, 5);
-  const listaP = l => `<ul class="jue-aps">${l.map(x => `<li><span>${nombreDecision(x.k)}</span><b>${x.a}<small>de ${x.b}</small></b></li>`).join('')}</ul>`;
-  const cats = CATEGORIAS.map(([k, t, , l]) => { const x = l.filter(y => !SIN_PRUEBA.has(y)).map(y => d.decisiones[y] || [0, 0]); return [k, t, x.reduce((m, y) => m + y[0], 0), x.reduce((m, y) => m + y[1], 0)]; });
-  const barrasC = cats.some(c => c[3]) ? `<ul class="jue-barras">${cats.map(([k, t, a, b]) => `<li>${dibujoCat(k)}<span>${t}</span><p><i style="width:${b ? a / b * 100 : 0}%"></i></p><b>${b ? `${a}<small>de ${b}</small>` : '–'}</b></li>`).join('')}</ul>` : '<p class="nada peq">Con la primera partida, aquí verás en qué aciertas más.</p>';
-  return `${n ? '' : '<p class="intro">Aún no hay ninguna partida terminada. Cuenta cuando juegas las 10 jugadas o pierdes las dos vidas.</p>'}<div class="jue-malla">
-    ${tarj('Palmarés', `<div class="sr-cifras">${cifra(n, n === 1 ? 'partida' : 'partidas')}${cifra(pct(s(ps, 'dc'), s(ps, 'dt')), 'decisiones acertadas')}${cifra(media(ps), 'precisión')}${cifra(r.nCopas, r.nCopas === 1 ? 'copa' : 'copas')}</div>${vitrina(r)}`, '', ' palm')}
-    ${tarj('Distintivos', `<ul class="md-dist">${dist(laurel(), 'Gran estratega', '8 de cada 10 decisiones', ps.filter(p => p.ge).length, ps.filter(p => p.dt != null).length, 'partidas')}${dist(ojoDe(conOjo.length ? ojo : null), 'Buen ojo', 'Eliges el bando que va mejor. Si están igualados, no cuenta', s(conOjo, 'o'), conOjo.length, 'elecciones')}${dist(SUBE, 'Remontada', 'Vas peor y lo igualas o lo superas', ps.filter(p => p.rem).length, detras.length, 'veces que ibas peor')}</ul>`)}
-    ${tarj('Por niveles y por bando', tabla)}
-    ${htmlViaje(ps) ? tarj('De dónde sales y adónde llegas', htmlViaje(ps), 'Cada flecha es una partida. Arriba, vas ganando; abajo, perdiendo.') : ''}
-    ${tarj('Qué buscas y cuánto aciertas', barrasC, 'Tus decisiones, por categorías. Cuentan cuando la jugada es buena y hace lo que dijiste.')}
-    ${tarj('Tus decisiones', bien.length || mal.length ? `${bien.length ? `<h3>Las que mejor haces</h3>${listaP(bien)}` : ''}${mal.length ? `<h3>Las que te fallan</h3>${listaP(mal)}` : ''}` : '<p class="nada peq">Cuando uses una palabra 5 veces, aquí verás si te sale o te falla.</p>', 'Solo las que has usado 5 veces o más.')}</div>${tarjeta()}`;
+  // (6.44.0) Empieza con «Palmarés» y cierra con «Tus puntos fuertes y flojos», como los otros dos juegos
+  const palabras = Object.entries(d.decisiones).filter(([k]) => DECISIONES[k] && !SIN_PRUEBA.has(k)).map(([k, [a, b]]) => ({ w: nombreDecision(k), a, b }));
+  return `${n ? '' : '<p class="intro">Aún no hay ninguna partida terminada. Cuenta cuando juegas las 10 jugadas o pierdes las dos vidas.</p>'}<div class="e-malla">
+    <div class="e-col">${EST.tarj(1, 'Palmarés', EST.cifras([n, n === 1 ? 'partida' : 'partidas'], [pct(s(ps, 'dc'), s(ps, 'dt')), 'decisiones acertadas'], [media(ps), 'precisión'], [r.nCopas, r.nCopas === 1 ? 'copa' : 'copas']) + vitrina(r), '', 'palm')}
+      ${EST.tarj(3, 'De dónde sales y adónde llegas', EST.viaje(ps), 'Una flecha por partida. Toca una para verla.')}
+      ${EST.tarj(6, '¿Dónde se te tuerce la partida?', EST.torcida(ps), 'Cuanto más alta la barra, más fallas en esa jugada. Toca una.')}</div>
+    <div class="e-col">${EST.tarj(2, '¿Estás mejorando?', EST.mejorando(ps), 'Tu precisión, partida a partida. La raya es tu media.')}
+      ${EST.tarj(4, 'Qué buscas y cuánto aciertas', EST.categorias(d.decisiones, dibujoCat), 'Toca una categoría para ver sus palabras.')}
+      ${EST.tarj(8, 'Distintivos', `<ul class="md-dist">${dist(laurel(), 'Gran estratega', '8 de cada 10 decisiones', ps.filter(p => p.ge).length, ps.filter(p => p.dt != null).length, 'partidas')}${dist(ojoDe(conOjo.length ? ojo : null), 'Buen ojo', 'Eliges el bando que va mejor. Si están igualados, no cuenta', s(conOjo, 'o'), conOjo.length, 'elecciones')}${dist(SUBE, 'Remontada', 'Vas peor y lo igualas o lo superas', ps.filter(p => p.rem).length, detras.length, 'veces que ibas peor')}</ul>`)}</div>
+    ${EST.tarj(7, 'Por rival y por color', tabla, '', 'ancha')}
+    ${EST.cierre(palabras, 'Solo palabras que has usado 5 veces o más.', 'Cuando uses una palabra 5 veces, aquí verás si te sale o te falla.', ['Las que mejor haces', 'Las que te fallan'])}</div>${tarjeta()}`;
 }
+export const montarJuego = v => EST.montar(v.querySelector('.e-malla'), datos().partidas);
 // (6.43.0) El ojo, dentro de un círculo que se llena con las veces que aciertas el bando
 const ojoDe = x => `<svg class="sr-laurel md-ojo" viewBox="0 0 96 96" role="img" aria-label="${x == null ? 'Sin datos aún' : `${Math.round(x * 100)} %`}"><circle class="f" cx="48" cy="48" r="42"/>${x ? `<circle class="v" cx="48" cy="48" r="42" pathLength="100" stroke-dasharray="${Math.round(x * 100)} 100" transform="rotate(-90 48 48)"/>` : ''}<path d="M20 48s10-17 28-17 28 17 28 17-10 17-28 17-28-17-28-17z"/><circle class="n" cx="48" cy="48" r="8"/></svg>`;
-// De la ventaja con la que empiezas a la que acabas, en tus últimas partidas y siempre desde tu lado
-function htmlViaje(ps) {
-  const l = ps.filter(p => p.v0 != null && p.v1 != null).slice(-15); if (l.length < 2) return '';
-  const W = 460, H = 190, T = 500, paso = (W - 50) / l.length, x = i => 42 + paso * (i + .5), y = v => 12 + (T - Math.max(-T, Math.min(T, v))) / (2 * T) * (H - 24);
-  return `<svg class="jue-graf viaje" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cómo empezaste y cómo acabaste tus últimas ${l.length} partidas">${[[T, '+5'], [0, '='], [-T, '−5']].map(([v, t]) => `<path class="ej${v ? '' : ' cero'}" d="M40 ${y(v)}H${W - 6}"/><text x="32" y="${y(v) + 4}" text-anchor="end">${t}</text>`).join('')}
-    ${l.map((p, i) => { const a = y(p.v0), b = y(p.v1), c = Math.abs(p.v1 - p.v0) < 50 ? 'igual' : p.v1 > p.v0 ? 'sube' : 'baja', g = Math.min(7, Math.abs(b - a)), z = b < a ? g : -g, X = x(i); return `<g class="${c}"><title>${numero(p.v0)} → ${numero(p.v1)}</title>${c === 'igual' ? `<circle cx="${X}" cy="${b}" r="5"/>` : `<path d="M${X} ${a}V${b + z * .7}"/><path class="p" d="M${X} ${b}l-6 ${z * 1.3}h12z"/>`}</g>`; }).join('')}</svg>
-    <p class="jue-ley graf"><span><i class="sube"></i>acabas mejor</span><span><i class="baja"></i>acabas peor</span><span><i class="igual"></i>más o menos igual</span></p>`;
-}
-const numero = v => (Math.abs(v) >= 9000 ? 'mate' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${(Math.abs(v) / 100).toFixed(1).replace('.', ',')}`);
-
 // ---------------------------------------------------------------------
 //  LA SALA
 // ---------------------------------------------------------------------
@@ -126,7 +116,7 @@ const JUEGO = `<ul>
   <li><b>Tienes dos vidas.</b> Se pierde una con un error gordo, y el tablero te enseña lo que pasa. Luego sigues desde ahí. Una vida perdida no vuelve; si te dan mate, se acaba.</li>
   <li><b>Copa</b>, si no pierdes ninguna vida: <b>oro</b>, si acabas igual o mejor que al empezar, o si remontas; <b>plata</b>, si acabas algo peor; <b>bronce</b>, perdiendo por poco.</li>
   <li><b>Medalla</b>, si perdiste una vida: <b>oro</b>, si acabas mejor que al empezar; <b>plata</b>, más o menos igual; <b>bronce</b>, algo peor.</li>
-  <li><b>Para repasar:</b> toca una casilla de arriba, o usa ◀ ▶. En cada jugada tuya ves lo que buscabas, si lo hiciste y lo mejor. La barra de la izquierda es cómo empezaste; la de la derecha, cómo vas en esa jugada. Y mueve lo que quieras, con las tres mejores de Stockfish.</li>
+  <li><b>Para repasar:</b> toca una casilla de arriba, o usa ◀ ▶. En cada jugada tuya ves lo que buscabas, si lo hiciste y lo mejor. La barra de la izquierda es cómo empezaste; la de la derecha, cómo vas en esa jugada. En las suyas ves qué jugó Stockfish y, si está claro, si fue buena. Y mueve lo que quieras: las flechas son las tres mejores de Stockfish.</li>
   <li><b>Los números</b>, siempre desde las blancas, como en Lichess: +1,5 es bueno para las blancas y −1,5, para las negras.</li>
   <li><b>Gran estratega:</b> en 8 de cada 10 decisiones, la jugada es buena y hace lo que dijiste. <b>Buen ojo:</b> eliges el bando que va mejor. <b>Remontada:</b> vas peor y acabas igualado o por delante.</li>
   <li><b>Las dos listas</b> de antes de elegir, el análisis en 30 segundos y tu rutina de pensamiento, <b>se pueden cambiar</b> en <b>Inicio → Rutina</b>, con «Editar».</li>
@@ -222,12 +212,12 @@ async function partida(v, sub, { ap, pid, bando }) {
   const etqEn = (f, san) => { const g = f.split(' '); return `${g[5]}${g[1] === 'b' ? '…' : '.'}${verSan(san)}`; }, antesDe = k => (k ? js[k - 1].fen : P.f), etq = k => etqEn(antesDe(k), js[k].san);
   v.innerHTML = `<div class="sr" data-zona="0">${cabecera(sub === 'apertura' ? '#/medio-sin-red/apertura' : '#/medio-sin-red', `${P.a ? P.a + ' · ' : ''}Stockfish ${NIVELES[nivel][1]}`, 'Medio juego sin red')}
     <div class="jg-tarjeta sr-juego" id="sr-juego">
-      <div class="jg-izq"><div class="fin-lema cg-wrap md-lema" id="fin-lema"></div><div class="jg-tab-caja"><div id="sr-tab"></div></div><div class="md-tira" hidden><button type="button" data-tira="-1" aria-label="Tu decisión anterior">‹</button><div aria-live="polite"></div><button type="button" data-tira="1" aria-label="Tu decisión siguiente">›</button></div>${PASO}</div>
+      <div class="jg-izq"><div class="fin-lema cg-wrap md-lema" id="fin-lema"></div><div class="jg-tab-caja"><div id="sr-tab"></div></div>${PASO_JUEGO}</div>
       <div class="jg-der"><div class="sr-fijo"></div><div class="sr-msg" id="sr-msg" aria-live="polite"></div><div class="md-planes md-dec" id="md-planes" role="group" aria-label="¿Qué buscas con eso?" hidden></div><div class="md-ver" id="md-ver" aria-live="polite" hidden></div><div class="sr-botones" id="sr-botones"></div><div id="sr-final"></div></div></div></div>`;
   const $ = s => v.querySelector(s), raiz = $('.sr'), juego = $('#sr-juego');
   const barra = barraVertical($('.jg-tab-caja'));
-  // Con el tablero a un lado, el camino, ◀ ▶ y las tres mejores van en la columna, siempre a la vista
-  const alaColumna = si => { if (si) $('.sr-fijo').append($('#fin-lema'), $('.md-tira'), $('.sr-paso')); else { $('.jg-izq').prepend($('#fin-lema')); $('.jg-izq').append($('.md-tira'), $('.sr-paso')); } };
+  // Con el tablero a un lado, el camino y ◀ ▶ van en la columna, siempre a la vista
+  const alaColumna = si => { if (si) $('.sr-fijo').append($('#fin-lema'), $('.sr-paso')); else { $('.jg-izq').prepend($('#fin-lema')); $('.jg-izq').append($('.sr-paso')); } };
   if (conColumna(juego)) { juego.classList.add('con-columna'); alaColumna(true); }
   const tab = crearTableroJuego($('#sr-tab'), { fen: P.f, orientacion: 'white', color, pedirPromocion: C.pedirPromocion, caja: juego, abajo: () => (fase === 'mirar' ? 132 : 196), abajoLateral: () => (fase === 'fin' ? 46 : 12),
     alAjustar: (_l, lat) => { if (juego.classList.toggle('con-columna', lat) !== !!$('.jg-der #fin-lema') || lat !== !!$('.jg-der .sr-paso')) alaColumna(lat); }, alMover: u => (repaso?.activo() ? repaso.jugar(u) : elegirJugada(u)) });
@@ -253,7 +243,7 @@ async function partida(v, sub, { ap, pid, bando }) {
   }
   function elegir(b, revancha = false) {
     color = b === 'b' ? 'black' : 'white'; fase = 'jugar'; $('#sr-final').innerHTML = ''; tab.ponerBando(color); window.dispatchEvent(new Event('resize')); pintarLema(); botones('');
-    repaso = crearRepaso({ v, tab, barra, caja: $('.sr-paso'), color, dos: true, marca: j => ({ b: '??', m: '?', i: '?!' }[j.tipo] || null), alVer });
+    repaso = crearRepaso({ v, tab, barra, caja: $('.sr-paso'), color, dos: true, marca: j => ({ b: '??', m: '?', i: '?!' }[j.tipo] || null), alVer, dice });
     v0 = deMi(P.v); const igual = Math.abs(v0) <= IGUAL, bien = v0 > 0; if (estrena && !revancha && !igual) buenOjo = bien ? 1 : 0;
     decir(igual ? `${revancha ? 'Está' : 'Era difícil: está'} igualado, ${num(v0)}` : `${revancha ? 'Ahora' : bien ? 'Has elegido bien:' : 'Has elegido mal:'} vas ${estado(v0)}, ${num(v0)}`, esc(P.c), igual ? '' : bien ? 'bien' : 'ambar');
     if (revancha) $('#sr-msg').classList.remove('ambar', 'bien');
@@ -369,12 +359,14 @@ async function partida(v, sub, { ap, pid, bando }) {
   function apuntar(p) {
     if (guardada) return Promise.resolve(null); guardada = true; const con = contadas(), bien = con.filter(t => t.bien).length, v1 = js.findLast(j => j.ev != null)?.ev ?? v0, tope = n => Math.max(-10000, Math.min(10000, Math.round(n))), repasada = turnos.length && turnos.every(t => t.bien !== undefined);
     im = turnos.filter(t => t.tipo === 'i').length;
-    const z = { f: C.hoy(), i: P.i, n: nivel, c: yoSoy(), p, j: turnos.length, ...(repasada ? { dc: bien, dt: con.length } : {}), pr: precision(), im, ...(buenOjo == null ? {} : { o: buenOjo }), ...(repasada && con.length >= 6 && bien >= con.length * LAUREL / 10 ? { ge: 1 } : {}), ...(p && (v0 <= -50 && v1 >= -IGUAL || remonta(peor(), v1)) ? { rem: 1 } : {}), ...(peor() <= -200 ? { bj: 1 } : {}), v0, v1: tope(v1), ...(P.a ? { a: P.a } : {}) };
+    const z = { f: C.hoy(), i: P.i, n: nivel, c: yoSoy(), p, j: turnos.length, ...(repasada ? { dc: bien, dt: con.length } : {}), pr: precision(), im, ...(repasada ? { q: turnos.map(calidad).join('') } : {}), ...(buenOjo == null ? {} : { o: buenOjo }), ...(repasada && con.length >= 6 && bien >= con.length * LAUREL / 10 ? { ge: 1 } : {}), ...(p && (v0 <= -50 && v1 >= -IGUAL || remonta(peor(), v1)) ? { rem: 1 } : {}), ...(peor() <= -200 ? { bj: 1 } : {}), v0, v1: tope(v1), ...(P.a ? { a: P.a } : {}) };
     return guardar(d => {
       d.partidas.push(z); const y = d.pos[P.i] || {}; d.pos[P.i] = { u: Date.now(), v: (y.v || 0) + 1, l: [...new Set([...(y.l || []), nivel])] };
       if (repasada) for (const t of con) { const [a, b] = d.decisiones[t.dec] || [0, 0]; d.decisiones[t.dec] = [a + (t.bien ? 1 : 0), b + 1]; }
     }).then(() => z, e => { console.error(e); return z; });
   }
+  // (6.44.0) La calidad de cada jugada, para «¿Dónde se te tuerce la partida?». Con una sola jugada posible o ya perdido, no cuenta
+  const calidad = t => (t.unica ? '-' : { ok: 'b', i: 'i', m: 'm', b: 'm' }[t.tipo] || '-');
   const contadas = () => turnos.filter(t => t.dec && t.tipo !== 'p' && t.bien !== null), marcaD = t => (t.tipo === 'p' || t.bien === null ? '' : t.bien ? '✓ ' : '✗ ');
   const precision = () => (turnos.length ? Math.round(turnos.reduce((s, t) => s + M.precisionJugada(t.cae || 0), 0) / turnos.length) : null);
   const estadoN = (cp, y = ', ', z = '') => (Math.abs(cp) >= 9000 ? estado(cp) : `${estado(cp)}${y}${num(cp)}${z}`);
@@ -416,26 +408,37 @@ async function partida(v, sub, { ap, pid, bando }) {
   const mejorDe = t => { const u = t.a.en().pv[0]; return u === t.uci ? 'La tuya.' : `<b>${esc(etqEn(t.fen, tras(t.fen, u).san))}</b>${t.ex?.buena.gana ? `: ganas ${t.ex.buena.gana}` : t.tipo === 'ok' ? (t.A - t.B < 30 ? ', muy parecida' : ', un poco mejor') : ''}.`; };
   const pasosHtml = (l, lado, en) => `<ol class="md-pasos">${l.map((p, i) => `<li class="${p.mio ? 'mio' : ''}${en && en.lado === lado && en.paso === i ? ' ya' : ''}"><b>${esc(p.n)}</b> ${p.t}</li>`).join('')}</ol>`;
   let abierto = false;
-  function detalle(t, en = null, antesDeMover = false) {
+  function detalle(t, en = null) {
     const x = t.ex, i = turnos.indexOf(t);
-    return `${antesDeMover ? `<h3><small>Te tocaba mover. Jugaste ${esc(etq(t.k))}</small></h3>` : ''}<dl class="md-tres"><div><dt>Buscabas</dt><dd>${buscabas(t)}</dd></div><div><dt>Tu jugada</dt><dd>${tuya(t)}</dd></div><div><dt>Lo mejor</dt><dd>${mejorDe(t)}</dd></div></dl>
+    return `<dl class="md-tres"><div><dt>Buscabas</dt><dd>${buscabas(t)}</dd></div><div><dt>Tu jugada</dt><dd>${tuya(t)}</dd></div><div><dt>Lo mejor</dt><dd>${mejorDe(t)}</dd></div></dl>
       ${x ? `<details class="md-mas"${abierto || en ? ' open' : ''}><summary>Verlo jugada a jugada</summary>${x.venia ? `<h4>Lo que él te hacía</h4>${pasosHtml([x.venia])}` : ''}${x.castigo.length ? `<h4>Después de tu jugada</h4>${pasosHtml(x.pasos, 'mal', en)}` : ''}${x.si ? `<p class="md-si">Y si recuperas:</p>${pasosHtml(x.si.pasos)}` : ''}
         <h4>Con la buena</h4>${pasosHtml(x.buena.pasos, 'bien', en)}${x.buena.si ? `<p class="md-si">Y si él recupera:</p>${pasosHtml(x.buena.si.pasos)}` : ''}
         <div class="md-verlo">${x.castigo.length ? `<button type="button" class="sr-btn" data-lado="mal" data-t="${i}">Ver qué pasa</button>` : ''}<button type="button" class="sr-btn" data-lado="bien" data-t="${i}">Ver la buena</button></div></details>` : ''}`;
   }
-  // (6.43.0) Tu decisión de cada jugada, justo debajo del tablero, para pasarlas sin perderlo de vista
-  let enTira = -1;
-  function pintarTira(i) {
-    const c = $('.md-tira'), con = turnos.length; c.hidden = !con; if (!con) return; enTira = i; const t = turnos[i], cat = t?.dec && CATEGORIAS.find(x => x[3].includes(t.dec));
-    c.querySelector('div').innerHTML = t ? `<b>${marcaD(t)}${t.dec ? nombreDecision(t.dec) : 'Solo había una jugada'}</b><small>${i + 1} de ${con} · ${esc(etq(t.k))}${cat ? ` · ${cat[1]}` : ''}</small>` : '<b>Tus decisiones</b><small>Pásalas con ‹ › y mira el tablero</small>';
-    c.querySelector('[data-tira="-1"]').disabled = i === 0; c.querySelector('[data-tira="1"]').disabled = i === con - 1;
+  // (6.44.0) Una sola pareja de flechas, ◀ ▶, jugada a jugada: la suya y la tuya, con lo que buscabas
+  const SF = `Stockfish ${NIVELES[nivel][1]}`;
+  // ¿Fue buena la suya? Sale del repaso: de tu jugada a la siguiente posición, cuánto te regala. Solo se dice si está claro
+  function suya(i) {
+    if (reglas(js[i].fen).isCheckmate()) return ['da mate', 'bien']; const t = turnos.find(y => y.k === i + 1), u = turnos.find(y => y.k === i - 1); if (!t || (i && !u) || (t.a?.d || 0) < PRISA || (i && (u.b?.d || 0) < PRISA)) return null;
+    const A = i ? u.B : v0, B = t.A; if ((A <= PERDIDO && B <= PERDIDO) || (A >= -PERDIDO && B >= -PERDIDO)) return null;   // ya decidida: casi todo da igual
+    const r = M.probGanar(B) - M.probGanar(A); return r >= 18 ? ['error grave', 'b'] : r >= 11 ? ['error', 'm'] : r >= 6 && r < 10 ? ['imprecisión', 'i'] : r <= 2.5 ? ['buena', 'ok'] : null;
   }
-  const pasarTira = d => { const i = enTira < 0 ? (d > 0 ? 0 : turnos.length - 1) : enTira + d; if (turnos[i]) repaso.ir(turnos[i].k + 1); };
+  function dice(k) {
+    if (fase !== 'fin' || !k) return ''; const i = k - 1, t = turnos.find(y => y.k === i), de = esc(etq(i));
+    if (t) return `<b>${de} · ${turnos.indexOf(t) + 1} de ${JUGADAS}</b><small>${t.dec ? `${marcaD(t)}${nombreDecision(t.dec)}` : 'Solo había una jugada'}</small>`;
+    const q = suya(i); return `<b>${de}</b><small>${SF}${q ? ` · ${q[0]}` : ''}</small>`;
+  }
+  // Antes de mover tú: al empezar, cómo ibas; y después, la jugada suya
+  function antesDeTi(k, t) {
+    if (!k) return `<dl class="md-tres"><div><dt>Al empezar</dt><dd>${May(estadoN(v0, ' (', ')'))}. ${esc(P.c)}</dd></div></dl>`;
+    const q = suya(k - 1), u = turnos.find(y => y.k === k - 2), A = k === 1 ? v0 : u?.B, cambia = q && 'imb'.includes(q[1]) && A != null && t;
+    return `<dl class="md-tres"><div><dt>${SF}</dt><dd><b>${esc(etq(k - 1))}</b>${q ? `, ${q[0]}` : ''}.${cambia ? ` De ${num(A)} a ${num(t.A)}.${u?.vida && u.noVista ? ' No vio tu error.' : ''}` : ''}</dd></div></dl>`;
+  }
   function alVer(k, n) {
     if (fase !== 'fin') return; const c = $('#md-ver'); let t = null, h = '', cas = -1; abierto = c.querySelector('.md-mas')?.open ?? abierto;
     if (n.tx != null) { cas = n.tx; h = detalle(turnos[n.tx], { lado: n.lado, paso: n.paso }); }
-    else if (k != null && (t = turnos.find(y => y.k === k - 1))) h = detalle(t); else if (k != null && (t = turnos.find(y => y.k === k))) h = detalle(t, null, true); else if (k == null) { if (visto === -1) { visto = -2; pintarTira(-1); } return; }
-    if (t) cas = turnos.indexOf(t); if (cas >= 0 || visto === -1) pintarTira(visto === -1 ? -1 : cas); v.querySelectorAll('.sr-camino [data-cas]').forEach(s => s.classList.toggle('ya', +s.dataset.cas === cas));
+    else if (k != null && (t = turnos.find(y => y.k === k - 1))) h = detalle(t); else if (k != null && (t = turnos.find(y => y.k === k))) h = antesDeTi(k, t); else if (k == null) { visto = -2; return; } else if (k === 0 || js[k - 1]) h = antesDeTi(k, null);
+    if (t?.k === k - 1) cas = turnos.indexOf(t); v.querySelectorAll('.sr-camino [data-cas]').forEach(s => s.classList.toggle('ya', +s.dataset.cas === cas));
     if (visto === -2 && c.compareDocumentPosition($('#sr-msg')) & 2) $('#sr-msg').before(c); if (visto === -1) visto = -2;   // al pasar jugadas, el texto sube junto al tablero
     c.hidden = !h; c.innerHTML = h;
     // En la columna, si has bajado, el texto de esa jugada vuelve a quedar justo debajo del camino
@@ -450,8 +453,8 @@ async function partida(v, sub, { ap, pid, bando }) {
     otra: () => (pid ? C.ir(puerta + (ap ? dePuerta.slice(0, -1) : '')) : C.pintar()),
   };
   v.addEventListener('click', e => {
-    const b = e.target.closest('[data-md],[data-bando],[data-plan],[data-sigue],[data-ir],[data-lado],[data-cas],[data-tira]')?.dataset; if (!b) return;
-    if (b.tira) pasarTira(+b.tira); else if (b.bando) { if (fase === 'mirar') elegir(b.bando); } else if (b.plan) responder(b.plan); else if (b.lado) verLado(+b.t, b.lado); else if (b.cas) repaso.ir(turnos[+b.cas].k + 1); else if (b.ir) { repaso.ir(+b.ir); alTablero(); } else if (b.sigue) { repaso.rama(maestro.slice(0, +b.sigue + 1), []); alTablero(); } else acciones[b.md]?.();
+    const b = e.target.closest('[data-md],[data-bando],[data-plan],[data-sigue],[data-ir],[data-lado],[data-cas]')?.dataset; if (!b) return;
+    if (b.bando) { if (fase === 'mirar') elegir(b.bando); } else if (b.plan) responder(b.plan); else if (b.lado) verLado(+b.t, b.lado); else if (b.cas) repaso.ir(turnos[+b.cas].k + 1); else if (b.ir) { repaso.ir(+b.ir); alTablero(); } else if (b.sigue) { repaso.rama(maestro.slice(0, +b.sigue + 1), []); alTablero(); } else acciones[b.md]?.();
   });
   // (6.43.0) Tocas una categoría y salen debajo sus siete palabras, con «No lo sé» en el hueco que queda. La página no se mueve
   function abrirCat(k) {

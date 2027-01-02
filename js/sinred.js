@@ -17,7 +17,8 @@ import * as APL from './aperturas.js';
 import * as MU from './musica.js';
 import { reglas } from './freestyle.js';
 import { juzgar, barraDe } from './calculo.js';
-import { crearRepaso, PASO, tras } from './libre.js';
+import { crearRepaso, PASO_JUEGO, tras } from './libre.js';
+import * as EST from './estadisticas.js';
 import { retoDe, todos as todosRetos } from './retos.js';
 import { rangoPremio } from './fusion.js';
 import { crearGrafica } from './grafica.js';
@@ -98,7 +99,7 @@ export function tarjeta() {
 const coma = x => x.toFixed(1).replace('.', ',');
 // Los premios, en dos filas: las copas arriba y las medallas debajo, del mismo tamaño en los tres juegos.
 // unicas: { copas, medallas }, las de los finales sin número (de un solo color), al final de su fila
-const enVitrina = (d, n, t) => `<span>${d}<b>${n}</b><small>${t}</small></span>`;
+const enVitrina = (d, n, t) => `<span${n ? '' : ' class="cero"'}>${d}<b>${n}</b><small>${t}</small></span>`;
 export const vitrina = (r, unicas = null) => [['copa', copa, 'copas'], ['medalla', medalla, 'medallas']].map(([t, dib, k]) => `<div class="sr-vitrina ${k}">${['oro', 'plata', 'bronce'].map(c => enVitrina(dib(c), r[k][c], `${t} ${c}`)).join('')}${unicas ? enVitrina(dib('unica'), unicas[k], `${t} única`) : ''}</div>`).join('');
 // (6.38.0) Una lista larga: diez a la vista. En iPad y Mac, el resto se desliza dentro; en el móvil, con «Ver todos» (lo abre vProgreso)
 // (6.41.0) Una fila fina: a la izquierda (la fecha o el puesto), el nombre, el rey y lo mejor. Al tocarla, lo demás
@@ -146,9 +147,7 @@ export function htmlJuego() {
   const tarj = (t, h, sub = '', ancha = '') => `<section class="tarjeta jue${ancha}"><h2>${t}</h2>${sub ? `<p class="nota">${sub}</p>` : ''}${h}</section>`;
   if (!n) return `<p class="intro">Cuando juegues a «Apertura sin red», aquí verás tus récords, tus copas y dónde tropiezas.</p>${tarjeta()}`;
   // Resumen: una barra por partida
-  const ult = ent.slice(-15), tipoDe = p => (p.p ? (esCopa(p.p) ? 'co ' : 'me ') + colorDe(p.p) : 'na');
-  const barras = `<div class="jue-res" role="img" aria-label="Tus últimas ${ult.length} partidas">${ult.map(p => `<span class="${tipoDe(p)}" title="${fechaBonita(p.f)}: ${p.j}${p.p ? ', ' + nombrePremio(p.p).toLowerCase() : ''}"><b>${p.j}</b><i style="height:${Math.max(2, p.j) * 8}px"></i><small>${p.c === 'w' ? '♔' : '♚'}</small></span>`).join('')}</div>
-    <div class="jue-ley">${['co oro', 'co plata', 'co bronce', 'me oro', 'me plata', 'me bronce', 'na'].filter(t => ult.some(p => tipoDe(p) === t)).map(t => `<span class="${t}"><i></i>${t === 'na' ? 'no llegaste' : t.startsWith('co') ? `copa ${t.slice(3)}` : `medalla ${t.slice(3)}: con la segunda vida`}</span>`).join('')}</div>`;
+  const ult = ent.slice(-15), barras = EST.barras(ult.map(p => ({ j: p.j, c: p.c, p: p.p, t: `${fechaBonita(p.f)}: ${p.j}${p.p ? ', ' + nombrePremio(p.p).toLowerCase() : ''}` })), TOPE);
   // ¿Dónde tropiezo?
   const pasan = (m, t) => { const x = ent.filter(p => p.j >= m).length; return `<div><span>${t}</span><p>${n <= 20 ? Array.from({ length: n }, (_, i) => `<i class="${i < x ? 'on' : ''}"></i>`).join('') : `<i class="larga" style="--x:${Math.round(x / n * 100)}%"></i>`}</p><b>${x}${n >= 10 ? `<small>${Math.round(x / n * 100)} %</small>` : ''}</b></div>`; };
   const ks = ent.map(p => p.k).filter(Boolean).sort((a, b) => a - b), como = Object.keys(COMO).map(k => [k, ent.filter(p => p.m === k).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
@@ -165,7 +164,8 @@ export function htmlJuego() {
   const jm = c => { const m = media(ent.filter(p => p.c === c).map(p => p.j)); return m == null ? '–' : coma(m); };
   const tabla = `<table class="jue-tab"><tr><th></th><th>♔ Blancas</th><th>♚ Negras</th><th>Precisión</th></tr>${filas.map(([cl, t, s, f]) => { const l = ent.filter(f), pr = media(l.map(p => p.pr).filter(x => x != null));
     return `<tr class="${cl}"><td><b>${t}</b>${s ? `<small>${s}</small>` : ''}</td><td><b>${l.filter(p => p.c === 'w').length}</b></td><td><b>${l.filter(p => p.c === 'b').length}</b></td><td>${cl === 'no' ? '–' : pr == null ? '<small>sin datos aún</small>' : `<b>${Math.round(pr)} %</b>`}</td></tr>`; }).join('')}
-    <tr><td>Jugadas de media</td><td><b>${jm('w')}</b></td><td><b>${jm('b')}</b></td><td></td></tr></table>`;
+    <tr><td>Jugadas de media</td><td><b>${jm('w')}</b></td><td><b>${jm('b')}</b></td><td></td></tr>
+    <tr><td>Precisión<small>tus 10 últimas</small></td>${['w', 'b'].map(c => `<td><b>${r.prec[c].m == null ? '–' : `${r.prec[c].m} %`}</b></td>`).join('')}<td></td></tr></table>`;
   // Retos del día y mejores aperturas (6.41.0): fuera, solo lo mejor que has conseguido; al tocar, los intentos y la media
   const res = x => (x.p ? `<span class="si">${premio(x.p)}${nombrePremio(x.p)}</span>` : `<span class="no">${x.k ? `Caíste en la ${x.k}` : `Hasta la ${x.j ?? 0}`}</span>`);
   const mediaDe = it => `de media: ${coma(media(it.map(p => p.j)))} jugadas sin tropezar`, bando = c => (c === 'w' ? 'Con blancas' : 'Con negras');
@@ -180,17 +180,19 @@ export function htmlJuego() {
     return fino(fechaCorta(f), t ? `${esc(nom)} 🐟` : conJugadas(nom, jugadasReto(nom) || APL.jugadasDe(nom)), c, res(mejor), `${cuenta}<ol>${(it.length ? it : [mejor]).map(p => `<li>${res(p)}</li>`).join('')}</ol>`);
   });
   const ap = new Map(); for (const p of ent) { const b = base(p.a); if (!b) continue; const k = b + p.c; if (!ap.has(k)) ap.set(k, { n: b, c: p.c, l: [] }); ap.get(k).l.push(p); }
+  const prec = ent.map(p => p.pr).filter(x => x != null), nCopas = ent.filter(p => esCopa(p.p)).length;
   const mejores = [...ap.values()].map(x => ({ ...x, b: elMejor(x.l), m: media(x.l.map(p => p.j)) })).sort((a, b) => rangoPremio(b.b) - rangoPremio(a.b) || b.m - a.m || b.l.length - a.l.length);
   return `<div class="jue-malla">
-    ${tarj('Palmarés', htmlEstadisticas(r), `${n} ${n === 1 ? 'partida acabada' : 'partidas acabadas'}.`, ' palm')}
-    ${tarj('Resumen', barras, `${ult.length === 1 ? 'Tu última partida' : `Tus últimas ${ult.length} partidas`}. El número es la jugada hasta la que llegaste sin tropezar.`)}
+    ${EST.tarj(0, 'Palmarés', EST.cifras([n, n === 1 ? 'partida' : 'partidas'], [`${Math.round(ent.filter(p => p.p).length / n * 100)} %`, 'llegas a la 15'], [prec.length ? `${Math.round(media(prec))} %` : '–', 'precisión'], [nCopas, nCopas === 1 ? 'copa' : 'copas']) + vitrina(r), '', 'palm')}
+    ${EST.tarj(0, 'Resumen', barras, `${ult.length === 1 ? 'Tu última partida' : `Tus últimas ${ult.length} partidas`}. El número es la jugada hasta la que llegaste sin tropezar.`, 'llena')}
     ${tarj('¿Dónde tropiezo?', tropiezo, `De tus ${n} partidas, cuántas pasan sin tropezar.`)}
     ${tarj('Con blancas y con negras', tabla, 'La precisión, siempre junto a cómo acabó la partida.')}
     ${tarj('Retos del día', retos.length ? larga('jue-ret', retos) : '<p class="nada peq">Aún no has jugado ninguno.</p>', retos.length ? 'Lo mejor que has conseguido en cada uno. Tócalo para ver tus intentos.' : 'Uno nuevo cada día, el mismo para todos.', ' ancha')}
     ${htmlPrecision(ent) ? tarj('Tu precisión, partida a partida', htmlPrecision(ent), 'Cada punto es una partida; cuanto más arriba, mejor.', htmlLineas15() ? '' : ' ancha') : ''}
     ${htmlLineas15() ? tarj('Después de tu línea', htmlLineas15(), 'Al acabar una línea de tu Repertorio, con «Seguir hasta la 15» sigues tú solo contra Stockfish. Aquí, hasta qué jugada llegas sin caer.') : ''}
     ${mejores.length ? tarj('Mis mejores aperturas', larga('jue-ret', mejores.map((x, i) => fino(i + 1, conJugadas(x.n, APL.jugadasDe(x.n)), x.c, res(x.b), `<p>${bando(x.c)} · ${veces(x.l.length)} · ${mediaDe(x.l)}</p>`)), 'Ver todas'), 'Lo mejor que has conseguido con cada una, en cualquier partida del juego. Tócala para ver la media.', ' ancha') : ''}
-    ${tarj(`Mi álbum${Object.keys(r.album).length ? ` · ${Object.keys(r.album).length} ${Object.keys(r.album).length === 1 ? 'cromo' : 'cromos'}` : ''}`, htmlAlbum(r.album, false), Object.keys(r.album).length ? 'Un cromo por cada apertura con la que has ganado una copa de oro o de plata.' : '', ' ancha')}</div>${tarjeta()}`;
+    ${tarj(`Mi álbum${Object.keys(r.album).length ? ` · ${Object.keys(r.album).length} ${Object.keys(r.album).length === 1 ? 'cromo' : 'cromos'}` : ''}`, htmlAlbum(r.album, false), Object.keys(r.album).length ? 'Un cromo por cada apertura con la que has ganado una copa de oro o de plata.' : '', ' ancha')}
+    ${EST.cierre([...ap.values()].map(x => ({ w: x.n, s: x.c === 'w' ? 'blancas' : 'negras', a: x.l.filter(p => p.p).length, b: x.l.length })), 'Veces que llegas a la jugada 15. Solo aperturas que has jugado 5 veces o más.', 'Cuando juegues una apertura 5 veces, aquí verás si te va bien o mal.', ['Las que mejor te van', 'Las que más te cuestan'])}</div>${tarjeta()}`;
 }
 export function montarJuego(v) { completarAlbum().then(si => { if (si && v.isConnected) C.pintar(true); }).catch(() => {}); }
 function htmlAlbum(album, titulo = true) {
@@ -211,7 +213,7 @@ const INSTRUCCIONES = `<ul>
   <li><b>Copa</b> si llegas a la 15 con las dos vidas. <b>Medalla</b> si pierdes una por el camino.</li>
   <li><b>Oro</b>, si acabas con ventaja (con negras vale igualar) <b>o si juegas casi perfecto</b>: 98 % de precisión o más. <b>Plata</b>, hasta medio peón por debajo. <b>Bronce</b>, si acabas peor.</li>
   <li><b>El castigo:</b> Stockfish juega lo mejor por los dos, por ti y por él. Pasa solo, o a tu ritmo con ◀ ▶.</li>
-  <li><b>Al terminar</b>, Stockfish repasa la partida a fondo. Toca una casilla de arriba para ver esa jugada, o recórrela con ◀ ▶: en cada jugada tuya te dice si era la mejor o cuál lo era y cuánto te dejaste. La barra de la izquierda es cómo empezabas; la de la derecha, cómo vas en esa jugada. La lista entera, en «Qué ha pasado». Y mueve cualquier pieza, tuya o suya, para probar otras jugadas. Debajo salen las tres mejores de Stockfish, también en flechas: claras si mueven blancas, oscuras si mueven negras. Nada de eso cambia tu resultado.</li>
+  <li><b>Al terminar</b>, Stockfish repasa la partida a fondo. Toca una casilla de arriba para ver esa jugada, o recórrela con ◀ ▶: en cada jugada tuya te dice si era la mejor o cuál lo era y cuánto te dejaste. La barra de la izquierda es cómo empezabas; la de la derecha, cómo vas en esa jugada. La lista entera, en «Qué ha pasado». Y mueve cualquier pieza, tuya o suya, para probar otras jugadas. Las flechas son las tres mejores de Stockfish: claras si mueven blancas, oscuras si mueven negras. Nada de eso cambia tu resultado.</li>
   <li><b>El reto del día:</b> una apertura distinta cada día, con una sola vida. Tiene sus propias reglas dentro.</li>
   <li>En las demás partidas, el rival elige entre sus cinco mejores jugadas, sin ceder nunca más de 0,5. Nada de esto toca tu Elo ni tu repaso.</li></ul>`;
 const COMO_RETO = `<ol><li>Él abre siempre con la apertura del día. Uno de cada siete días, Stockfish hace el payaso.</li>
@@ -373,12 +375,12 @@ function partida(v, tipo) {
     <div class="jg-tarjeta sr-juego" id="sr-juego">
       <div class="jg-izq"><div class="sr-camino cg-wrap" id="sr-camino" role="img" aria-label="Tu camino de 15 jugadas"></div>
         <div class="sr-nombre" id="sr-nombre" aria-live="polite"><b></b><small></small></div>
-        <div class="jg-tab-caja"><div id="sr-tab"></div></div>${PASO}</div>
+        <div class="jg-tab-caja"><div id="sr-tab"></div></div>${PASO_JUEGO}</div>
       <div class="jg-der"><div class="sr-fijo"></div><div id="sr-hist"></div><div class="sr-msg" id="sr-msg" aria-live="polite"></div><div class="sr-botones" id="sr-botones"></div><div id="sr-final"></div></div>
     </div></div>`;
   const $ = s => v.querySelector(s), raiz = $('.sr'), juego = $('#sr-juego');
   barra = barraVertical($('.jg-tab-caja')); barra.colocar();
-  // Con el tablero a un lado, ◀ ▶ y las tres mejores van en la columna, a la vista
+  // Con el tablero a un lado, ◀ ▶ va en la columna, a la vista
   const alaColumna = si => { if (!si) $('.jg-izq').prepend($('#sr-camino'), $('#sr-nombre')); if (si) $('.sr-fijo').append($('#sr-camino'), $('#sr-nombre'), $('.sr-paso')); else $('.jg-izq').append($('.sr-paso')); };
   if (conColumna(juego)) { juego.classList.add('con-columna'); alaColumna(true); }
   const debajo = () => ($('#sr-msg').offsetHeight || 60) + 62;
@@ -695,7 +697,7 @@ function vSeguir(v, q) {
   const c0 = reglas(js.length ? js.at(-1).fen : FEN_INICIAL); if (!h15) try { const m = c0.move(q.get('san')); js.push({ san: m.san, uci: m.from + m.to + (m.promotion || ''), fen: c0.fen(), comentario: '', formas: [] }); } catch { return C.ir(volverA); }
   const desde = js.length, tope = h15 ? TOPE : Math.max(10, Math.floor(ply / 2) + 4), lim = limites(color);
   v.innerHTML = `<div class="cab-vista"><a href="${esc(volverA)}" class="btn-ico" aria-label="Volver">${C.ico('atras')}</a><div class="ej-tit"><h1>${h15 ? 'Seguir hasta la 15' : 'Seguir por aquí'}</h1><small>${esc(a.nombre)} · hasta la jugada ${tope} · no cuenta en tu repaso</small></div></div>
-    <div class="jg-tarjeta sg-t" id="sg-t"><div class="jg-izq"><div class="jg-tab-caja"><div id="sg-tab"></div></div>${PASO}</div>
+    <div class="jg-tarjeta sg-t" id="sg-t"><div class="jg-izq"><div class="jg-tab-caja"><div id="sg-tab"></div></div>${PASO_JUEGO}</div>
       <div class="jg-der"><div class="ad-msg" id="sg-msg" aria-live="polite"></div><p class="nota" id="sg-nombre"></p><div class="fila-btn" id="sg-bot"></div></div></div>`;
   const $ = s => v.querySelector(s), t = $('#sg-t'), fen = () => js.at(-1).fen, hechas = () => Math.ceil(js.length / 2);
   barra = barraVertical($('.jg-tab-caja'));

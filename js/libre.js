@@ -2,7 +2,7 @@
 //  MdP · libre.js — EL TABLERO LIBRE AL TERMINAR (del juego en la 6.36.0; en todos los ejercicios, 6.37.0)
 //  El mismo tablero, ya sin prisa. ◀ ▶ (o las flechas del teclado) recorren la partida o el ejercicio y el castigo. Con
 //  «libre», además, se mueven las piezas de los dos, desde cualquier sitio y hasta donde quieras, con la barra y las tres
-//  mejores de Stockfish: escritas debajo (tócalas y se juegan) y en flechas, crema o oscuras según quién mueve (6.38.0).
+//  mejores de Stockfish: en flechas, crema o oscuras según quién mueve (6.38.0), y escritas debajo (tócalas y se juegan), menos en los juegos.
 //  No toca el resultado de nada.
 //  Un árbol: { f (fen), u (uci), s (san), p (de dónde viene), h (por dónde sigue), pr (la barra), formas, com (comentario),
 //    t: 'castigo' | 'mia', aparte: el castigo sale de un lado, no del final de la partida }
@@ -17,14 +17,17 @@ import { verSan, signoEn, flechasSF, FEN_INICIAL, escapar as esc } from './table
 const pausa = ms => new Promise(ok => setTimeout(ok, ms));
 export const tras = (fen, uci) => { const c = reglas(fen), m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined }); return { san: m.san, uci, fen: c.fen() }; };
 export const PASO = '<div class="sr-paso" hidden><button type="button" data-paso="-1" aria-label="Anterior">◀</button><div class="sr-paso-txt" aria-live="polite"></div><button type="button" data-paso="1" aria-label="Siguiente">▶</button><div class="sr-tres"></div></div>';
+// (6.44.0) En los tres juegos, sin las tres líneas escritas: la barra, las flechas de Stockfish y las piezas, que se mueven
+export const PASO_JUEGO = PASO.replace('<div class="sr-tres"></div>', '');
 
 // Las mejores jugadas, escritas: la ventaja (siempre desde las blancas) y cómo sigue
 export const ventaja = (fen, x) => { const s = fen.split(' ')[1] === 'w' ? 1 : -1; if (x.mate != null) { const m = x.mate * s; return `#${m < 0 ? '−' : ''}${Math.abs(m)}`; } const d = Math.round(x.cp * s / 10) / 10; return `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d).toFixed(1).replace('.', ',')}`; };
 export const lineaSF = (fen, x, max = 8) => { const c = reglas(fen); let t = ''; M.sanes(fen, x.pv, max).forEach((s, j) => { const f = c.fen().split(' '); c.move(s); t += `${j === 0 || f[1] === 'w' ? `${f[5]}${f[1] === 'b' ? '…' : '.'}` : ''}${verSan(s)} `; }); return esc(t.trim()); };
 export const htmlTres = (fen, l) => l.slice(0, 3).map(x => `<button type="button" data-uci="${x.pv[0]}"><b>${ventaja(fen, x)}</b><span>${lineaSF(fen, x)}</span></button>`).join('');
 
+//  dice(k, nodo): lo que pone entre ◀ y ▶ en esa jugada de la partida, si no es lo de siempre
 //  marca(jugada): el signo (??, ?, ?!) que lleva una jugada, si lleva · volverA: lo que dice el botón de volver
-export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, volverA = 'Volver a la partida', alVer = () => {}, dos = false }) {   // dos: las dos barras, «Inicio» y «Final» (6.42.0)
+export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, volverA = 'Volver a la partida', alVer = () => {}, dos = false, dice = () => '' }) {   // dos: las dos barras, «Inicio» y «Final» (6.42.0)
   let N = [], act = 0, libre = false, tk = 0, ult = 0, principal = 0;
   const prob = ev => { const p = M.probGanar(ev); return color === 'white' ? p : 100 - p; }, dentroDe = f => f.split(' ')[1] === 'w';
   const activo = () => N.length > 0, tres = caja.querySelector('.sr-tres');
@@ -63,7 +66,7 @@ export function crearRepaso({ v, tab, barra, caja, color, marca = () => null, vo
     tab.poner({ fen: n.f, ultima: n.u, mio: libre && !fin, ambos: libre, formas: quieto ? null : n.formas }); if (!quieto) { barra.ver(true); barra.poner(n.pr, color); } if (dos) barra.rotulo(k === principal ? 'Final' : 'Ahora');
     caja.querySelector('[data-paso="-1"]').disabled = !k; caja.querySelector('[data-paso="1"]').disabled = !n.h.length;
     caja.querySelector('.sr-paso-txt').innerHTML = deLado(n) ? `<button type="button" data-paso="volver">↩ ${volverA}</button>` : n.t === 'castigo' ? ASI_SIGUE
-      : `${k ? `<b>${esc(etq(k))}</b>` : '<b>Al empezar</b>'}${libre ? '<small>Mueve cualquier pieza y prueba</small>' : ''}`;
+      : (libre && !n.t && dice(k, n)) || `${k ? `<b>${esc(etq(k))}</b>` : '<b>Al empezar</b>'}${libre ? '<small>Mueve cualquier pieza y prueba</small>' : ''}`;
     if (tres) { tres.innerHTML = ''; tres.hidden = !libre || fin || quieto; } alVer(n.t ? null : k, n);
     if (quieto) return yo;
     if (fin) { n.pr = reglas(n.f).isCheckmate() ? (dentroDe(n.f) ? 0 : 100) : 50; barra.poner(n.pr, color); }

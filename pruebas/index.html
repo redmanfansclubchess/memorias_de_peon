@@ -257,6 +257,7 @@ async function pruebas() {
     const t = D.lista('tarjetas').find(y => y.tipo === 'ejemplo');
     await ir('#/tablero-libre/' + t.id + '?volver=%23%2Fdesafio', 1500);
     apunta(!!$('cg-board') && !!$('.sr-paso')?.offsetParent, 'Desafío: el ejercicio se abre en el tablero libre');
+    $('[data-paso="-1"]')?.click(); apunta(!!await hasta(() => $$('.sr-tres [data-uci]').length >= 1, 9000), 'Tablero libre de los ejercicios: las mejores jugadas de Stockfish, escritas');
     const a = D.lista('repertorio').find(y => y.lineas?.some(l => l.id === 'l1'));
     await ir(`#/sin-red/seguir?ap=${a.id}&l=l1&hasta=15&volver=%23%2Frepertorio`, 1500);
     apunta(!!await hasta(() => /Te toca|Sigue tú/.test($('#sg-msg')?.innerText || ''), 15000) && /hasta la 15/.test($('main h1').innerText), 'Seguir hasta la 15: Stockfish sigue desde el final de la línea');
@@ -287,7 +288,9 @@ async function pruebas() {
     fi.closest('.cu-grupo').open = true; fi.querySelector('.cu-nombre b').click(); await w(200); fi.querySelector('.cu-gr > summary')?.click(); await w(200);
     apunta(!plegadas && fi.open && fi.querySelectorAll('.cu-sub').length > 0, 'Cuaderno: los ejercicios se crean al abrir su ficha');
     await ir('#/progreso?tab=juego&de=final', 1200);
-    apunta(/Palmarés/.test($('main').innerText) && $$('.jue-elige a').length === 3 && $$('.sr-vitrina > span').length === 8 && $$('.fin-mapa i').length === 386, 'Mi progreso → Juego: los tres juegos, con sus premios y el mapa de finales');
+    apunta(/Palmarés/.test($('main').innerText) && $$('.jue-elige a').length === 3 && $$('.sr-vitrina > span').length === 8 && $$('.e-fic').length === 1 && /1 de 386/.test($('.e-cole').innerText), 'Mi progreso → Juego: los tres juegos, con sus premios y el álbum de finales');
+    $('.e-fic').click(); await w(200); const pos = $$('.e-pan .e-pos a').length; $('[data-guia]').click(); await w(200); const dib = W.document.querySelectorAll('.e-guia li').length; W.document.querySelector('.e-guia .x').click(); await w(150);
+    apunta(pos === 1 && dib === new Set(L.map(p => p.c)).size && !W.document.querySelector('.e-guia[open]') && /La revancha/.test($('main').innerText) && /Tus puntos fuertes y flojos/.test($$('.e-malla .est').at(-1).innerText), 'Finales: la ficha se abre, cada dibujo tiene su explicación y cierra con los círculos');
     const ts = Array.from({ length: 60 }, (_, k) => ({ id: 't' + k, k, tipo: 'ejemplo', proxima: hoy, ...(k < 8 ? { ultimo_resultado: 'bien', intervalo_dias: 9, repeticiones: 2, proxima: R.sumarDias(hoy, 1 + k % 5) } : {}) })), ya = new Set();
     let rep = 0, rec = new Set();
     for (let i = 0; i < 6; i++) {
@@ -303,7 +306,7 @@ async function pruebas() {
   {
     const M = await imp('motor.js'), L = await (await W.fetch('/app/js/medio.json')).json();
     apunta(L.length === 550 && new Set(L.map(p => p.i)).size === 550 && L.filter(p => p.a).length === 539 && L.every(p => p.f && p.r && p.c && Number.isFinite(p.v)), 'Medio juego: 550 posiciones, 539 de ellas con su apertura');
-    await ir('#/progreso?tab=juego&de=medio', 700); const vacias = $$('.jue-malla .tarjeta').length;   // (6.39.0) sin partidas, también las estadísticas
+    await ir('#/progreso?tab=juego&de=medio', 700); const vacias = $$('.e-malla .tarjeta').length;   // (6.39.0) sin partidas, también las estadísticas
     await ir('#/medio-sin-red', 1000); const puertas = $$('.sr-puertas a').length;
     const P = L.find(p => p.f.split(' ')[1] === 'w' && Math.abs(p.v) < 60);
     await ir('#/medio-sin-red/libre?p=' + P.i, 1800);
@@ -321,12 +324,15 @@ async function pruebas() {
     }
     const fin = await hasta(() => $('.sr[data-fin] [data-md="otra"]'), 60000), g = D.lista('ajustes')[0].datos.medio;
     apunta(puertas === 2 && listas >= 2 && cambiar && preguntas >= 6 && quieta === preguntas, `Medio juego: dos puertas, las listas antes de elegir y «¿Qué buscas con eso?» sin mover la pieza (${preguntas} de ${jugadas})`);
-    apunta(vacias === 5 && casillas === 10, 'Medio juego: diez casillas y estadísticas también sin partidas');
+    apunta(vacias === 8 && casillas === 10, 'Medio juego: diez casillas y estadísticas también sin partidas');
     const tocables = $$('.sr-camino [data-cas]'); tocables[1]?.click(); await w(400);
     apunta(tocables.length >= 6 && /Buscabas/.test($('#md-ver')?.innerText || '') && $$('.jg-vbar.on').length === 2 && Object.keys(g?.decisiones || {}).length > 0, 'Medio juego: al terminar, casillas que se tocan, las dos barras y las decisiones apuntadas');
     apunta(!!fin && g?.partidas?.length === 1 && !!g.pos[P.i], 'Medio juego: diez jugadas, el final y sus números guardados');
-    $('[data-paso="-1"]')?.click(); await w(400); $('[data-paso="-1"]')?.click();   // si acabó en mate, un paso atrás
-    apunta(!!await hasta(() => $$('.sr-tres [data-uci]').length >= 1, 9000), 'Tablero libre: las mejores jugadas (tres, si las hay)' + ($$('.sr-tres [data-uci]').length >= 1 ? '' : ' · ' + $$('.sr-tres [data-uci]').length + ' · ' + ($('.sr-paso')?.innerText || '').slice(0, 60) + ' · ' + W.location.hash));
+    // (6.44.0) Una sola pareja de flechas: la tuya y la suya, de una en una, y sin las tres líneas escritas
+    const txt = () => $('.sr-paso-txt')?.innerText || '', mia = txt(); $('[data-paso="1"]').click(); await w(400); const suya = txt(); $('[data-paso="1"]').click(); await w(400); const otra = txt();
+    apunta(/2 de 10/.test(mia) && /Stockfish \d+/.test(suya) && /3 de 10/.test(otra) && !$('.md-tira, .sr-tres') && /^[bim-]+$/.test(g.partidas[0].q) && g.partidas[0].q.length === g.partidas[0].j, `Medio juego: ◀ ▶ enseñan su jugada y la tuya con tu decisión (${suya.replace('\n', ' · ')})`);
+    await ir('#/progreso?tab=juego&de=medio', 700); $('[data-abre]').click(); $('[data-jug="2"]').click(); await w(150);
+    apunta(!$('.e-pal').hidden && /Jugada 3/.test($('[data-lee=tu]').innerText) && $$('.e-gr').length === 2, 'Medio juego: las categorías se abren y se ve cada jugada');
     await ir('#/rutina', 600);
     apunta($$('ol.rutina').length === 2 && /30 segundos/i.test($('main').innerText), 'Rutina: tus pasos y el análisis en 30 segundos');
   }
